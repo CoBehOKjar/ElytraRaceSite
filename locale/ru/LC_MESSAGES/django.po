@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 21:59+0300\n"
+"POT-Creation-Date: 2026-12-17 22:25+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -17,13 +17,338 @@ msgstr ""
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
 
-#: config/settings.py:141
+#: accounts/models.py:27
+msgid "Player"
+msgstr "Игрок"
+
+#: accounts/models.py:28
+msgid "Helper"
+msgstr "Помощник"
+
+#: accounts/models.py:29
+msgid "Organizer"
+msgstr "Организатор"
+
+#: accounts/models.py:30
+msgid "Admin"
+msgstr "Админ"
+
+#: accounts/models.py:34
+msgid "Direct messages"
+msgstr "Личные сообщения"
+
+#: accounts/models.py:35
+msgid "Private channel"
+msgstr "Приватный канал"
+
+#: accounts/models.py:36
+msgid "Site"
+msgstr "Сайт"
+
+#: accounts/models.py:46
+msgid "username"
+msgstr "служебное имя"
+
+#: accounts/models.py:47
+msgid "display name"
+msgstr "имя"
+
+#: accounts/models.py:48
+msgid "avatar URL"
+msgstr "адрес аватара"
+
+#: accounts/models.py:49
+msgid "role"
+msgstr "роль"
+
+#: accounts/models.py:51
+msgid "notification channel"
+msgstr "канал уведомлений"
+
+#: accounts/models.py:54
+msgid "Discord channel ID"
+msgstr "ID канала Discord"
+
+#: accounts/models.py:56
+msgid "time zone"
+msgstr "часовой пояс"
+
+#: accounts/models.py:57
+msgid "anonymized"
+msgstr "обезличен"
+
+#: accounts/models.py:58
+msgid "registered at"
+msgstr "время регистрации"
+
+#: accounts/models.py:59
+msgid "anonymized at"
+msgstr "время обезличивания"
+
+#: accounts/models.py:70 teams/models.py:119
+msgid "user"
+msgstr "пользователь"
+
+#: accounts/models.py:71
+msgid "users"
+msgstr "пользователи"
+
+#: accounts/models.py:100
+msgid "UUID"
+msgstr "UUID"
+
+#: accounts/models.py:101
+msgid "nickname"
+msgstr "ник"
+
+#: accounts/models.py:102
+msgid "nickname synced at"
+msgstr "ник обновлён"
+
+#: accounts/models.py:105
+msgid "owner"
+msgstr "владелец"
+
+#: accounts/models.py:111
+msgid "verified"
+msgstr "подтверждён"
+
+#: accounts/models.py:112
+msgid "verified at"
+msgstr "время подтверждения"
+
+#: accounts/models.py:113 seasons/models.py:27 seasons/models.py:68
+#: teams/models.py:80
+msgid "created at"
+msgstr "время создания"
+
+#: accounts/models.py:116 teams/models.py:128
+msgid "Minecraft account"
+msgstr "Minecraft-аккаунт"
+
+#: accounts/models.py:117
+msgid "Minecraft accounts"
+msgstr "Minecraft-аккаунты"
+
+#: config/settings.py:146
 msgid "Russian"
 msgstr "Русский"
 
 #: core/navigation.py:17
 msgid "Home"
 msgstr "Главная"
+
+#: seasons/models.py:14
+msgctxt "season status"
+msgid "Soon"
+msgstr "Скоро"
+
+#: seasons/models.py:15
+msgctxt "season status"
+msgid "Running"
+msgstr "Идёт"
+
+#: seasons/models.py:16
+msgctxt "season status"
+msgid "Finished"
+msgstr "Завершён"
+
+#: seasons/models.py:22 seasons/models.py:63 teams/models.py:75
+msgid "name"
+msgstr "название"
+
+#: seasons/models.py:23 seasons/models.py:66
+msgid "status"
+msgstr "статус"
+
+#: seasons/models.py:24
+msgid "max teams"
+msgstr "максимум команд"
+
+#: seasons/models.py:25
+msgid "max team size"
+msgstr "максимум участников в команде"
+
+#: seasons/models.py:26
+msgid "Microsoft verification required"
+msgstr "нужно подтверждение Microsoft"
+
+#: seasons/models.py:28 seasons/models.py:69
+msgid "archived at"
+msgstr "время архивации"
+
+#: seasons/models.py:31 seasons/models.py:61 teams/models.py:73
+#: teams/models.py:111
+msgid "season"
+msgstr "сезон"
+
+#: seasons/models.py:32
+msgid "seasons"
+msgstr "сезоны"
+
+#: seasons/models.py:51
+msgctxt "race status"
+msgid "Building"
+msgstr "Строится"
+
+#: seasons/models.py:52
+msgctxt "race status"
+msgid "Registration"
+msgstr "Запись"
+
+#: seasons/models.py:53
+msgctxt "race status"
+msgid "Running"
+msgstr "Идёт"
+
+#: seasons/models.py:54
+msgctxt "race status"
+msgid "Finished"
+msgstr "Завершена"
+
+#: seasons/models.py:64
+msgid "starts at"
+msgstr "старт"
+
+#: seasons/models.py:65
+msgid "laps"
+msgstr "круги"
+
+#: seasons/models.py:67
+msgid "finished at"
+msgstr "время завершения"
+
+#: seasons/models.py:72
+msgid "race"
+msgstr "гонка"
+
+#: seasons/models.py:73
+msgid "races"
+msgstr "гонки"
+
+#: teams/models.py:19
+msgid "White"
+msgstr "Белый"
+
+#: teams/models.py:20
+msgid "Orange"
+msgstr "Оранжевый"
+
+#: teams/models.py:21
+msgid "Magenta"
+msgstr "Пурпурный"
+
+#: teams/models.py:22
+msgid "Light blue"
+msgstr "Голубой"
+
+#: teams/models.py:23
+msgid "Yellow"
+msgstr "Жёлтый"
+
+#: teams/models.py:24
+msgid "Lime"
+msgstr "Лаймовый"
+
+#: teams/models.py:25
+msgid "Pink"
+msgstr "Розовый"
+
+#: teams/models.py:26
+msgid "Gray"
+msgstr "Серый"
+
+#: teams/models.py:27
+msgid "Light gray"
+msgstr "Светло-серый"
+
+#: teams/models.py:28
+msgid "Cyan"
+msgstr "Бирюзовый"
+
+#: teams/models.py:29
+msgid "Purple"
+msgstr "Фиолетовый"
+
+#: teams/models.py:30
+msgid "Blue"
+msgstr "Синий"
+
+#: teams/models.py:31
+msgid "Brown"
+msgstr "Коричневый"
+
+#: teams/models.py:32
+msgid "Green"
+msgstr "Зелёный"
+
+#: teams/models.py:33
+msgid "Red"
+msgstr "Красный"
+
+#: teams/models.py:34
+msgid "Black"
+msgstr "Чёрный"
+
+#: teams/models.py:59
+msgid "Racer"
+msgstr "Гонщик"
+
+#: teams/models.py:60
+msgid "Pit stopper"
+msgstr "Питстопер"
+
+#: teams/models.py:64
+msgid "Open"
+msgstr "Открытая"
+
+#: teams/models.py:65
+msgid "By invitation"
+msgstr "По приглашениям"
+
+#: teams/models.py:66
+msgid "Manual adding"
+msgstr "Ручное добавление"
+
+#: teams/models.py:76
+msgid "color"
+msgstr "цвет"
+
+#: teams/models.py:78
+msgid "access mode"
+msgstr "режим доступа"
+
+#: teams/models.py:83 teams/models.py:114
+msgid "team"
+msgstr "команда"
+
+#: teams/models.py:84
+msgid "teams"
+msgstr "команды"
+
+#: teams/models.py:134
+msgid "game role"
+msgstr "игровая роль"
+
+#: teams/models.py:135
+msgid "captain"
+msgstr "капитан"
+
+#: teams/models.py:136
+msgid "rebind deadline"
+msgstr "срок привязки"
+
+#: teams/models.py:137
+msgid "joined at"
+msgstr "время вступления"
+
+#: teams/models.py:140
+msgid "membership"
+msgstr "участник команды"
+
+#: teams/models.py:141
+msgid "memberships"
+msgstr "участники команд"
 
 #: templates/base.html:15
 msgid "Skip to content"

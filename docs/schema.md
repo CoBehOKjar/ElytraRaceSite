@@ -11,6 +11,16 @@
 - Служебные таблицы Django (сессии, миграции, права) не описаны.
 - Правила вида «один игрок, одна команда в сезоне» держатся на частичных уникальных индексах (UniqueConstraint с условием), SQLite их поддерживает.
 
+## Решения при реализации
+
+Уточнения, принятые при написании моделей (задача 1.4).
+
+- Таблицы называются по правилу Django `<приложение>_<модель>`: `accounts_user`, `accounts_minecraftaccount`, `seasons_season`, `seasons_race`, `teams_team`, `teams_membership`.
+- В `user` есть служебное поле Django `password`. Игроки входят через Discord, поэтому у них пароль непригодный. Поля `last_login` нет: время событий хранится только в целочисленных `*_at`. Доступ к встроенной админке Django есть только у роли admin.
+- Где действие при удалении не указано: `membership.user_id` и `membership.account_id` — PROTECT (игроки не удаляются, а обезличиваются), `minecraft_account.user_id` — SET NULL.
+- Проверки в базе сверх перечисленных ниже: `season.max_team_size` не меньше 1, `race.laps` не меньше 1, длина `team.name` не больше 30.
+- Уникальность названия команды без учёта регистра держится на индексе по `lower(name)`. Функция `lower()` в SQLite меняет регистр только у латиницы, поэтому для кириллицы база не отличит «Ракета» от «РАКЕТА» как дубль. Это принято как некритичное.
+
 ## Игроки
 
 ### user
@@ -107,11 +117,32 @@
 | --- | --- | --- |
 | season\_id | FK season, CASCADE |  |
 | name | TEXT | Название, до 30 символов |
-| color | TEXT | Один из 16 цветов Minecraft: black, dark\_blue, dark\_green, dark\_aqua, dark\_red, dark\_purple, gold, gray, dark\_gray, blue, green, aqua, red, light\_purple, yellow, white |
+| color | TEXT | Один из 16 цветов красителей Minecraft (цвета блоков, не текста): white, orange, magenta, light\_blue, yellow, lime, pink, gray, light\_gray, cyan, purple, blue, brown, green, red, black. Значения HEX для показа — в разделе «Цвета команд» |
 | access\_mode | TEXT | open, invite или manual |
 | created\_at | INTEGER |  |
 
 Ограничения: UNIQUE (season\_id, name) без учёта регистра, UNIQUE (season\_id, color). Команда удаляется целиком кнопкой капитана и когда в ней не остаётся зарегистрированных участников, участники и приглашения удаляются каскадом.
+
+#### Цвета команд
+
+| Значение | HEX |
+| --- | --- |
+| white | #F9FFFE |
+| orange | #F9801D |
+| magenta | #C74EBD |
+| light\_blue | #3AB3DA |
+| yellow | #FED83D |
+| lime | #80C71F |
+| pink | #F38BAA |
+| gray | #474F52 |
+| light\_gray | #9D9D97 |
+| cyan | #169C9C |
+| purple | #8932B8 |
+| blue | #3C44AA |
+| brown | #835432 |
+| green | #5E7C16 |
+| red | #B02E26 |
+| black | #1D1D21 |
 
 ### membership
 

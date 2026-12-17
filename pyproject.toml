@@ -26,7 +26,8 @@ extend-exclude = ["**/migrations/*.py"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "DJ", "S", "SIM", "ANN"]
-ignore = ["ANN401"]
+# DJ001: NULL в текстовых полях требует схема (уникальный uuid, «нет значения»).
+ignore = ["ANN401", "DJ001"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "ANN"]
