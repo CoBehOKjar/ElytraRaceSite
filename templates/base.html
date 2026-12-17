@@ -7,10 +7,20 @@
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}ElytraRace{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <script src="{% static 'vendor/htmx/htmx-2.0.11.min.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body>
-  <main class="container">
+{# HTMX отправляет CSRF-токен в заголовке X-CSRFToken со всеми запросами. #}
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip-link" href="#content">{% translate "Skip to content" %}</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="{% url 'home' %}">ElytraRace</a>
+      {% include "partials/nav.html" %}
+    </div>
+  </header>
+  {% include "partials/messages.html" %}
+  <main id="content" class="container">
     {% block content %}{% endblock %}
   </main>
 </body>

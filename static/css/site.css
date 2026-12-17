@@ -7,6 +7,10 @@
   --muted: #5b6470;
   --accent: #6a4fd6;
   --border: #dde1e6;
+  --info-bg: #e7eefc;
+  --success-bg: #e3f4e8;
+  --warning-bg: #fff4d6;
+  --error-bg: #fde4e4;
   --radius: 8px;
   --space: 1rem;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -20,6 +24,10 @@
     --muted: #9aa3ad;
     --accent: #9d86ff;
     --border: #2e333b;
+    --info-bg: #1f2a40;
+    --success-bg: #1d3326;
+    --warning-bg: #3a3119;
+    --error-bg: #3d1f22;
   }
 }
 
@@ -83,6 +91,101 @@ h1 {
   margin: 0;
 }
 
+/* Ссылка «Перейти к содержимому» видна только при фокусе с клавиатуры. */
+.skip-link {
+  position: absolute;
+  left: var(--space);
+  top: -3rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.brand {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+/* На телефоне меню уходит на отдельную строку и прокручивается вбок, если не влезает. */
+.site-nav {
+  flex: 1 1 100%;
+  overflow-x: auto;
+}
+
+.site-nav ul {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.messages:not(:has(.message)) {
+  display: none;
+}
+
+.messages {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 0;
+}
+
+.message {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--info-bg);
+}
+
+.message--success {
+  background: var(--success-bg);
+}
+
+.message--warning {
+  background: var(--warning-bg);
+}
+
+.message--error {
+  background: var(--error-bg);
+}
+
 @media (min-width: 40rem) {
   :root {
     --space: 1.5rem;
@@ -90,5 +193,9 @@ h1 {
 
   h1 {
     font-size: 2.25rem;
+  }
+
+  .site-nav {
+    flex: 0 1 auto;
   }
 }

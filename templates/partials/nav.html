@@ -1,0 +1,7 @@
+{% load i18n %}<nav class="site-nav" aria-label="{% translate 'Main menu' %}">
+  <ul>
+    {% for item in nav_items %}
+    <li><a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>

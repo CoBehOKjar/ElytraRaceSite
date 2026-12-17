@@ -1,0 +1,8 @@
+{% load i18n %}<div id="messages" class="messages container"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for message in messages %}
+  <div class="message message--{{ message.level_tag|default:'info' }}"
+       role="{% if message.level_tag == 'error' or message.level_tag == 'warning' %}alert{% else %}status{% endif %}">
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>

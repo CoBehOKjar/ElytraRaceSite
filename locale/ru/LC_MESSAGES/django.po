@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 21:51+0300\n"
+"POT-Creation-Date: 2026-12-17 21:59+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -17,9 +17,17 @@ msgstr ""
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
 
-#: config/settings.py:138
+#: config/settings.py:141
 msgid "Russian"
 msgstr "Русский"
+
+#: core/navigation.py:17
+msgid "Home"
+msgstr "Главная"
+
+#: templates/base.html:15
+msgid "Skip to content"
+msgstr "Перейти к содержимому"
 
 #: templates/core/home.html:6
 msgid "Elytra races"
@@ -28,3 +36,7 @@ msgstr "Гонки на элитрах"
 #: templates/core/home.html:7
 msgid "Sign up for races, build a team and follow the results."
 msgstr "Записывайтесь на гонки, собирайте команду и следите за результатами."
+
+#: templates/partials/nav.html:1
+msgid "Main menu"
+msgstr "Главное меню"

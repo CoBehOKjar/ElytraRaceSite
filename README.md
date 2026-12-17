@@ -45,3 +45,14 @@ docker compose up --build
 ```
 
 При старте контейнер выполняет `migrate` и `createcachetable`, база лежит на томе `/data`.
+
+## Шаблоны и HTMX
+
+- Все страницы наследуют `templates/base.html`: шапка, меню, блок сообщений, HTMX.
+- Пункт меню добавляется в `NAV_ITEMS` в `core/navigation.py`.
+- HTMX лежит в `static/vendor/htmx/` (версия 2.0.11, лицензия 0BSD), CDN не используется.
+  CSRF-токен уходит в заголовке `X-CSRFToken` со всех запросов HTMX (`hx-headers` на `<body>`).
+- Запрос HTMX определяется через `core.htmx.is_htmx(request)`. Для частичного ответа удобно
+  использовать встроенные partials Django: `{% partialdef %}` и `render(request, "page.html#part")`.
+- Сообщения `django.contrib.messages` в ответах HTMX доставляются сами:
+  `HtmxMessagesMiddleware` дописывает их out-of-band вставкой в `#messages`.
