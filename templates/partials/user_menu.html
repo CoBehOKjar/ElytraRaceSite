@@ -1,0 +1,12 @@
+{% load i18n %}<div class="user-menu">
+  {% if user.is_authenticated %}
+  {% if user.avatar_url %}<img class="avatar" src="{{ user.avatar_url }}" alt="" width="32" height="32">{% endif %}
+  <span>{{ user }}</span>
+  <form method="post" action="{% url 'account_logout' %}">
+    {% csrf_token %}
+    <button type="submit">{% translate "Sign out" %}</button>
+  </form>
+  {% else %}
+  <a href="{% url 'account_login' %}">{% translate "Sign in" %}</a>
+  {% endif %}
+</div>

@@ -14,3 +14,11 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Тестовое Discord-приложение: запросы к Discord в тестах подменяются.
+SOCIALACCOUNT_PROVIDERS = {
+    "discord": {
+        "SCOPE": ["identify"],
+        "APPS": [{"client_id": "test-client-id", "secret": "test-client-secret"}],
+    }
+}

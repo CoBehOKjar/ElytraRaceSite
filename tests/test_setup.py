@@ -103,3 +103,13 @@ def test_production_requires_secret_key(tmp_path: Path) -> None:
     )
     assert result.returncode != 0
     assert "DJANGO_SECRET_KEY is required" in result.stderr
+
+
+def test_gunicorn_access_log_has_no_query_string() -> None:
+    """В строке запроса бывают одноразовые коды OAuth: в журнал попадает только путь."""
+    config: dict[str, object] = {}
+    exec((BASE_DIR / "gunicorn.conf.py").read_text(), config)  # noqa: S102
+    log_format = str(config["access_log_format"])
+    assert "%(U)s" in log_format
+    for unsafe in ("%(r)s", "%(q)s", "%(f)s", "%({"):
+        assert unsafe not in log_format

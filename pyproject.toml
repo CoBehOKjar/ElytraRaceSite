@@ -5,6 +5,7 @@ requires-python = ">=3.15"
 description = "Elytra race registration site"
 dependencies = [
     "django>=6.1.3,<6.2",
+    "django-allauth[socialaccount]>=65.23.2",
     "gunicorn>=27.0.1",
     "whitenoise>=6.12.0",
 ]
@@ -30,7 +31,7 @@ select = ["E", "W", "F", "I", "B", "UP", "DJ", "S", "SIM", "ANN"]
 ignore = ["ANN401", "DJ001"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "ANN"]
+"tests/**" = ["S101", "S105", "S106", "ANN"]
 "**/conftest.py" = ["ANN"]
 
 [tool.pytest.ini_options]

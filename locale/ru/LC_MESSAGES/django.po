@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 22:25+0300\n"
+"POT-Creation-Date: 2026-12-18 13:10+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -130,7 +130,7 @@ msgstr "Minecraft-аккаунт"
 msgid "Minecraft accounts"
 msgstr "Minecraft-аккаунты"
 
-#: config/settings.py:146
+#: config/settings.py:182
 msgid "Russian"
 msgstr "Русский"
 
@@ -350,6 +350,23 @@ msgstr "участник команды"
 msgid "memberships"
 msgstr "участники команд"
 
+#: templates/account/login.html:4 templates/account/login.html:7
+#: templates/partials/user_menu.html:10
+msgid "Sign in"
+msgstr "Войти"
+
+#: templates/account/login.html:10
+msgid "Sign-in uses your Discord account."
+msgstr "Для входа используется аккаунт Discord."
+
+#: templates/account/login.html:14
+msgid "Sign in with Discord"
+msgstr "Войти через Discord"
+
+#: templates/account/login.html:17
+msgid "Sign in with Discord is not configured yet."
+msgstr "Вход через Discord ещё не настроен."
+
 #: templates/base.html:15
 msgid "Skip to content"
 msgstr "Перейти к содержимому"
@@ -365,3 +382,7 @@ msgstr "Записывайтесь на гонки, собирайте кома�
 #: templates/partials/nav.html:1
 msgid "Main menu"
 msgstr "Главное меню"
+
+#: templates/partials/user_menu.html:7
+msgid "Sign out"
+msgstr "Выйти"
