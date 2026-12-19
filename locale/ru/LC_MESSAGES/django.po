@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 22:25+0300\n"
+"POT-Creation-Date: 2026-12-19 22:29+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -153,7 +153,8 @@ msgstr "На сайте уже есть администратор."
 
 #: accounts/services.py:59
 msgid "No player found for this Discord ID. Sign in with Discord first."
-msgstr "Игрок с таким Discord ID не найден. Сначала войдите на сайт через Discord."
+msgstr ""
+"Игрок с таким Discord ID не найден. Сначала войдите на сайт через Discord."
 
 #: config/settings.py:182
 msgid "Russian"
@@ -162,6 +163,14 @@ msgstr "Русский"
 #: core/navigation.py:17
 msgid "Home"
 msgstr "Главная"
+
+#: seasons/admin.py:55 seasons/admin.py:83
+msgid "Start (Moscow time)"
+msgstr "Старт (МСК)"
+
+#: seasons/apps.py:7
+msgid "Seasons and races"
+msgstr "Сезоны и гонки"
 
 #: seasons/models.py:14
 msgctxt "season status"
