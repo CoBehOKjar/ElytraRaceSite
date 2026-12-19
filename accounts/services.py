@@ -3,6 +3,10 @@
 from collections.abc import Mapping
 from typing import Any
 
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils.translation import gettext as _
+
 from accounts.models import User
 
 DISCORD_CDN = "https://cdn.discordapp.com"
@@ -36,3 +40,25 @@ def apply_discord_profile(user: User, profile: Mapping[str, Any]) -> list[str]:
     for field in changed:
         setattr(user, field, values[field])
     return changed
+
+
+@transaction.atomic
+def set_first_admin(discord_id: str) -> User:
+    """Первого админа назначает оператор при развёртывании сайта."""
+    if User.objects.filter(role=User.Role.ADMIN).exists():
+        raise ValidationError(_("The site already has an administrator."))
+
+    try:
+        user = User.objects.get(
+            socialaccount__provider="discord",
+            socialaccount__uid=discord_id,
+            is_anonymized=False,
+        )
+    except User.DoesNotExist as exc:
+        raise ValidationError(
+            _("No player found for this Discord ID. Sign in with Discord first.")
+        ) from exc
+
+    user.role = User.Role.ADMIN
+    user.save(update_fields=["role"])
+    return user

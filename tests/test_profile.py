@@ -1,0 +1,49 @@
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from tests.factories import make_account, make_user
+
+pytestmark = pytest.mark.django_db
+
+
+def test_guest_redirected_to_login(client: Client) -> None:
+    url = reverse("profile")
+    assert client.get(url).url == f"{reverse('account_login')}?next={url}"
+    assert f'href="{url}"' not in client.get(reverse("home")).content.decode()
+
+
+def test_profile_shows_only_current_player(client: Client) -> None:
+    avatar = "https://cdn.discordapp.com/avatars/123/abc.png"
+    player = make_user(display_name="Pilot <Alex>", avatar_url=avatar)
+    account = make_account(user=player, nickname="SkyRacer")
+    other = make_user(display_name="OtherPlayer")
+    make_account(user=other, nickname="OtherNick")
+    client.force_login(player)
+    url = reverse("profile")
+    assert f'href="{url}"' in client.get(reverse("home")).content.decode()
+    response = client.get(url, {"user_id": other.pk})
+    assert response.status_code == 200
+    html = response.content.decode().split("<main")[1]
+    assert "Pilot &lt;Alex&gt;" in html
+    assert f'src="{avatar}"' in html
+    assert "SkyRacer" in html
+    assert account.uuid not in html
+    assert "OtherNick" not in html and "OtherPlayer" not in html
+    assert "✓" not in html
+
+
+def test_profile_without_minecraft_account(client: Client) -> None:
+    client.force_login(make_user(display_name="Pilot"))
+    html = client.get(reverse("profile")).content.decode()
+    assert "Аккаунт Minecraft ещё не привязан." in html
+    assert 'src="None"' not in html
+
+
+def test_verified_account_has_accessible_checkmark(client: Client) -> None:
+    player = make_user()
+    make_account(user=player, nickname="SkyRacer", verified=True)
+    client.force_login(player)
+    html = client.get(reverse("profile")).content.decode()
+    assert 'aria-label="Аккаунт подтверждён"' in html
+    assert html.index("✓") < html.index("SkyRacer")

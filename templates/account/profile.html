@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Profile" %} · ElytraRace{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/profile.css' %}">
+{% endblock %}
+{% block brand %}
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'img/logo-light.png' %}" alt="Elytra Race"></a>
+{% endblock %}
+
+{% block mobile_menu %}
+  <button class="menu-toggle" popovertarget="profile-menu" aria-label="{% translate 'Main menu' %}">☰</button>
+  <div id="profile-menu" popover>
+    {% include "partials/nav.html" %}
+    {% include "partials/user_menu.html" %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<h1>{% translate "My profile" %}</h1>
+<div class="profile-grid">
+  <section class="profile-card">
+    <h2>{% translate "Discord" %}</h2>
+    <div class="identity">
+      {% if user.avatar_url %}
+        <img class="avatar" src="{{ user.avatar_url }}" width="32" height="32" alt="">
+      {% endif %}
+      <bdi>{{ user.display_name|default:_("Anonymous player") }}</bdi>
+    </div>
+  </section>
+  <section class="profile-card">
+    <h2>{% translate "Minecraft" %}</h2>
+    {% with account=user.minecraft_account %}
+      {% if account %}
+        <div class="identity">
+          {% if account.verified %}
+            <span class="verified" role="img" aria-label="{% translate 'Verified' %}">✓</span>
+          {% endif %}
+          <bdi>{{ account.nickname|default:_("Nickname unavailable") }}</bdi>
+        </div>
+      {% else %}
+        <p>{% translate "No Minecraft account linked yet." %}</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+</div>
+{% endblock %}

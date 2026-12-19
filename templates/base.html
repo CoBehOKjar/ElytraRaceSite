@@ -15,9 +15,10 @@
   <a class="skip-link" href="#content">{% translate "Skip to content" %}</a>
   <header class="site-header">
     <div class="container site-header__inner">
-      <a class="brand" href="{% url 'home' %}">ElytraRace</a>
+      {% block brand %}<a class="brand" href="{% url 'home' %}">ElytraRace</a>{% endblock %}
       {% include "partials/nav.html" %}
       {% include "partials/user_menu.html" %}
+      {% block mobile_menu %}{% endblock %}
     </div>
   </header>
   {% include "partials/messages.html" %}

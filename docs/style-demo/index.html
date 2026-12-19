@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elytra Race — гонки на элитрах</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===================== ШАПКА ===================== -->
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a href="#" class="logo" aria-label="Elytra Race — на главную">
+        <img class="logo__img" src="img/logo-light.png" alt="Elytra Race">
+      </a>
+
+      <nav class="nav">
+        <a href="#" class="nav__link is-active">Главная</a>
+        <a href="#tracks" class="nav__link">Трассы</a>
+        <a href="#leaderboard" class="nav__link">Рейтинг</a>
+        <a href="#register" class="nav__link">Регистрация</a>
+        <a href="#faq" class="nav__link">FAQ</a>
+      </nav>
+
+      <div class="header__actions">
+        <a href="#" class="btn btn--ghost btn--sm"><span>Войти</span></a>
+        <a href="#register" class="btn btn--sm"><span>Участвовать</span></a>
+      </div>
+
+      <button class="burger" type="button" aria-label="Открыть меню"
+              onclick="document.getElementById('header').classList.toggle('is-open')">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===================== HERO ===================== -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <div>
+          <div class="hero__tag"><span class="badge">Сезон 4 · открыт</span></div>
+          <h1 class="hero__title">Гонки<em>на элитрах</em></h1>
+          <p class="hero__text">
+            Пролетай сквозь кольца, срезай повороты на фейерверках и забирай
+            лучшее время. Новые трассы каждую неделю, рейтинг сезона и призы для топа.
+          </p>
+          <div class="hero__buttons">
+            <a href="#register" class="btn btn--lg"><span>Начать гонку</span></a>
+            <a href="#tracks" class="btn btn--outline btn--lg"><span>Смотреть трассы</span></a>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="stat__value">24</span><span class="stat__label">трассы</span></div>
+            <div class="stat"><span class="stat__value">1 380</span><span class="stat__label">пилотов</span></div>
+            <div class="stat"><span class="stat__value">00:41.2</span><span class="stat__label">рекорд</span></div>
+          </div>
+        </div>
+        <div class="hero__logo">
+          <img src="img/logo-light.png" alt="Логотип Elytra Race">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== КНОПКИ ===================== -->
+    <section class="section">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title">Кнопки</h2>
+            <p class="section__subtitle">Параллелограммы с жёсткой тенью. Без скруглений.</p>
+          </div>
+          <ul class="breadcrumbs">
+            <li><a href="#">Главная</a></li>
+            <li><a href="#">UI-кит</a></li>
+            <li>Кнопки</li>
+          </ul>
+        </div>
+
+        <h3 class="subhead">Варианты</h3>
+        <div class="row">
+          <button class="btn" type="button"><span>Основная</span></button>
+          <button class="btn btn--secondary" type="button"><span>Дополнительная</span></button>
+          <button class="btn btn--dark" type="button"><span>Тёмная</span></button>
+          <button class="btn btn--outline" type="button"><span>Контурная</span></button>
+          <button class="btn btn--ghost" type="button"><span>Прозрачная</span></button>
+          <button class="btn btn--danger" type="button"><span>Удалить</span></button>
+          <button class="btn" type="button" disabled><span>Неактивна</span></button>
+        </div>
+
+        <h3 class="subhead">Размеры и формы</h3>
+        <div class="row">
+          <button class="btn btn--sm" type="button"><span>Маленькая</span></button>
+          <button class="btn" type="button"><span>Средняя</span></button>
+          <button class="btn btn--lg" type="button"><span>Большая</span></button>
+          <button class="btn btn--icon" type="button" aria-label="Добавить"><span>+</span></button>
+          <button class="btn btn--arrow btn--secondary" type="button"><span>Далее</span></button>
+          <span class="tooltip">
+            <button class="btn btn--dark" type="button"><span>Наведи</span></button>
+            <span class="tooltip__text">Подсказка-прямоугольник</span>
+          </span>
+        </div>
+
+        <h3 class="subhead">Группа кнопок и бейджи</h3>
+        <div class="row">
+          <div class="btn-group">
+            <button class="btn btn--dark is-active" type="button"><span>День</span></button>
+            <button class="btn btn--dark" type="button"><span>Неделя</span></button>
+            <button class="btn btn--dark" type="button"><span>Сезон</span></button>
+          </div>
+          <span class="badge">Новое</span>
+          <span class="badge badge--secondary">Лёгкая</span>
+          <span class="badge badge--warning">Средняя</span>
+          <span class="badge badge--danger">Хардкор</span>
+          <span class="badge badge--info">Ивент</span>
+          <span class="badge badge--dark">Архив</span>
+        </div>
+
+        <h3 class="subhead">Выпадающие списки</h3>
+        <div class="row">
+          <details class="dropdown">
+            <summary class="btn btn--dark dropdown__toggle"><span>Сортировка</span></summary>
+            <div class="dropdown__menu">
+              <div class="dropdown__label">Сортировать по</div>
+              <button class="dropdown__item is-selected" type="button">Лучшему времени</button>
+              <button class="dropdown__item" type="button">Количеству заездов</button>
+              <button class="dropdown__item" type="button">Дате рекорда</button>
+            </div>
+          </details>
+
+          <details class="dropdown">
+            <summary class="btn dropdown__toggle"><span>Аккаунт</span></summary>
+            <div class="dropdown__menu">
+              <a class="dropdown__item" href="#">Профиль <kbd>Ctrl+P</kbd></a>
+              <a class="dropdown__item" href="#">Мои заезды</a>
+              <a class="dropdown__item" href="#">Настройки</a>
+              <div class="dropdown__divider"></div>
+              <button class="dropdown__item dropdown__item--danger" type="button">Выйти</button>
+            </div>
+          </details>
+
+          <details class="dropdown">
+            <summary class="btn btn--outline dropdown__toggle"><span>Сервер: EU-1</span></summary>
+            <div class="dropdown__menu">
+              <button class="dropdown__item is-selected" type="button">EU-1 <kbd>32 ms</kbd></button>
+              <button class="dropdown__item" type="button">EU-2 <kbd>48 ms</kbd></button>
+              <button class="dropdown__item" type="button">RU-MSK <kbd>21 ms</kbd></button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ТРАССЫ ===================== -->
+    <section class="section section--alt" id="tracks">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title">Трассы недели</h2>
+            <p class="section__subtitle">Карточки со скошенной обложкой.</p>
+          </div>
+          <a href="#" class="btn btn--outline btn--sm"><span>Все трассы</span></a>
+        </div>
+
+        <div class="grid-3">
+          <article class="track">
+            <div class="track__img"><span class="badge">Новое</span></div>
+            <div class="track__body">
+              <h3 class="track__title">Изумрудный каньон</h3>
+              <div class="track__meta"><span>Колец: <b>48</b></span><span>Длина: <b>2.4 км</b></span></div>
+              <p class="hint">Узкие ущелья и резкие подъёмы. Фейерверки на каждом третьем кольце.</p>
+              <a href="#" class="btn btn--sm"><span>Лететь</span></a>
+            </div>
+          </article>
+          <article class="track">
+            <div class="track__img track__img--b"><span class="badge badge--warning">Средняя</span></div>
+            <div class="track__body">
+              <h3 class="track__title">Ледяные шпили</h3>
+              <div class="track__meta"><span>Колец: <b>62</b></span><span>Длина: <b>3.1 км</b></span></div>
+              <p class="hint">Слалом между ледяными пиками на большой высоте.</p>
+              <a href="#" class="btn btn--sm"><span>Лететь</span></a>
+            </div>
+          </article>
+          <article class="track">
+            <div class="track__img track__img--c"><span class="badge badge--danger">Хардкор</span></div>
+            <div class="track__body">
+              <h3 class="track__title">Пепельный разлом</h3>
+              <div class="track__meta"><span>Колец: <b>75</b></span><span>Длина: <b>3.8 км</b></span></div>
+              <p class="hint">Лавовые потоки, узкие тоннели и минимум фейерверков.</p>
+              <a href="#" class="btn btn--sm"><span>Лететь</span></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ТАБЛИЦА ===================== -->
+    <section class="section" id="leaderboard">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title">Рейтинг сезона</h2>
+            <p class="section__subtitle">Таблица лидеров по сумме очков.</p>
+          </div>
+          <div class="row">
+            <select class="select" aria-label="Трасса" style="width:220px">
+              <option>Все трассы</option>
+              <option>Изумрудный каньон</option>
+              <option>Ледяные шпили</option>
+              <option>Пепельный разлом</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Пилот</th>
+                <th>Лучшая трасса</th>
+                <th class="num">Лучшее время</th>
+                <th class="num">Заездов</th>
+                <th class="num">Очки</th>
+                <th class="num">Δ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="place place--1">1</span></td>
+                <td><div class="player"><span class="avatar avatar--a"></span>SkyRunner</div></td>
+                <td>Изумрудный каньон</td>
+                <td class="num">00:41.2</td>
+                <td class="num">212</td>
+                <td class="num"><b>4 820</b></td>
+                <td class="num delta-up">▲ 2</td>
+              </tr>
+              <tr>
+                <td><span class="place place--2">2</span></td>
+                <td><div class="player"><span class="avatar avatar--b"></span>Phantom_Wing</div></td>
+                <td>Ледяные шпили</td>
+                <td class="num">00:43.9</td>
+                <td class="num">187</td>
+                <td class="num"><b>4 615</b></td>
+                <td class="num delta-down">▼ 1</td>
+              </tr>
+              <tr>
+                <td><span class="place place--3">3</span></td>
+                <td><div class="player"><span class="avatar avatar--c"></span>RocketBoost</div></td>
+                <td>Пепельный разлом</td>
+                <td class="num">00:52.0</td>
+                <td class="num">164</td>
+                <td class="num"><b>4 390</b></td>
+                <td class="num delta-down">▼ 1</td>
+              </tr>
+              <tr>
+                <td><span class="place">4</span></td>
+                <td><div class="player"><span class="avatar avatar--d"></span>Glide_Master</div></td>
+                <td>Изумрудный каньон</td>
+                <td class="num">00:44.7</td>
+                <td class="num">150</td>
+                <td class="num"><b>3 980</b></td>
+                <td class="num">—</td>
+              </tr>
+              <tr>
+                <td><span class="place">5</span></td>
+                <td><div class="player"><span class="avatar avatar--e"></span>FireworkFox</div></td>
+                <td>Ледяные шпили</td>
+                <td class="num">00:47.3</td>
+                <td class="num">131</td>
+                <td class="num"><b>3 760</b></td>
+                <td class="num delta-up">▲ 4</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="row" style="justify-content:space-between; margin-top:24px">
+          <span class="hint">Показано 1–5 из 1 380</span>
+          <nav class="pagination" aria-label="Страницы">
+            <a href="#">‹</a>
+            <span class="is-active">1</span>
+            <a href="#">2</a>
+            <a href="#">3</a>
+            <span>…</span>
+            <a href="#">276</a>
+            <a href="#">›</a>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ФОРМА ===================== -->
+    <section class="section section--alt" id="register">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title">Регистрация</h2>
+            <p class="section__subtitle">Поля ввода, списки, чекбоксы, радио, переключатели.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <form class="card card--accent form" onsubmit="return false">
+            <div class="form__row">
+              <div class="field">
+                <label class="label" for="nick">Ник в игре <span class="req">*</span></label>
+                <input class="input" id="nick" type="text" placeholder="Steve_2011">
+              </div>
+              <div class="field">
+                <label class="label" for="email">E-mail <span class="req">*</span></label>
+                <input class="input" id="email" type="email" placeholder="pilot@mail.ru">
+              </div>
+            </div>
+
+            <div class="form__row">
+              <div class="field">
+                <label class="label" for="league">Лига</label>
+                <select class="select" id="league">
+                  <option>Новичок</option>
+                  <option selected>Любитель</option>
+                  <option>Профи</option>
+                  <option>Элита</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label" for="discord">Discord</label>
+                <div class="input-group">
+                  <span class="input-group__addon">@</span>
+                  <input class="input" id="discord" type="text" placeholder="username">
+                </div>
+              </div>
+            </div>
+
+            <fieldset class="fieldset">
+              <legend class="label">Режим заезда</legend>
+              <div class="options">
+                <label class="check check--radio"><input type="radio" name="mode" checked><span class="check__box"></span>Соло на время</label>
+                <label class="check check--radio"><input type="radio" name="mode"><span class="check__box"></span>Командный</label>
+                <label class="check check--radio"><input type="radio" name="mode" disabled><span class="check__box"></span>Турнир (скоро)</label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label class="label" for="about">О себе</label>
+              <textarea class="textarea" id="about" placeholder="Сколько часов в полёте, любимые трассы…"></textarea>
+            </div>
+
+            <div class="options">
+              <label class="check"><input type="checkbox" checked><span class="check__box"></span>Согласен с правилами</label>
+              <label class="check"><input type="checkbox"><span class="check__box"></span>Получать новости сезона</label>
+            </div>
+
+            <div class="row">
+              <button class="btn" type="submit"><span>Отправить заявку</span></button>
+              <button class="btn btn--ghost" type="reset"><span>Сбросить</span></button>
+            </div>
+          </form>
+
+          <div class="form">
+            <div class="card">
+              <div class="form">
+                <div class="field is-success">
+                  <label class="label" for="ok">Поле — успех</label>
+                  <input class="input" id="ok" type="text" value="SkyRunner">
+                  <span class="hint">Ник свободен</span>
+                </div>
+                <div class="field is-error">
+                  <label class="label" for="err">Поле — ошибка</label>
+                  <input class="input" id="err" type="text" value="a">
+                  <span class="hint">Минимум 3 символа</span>
+                </div>
+                <div class="field">
+                  <label class="label" for="dis">Неактивное поле</label>
+                  <input class="input" id="dis" type="text" value="Недоступно" disabled>
+                </div>
+                <div class="field">
+                  <label class="label" for="fov">Чувствительность: 75%</label>
+                  <input class="range" id="fov" type="range" min="0" max="100" value="75">
+                </div>
+                <div class="options">
+                  <label class="switch"><input type="checkbox" checked><span class="switch__track"></span>Звук колец</label>
+                  <label class="switch"><input type="checkbox"><span class="switch__track"></span>Призрак рекорда</label>
+                </div>
+                <label class="file">
+                  <input type="file">
+                  <span class="file__icon">↑</span>
+                  <span class="file__text"><strong>Загрузить скин</strong>PNG 64×64, до 1 МБ</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="alerts">
+              <div class="alert alert--success"><span class="alert__icon">✓</span><div><strong>Заявка принята</strong><p>Ждём тебя на старте в субботу в 19:00.</p></div></div>
+              <div class="alert"><span class="alert__icon">i</span><div><strong>Обновление трасс</strong><p>Каждый понедельник добавляем новые маршруты.</p></div></div>
+              <div class="alert alert--warning"><span class="alert__icon">!</span><div><strong>Техработы</strong><p>Сервер EU-2 недоступен с 03:00 до 05:00.</p></div></div>
+              <div class="alert alert--danger"><span class="alert__icon">×</span><div><strong>Ошибка</strong><p>Не удалось сохранить время заезда.</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ВКЛАДКИ / ПРОГРЕСС / FAQ ===================== -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title">Правила и FAQ</h2>
+            <p class="section__subtitle">Вкладки, аккордеон, прогресс-бары.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="tabs">
+              <input type="radio" name="tabs" id="tab-1" checked>
+              <input type="radio" name="tabs" id="tab-2">
+              <input type="radio" name="tabs" id="tab-3">
+              <div class="tabs__nav">
+                <label class="tabs__tab" for="tab-1">Старт</label>
+                <label class="tabs__tab" for="tab-2">Кольца</label>
+                <label class="tabs__tab" for="tab-3">Финиш</label>
+              </div>
+              <div class="tabs__panels">
+                <div class="tabs__panel tabs__panel--1">
+                  <p>Все пилоты стартуют с одной платформы. Элитры раскрываются только после сигнала — фальстарт отправляет на точку возрождения.</p>
+                </div>
+                <div class="tabs__panel tabs__panel--2">
+                  <p>Пропущенное кольцо — +3 секунды к времени. Кольца с зелёной рамкой дают ускорение.</p>
+                </div>
+                <div class="tabs__panel tabs__panel--3">
+                  <p>Финиш засчитывается при касании финишной плиты. Время фиксируется автоматически и попадает в рейтинг.</p>
+                </div>
+              </div>
+            </div>
+
+            <h3 class="subhead">Прогресс сезона</h3>
+            <div class="form">
+              <div class="progress">
+                <div class="progress__head"><span>Пройдено трасс</span><span>18 / 24</span></div>
+                <div class="progress__bar"><div class="progress__fill" style="width:75%"></div></div>
+              </div>
+              <div class="progress">
+                <div class="progress__head"><span>До следующей лиги</span><span>40%</span></div>
+                <div class="progress__bar"><div class="progress__fill progress__fill--secondary" style="width:40%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion">
+            <details open>
+              <summary>Нужен ли лицензионный аккаунт?</summary>
+              <p>Да, для входа на сервер нужна лицензионная версия игры.</p>
+            </details>
+            <details>
+              <summary>Можно ли использовать моды?</summary>
+              <p>Разрешены только визуальные моды и оптимизация. Всё, что влияет на физику полёта, запрещено.</p>
+            </details>
+            <details>
+              <summary>Как засчитывается рекорд?</summary>
+              <p>Рекорд сохраняется автоматически после финиша и проходит проверку по записи заезда.</p>
+            </details>
+            <details>
+              <summary>Есть ли призы?</summary>
+              <p>Топ-3 сезона получают уникальные косметические награды на сервере.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CTA ===================== -->
+    <section class="section section--alt">
+      <div class="container">
+        <div class="cta">
+          <div>
+            <h2>Готов к взлёту?</h2>
+            <p>Регистрация на сезон открыта до 31 декабря.</p>
+          </div>
+          <a href="#register" class="btn btn--lg"><span>Участвовать</span></a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== ПОДВАЛ ===================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__top">
+        <div class="footer__about">
+          <a href="#" class="logo logo--footer">
+            <img class="logo__img" src="img/logo-light.png" alt="Elytra Race">
+          </a>
+          <p>Фанатский проект гонок на элитрах: трассы, рейтинги и сезонные турниры.</p>
+          <div class="socials">
+            <a href="#" aria-label="Discord">DS</a>
+            <a href="#" aria-label="Telegram">TG</a>
+            <a href="#" aria-label="YouTube">YT</a>
+            <a href="#" aria-label="VK">VK</a>
+          </div>
+        </div>
+        <div>
+          <h4 class="footer__title">Игра</h4>
+          <ul class="footer__list">
+            <li><a href="#tracks">Трассы</a></li>
+            <li><a href="#leaderboard">Рейтинг</a></li>
+            <li><a href="#">Турниры</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer__title">Сообщество</h4>
+          <ul class="footer__list">
+            <li><a href="#">Новости</a></li>
+            <li><a href="#">Discord</a></li>
+            <li><a href="#">Стать строителем</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer__title">Помощь</h4>
+          <ul class="footer__list">
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="#">Правила</a></li>
+            <li><a href="#">Связаться с нами</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__bottom">
+        <p class="footer__disclaimer">
+          Elytra Race — неофициальный фанатский проект. Сайт не связан с Microsoft, Mojang Studios
+          и Pepeland, не одобрен и не поддерживается ими. Minecraft является товарным знаком Mojang Synergies AB.
+        </p>
+        <p>© 2026 Elytra Race. Все права защищены.</p>
+        <p><a href="#">Политика конфиденциальности</a> · <a href="#">Пользовательское соглашение</a></p>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

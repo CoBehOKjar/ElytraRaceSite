@@ -1,7 +1,10 @@
 {% load i18n %}<div class="user-menu">
   {% if user.is_authenticated %}
-  {% if user.avatar_url %}<img class="avatar" src="{{ user.avatar_url }}" alt="" width="32" height="32">{% endif %}
-  <span>{{ user }}</span>
+  <a class="profile-link" href="{% url 'profile' %}"{% if request.resolver_match.url_name == "profile" %} aria-current="page"{% endif %}>
+    {% if user.avatar_url %}<img class="avatar" src="{{ user.avatar_url }}" alt="" width="32" height="32">{% endif %}
+    <span>{% translate "Profile" %}</span>
+    {% if user.display_name %}<bdi>{{ user.display_name }}</bdi>{% endif %}
+  </a>
   <form method="post" action="{% url 'account_logout' %}">
     {% csrf_token %}
     <button type="submit">{% translate "Sign out" %}</button>

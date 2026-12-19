@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 13:10+0300\n"
+"POT-Creation-Date: 2026-12-19 22:25+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -16,6 +16,23 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: accounts/management/commands/set_first_admin.py:11
+msgid "Appoint the first administrator by Discord ID."
+msgstr "Назначить первого администратора по Discord ID."
+
+#: accounts/management/commands/set_first_admin.py:14
+msgid "Numeric Discord user ID"
+msgstr "Числовой ID пользователя Discord"
+
+#: accounts/management/commands/set_first_admin.py:19
+msgid "Enter a numeric Discord user ID."
+msgstr "Введите числовой ID пользователя Discord."
+
+#: accounts/management/commands/set_first_admin.py:24
+#, python-format
+msgid "User #%(pk)s is now an administrator."
+msgstr "Пользователю №%(pk)s назначена роль администратора."
 
 #: accounts/models.py:27
 msgid "Player"
@@ -129,6 +146,14 @@ msgstr "Minecraft-аккаунт"
 #: accounts/models.py:117
 msgid "Minecraft accounts"
 msgstr "Minecraft-аккаунты"
+
+#: accounts/services.py:49
+msgid "The site already has an administrator."
+msgstr "На сайте уже есть администратор."
+
+#: accounts/services.py:59
+msgid "No player found for this Discord ID. Sign in with Discord first."
+msgstr "Игрок с таким Discord ID не найден. Сначала войдите на сайт через Discord."
 
 #: config/settings.py:182
 msgid "Russian"
@@ -351,7 +376,7 @@ msgid "memberships"
 msgstr "участники команд"
 
 #: templates/account/login.html:4 templates/account/login.html:7
-#: templates/partials/user_menu.html:10
+#: templates/partials/user_menu.html:13
 msgid "Sign in"
 msgstr "Войти"
 
@@ -367,6 +392,42 @@ msgstr "Войти через Discord"
 msgid "Sign in with Discord is not configured yet."
 msgstr "Вход через Discord ещё не настроен."
 
+#: templates/account/profile.html:4 templates/partials/user_menu.html:5
+msgid "Profile"
+msgstr "Профиль"
+
+#: templates/account/profile.html:13 templates/partials/nav.html:1
+msgid "Main menu"
+msgstr "Главное меню"
+
+#: templates/account/profile.html:21
+msgid "My profile"
+msgstr "Мой профиль"
+
+#: templates/account/profile.html:24
+msgid "Discord"
+msgstr "Discord"
+
+#: templates/account/profile.html:29
+msgid "Anonymous player"
+msgstr "Анонимный игрок"
+
+#: templates/account/profile.html:33
+msgid "Minecraft"
+msgstr "Minecraft"
+
+#: templates/account/profile.html:38
+msgid "Verified"
+msgstr "Аккаунт подтверждён"
+
+#: templates/account/profile.html:40
+msgid "Nickname unavailable"
+msgstr "Ник недоступен"
+
+#: templates/account/profile.html:43
+msgid "No Minecraft account linked yet."
+msgstr "Аккаунт Minecraft ещё не привязан."
+
 #: templates/base.html:15
 msgid "Skip to content"
 msgstr "Перейти к содержимому"
@@ -379,10 +440,6 @@ msgstr "Гонки на элитрах"
 msgid "Sign up for races, build a team and follow the results."
 msgstr "Записывайтесь на гонки, собирайте команду и следите за результатами."
 
-#: templates/partials/nav.html:1
-msgid "Main menu"
-msgstr "Главное меню"
-
-#: templates/partials/user_menu.html:7
+#: templates/partials/user_menu.html:10
 msgid "Sign out"
 msgstr "Выйти"
