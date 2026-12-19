@@ -24,7 +24,7 @@
     <h2>{% translate "Discord" %}</h2>
     <div class="identity">
       {% if user.avatar_url %}
-        <img class="avatar" src="{{ user.avatar_url }}" width="32" height="32" alt="">
+        <img class="avatar" src="{{ user.avatar_url }}" width="96" height="96" alt="">
       {% endif %}
       <bdi>{{ user.display_name|default:_("Anonymous player") }}</bdi>
     </div>
@@ -35,10 +35,10 @@
       {% if account %}
         <div class="identity">
           {% include "account/minecraft_head.html" only %}
-          {% if account.verified %}
-            <span class="verified" role="img" aria-label="{% translate 'Verified' %}">✓</span>
-          {% endif %}
-          <bdi>{{ account.nickname|default:_("Nickname unavailable") }}</bdi>
+          <span>
+            {% if account.verified %}<span class="verified" role="img" aria-label="{% translate 'Verified' %}">✓</span>{% endif %}
+            <bdi>{{ account.nickname|default:_("Nickname unavailable") }}</bdi>
+          </span>
         </div>
       {% else %}
         {% include "account/minecraft_link.html" %}
