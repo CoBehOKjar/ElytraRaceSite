@@ -1,0 +1,29 @@
+{% load i18n %}
+{% if found %}
+  <form class="mc-link" action="{% url 'link_minecraft' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <p>{% translate "Minecraft Java account found" %}</p>
+    <strong class="identity">
+      {% include "account/minecraft_head.html" with preview=preview only %}
+      <bdi>{{ found }}</bdi>
+    </strong>
+    <div class="mc-actions">
+      <button type="submit"><span>{% translate "Link account" %}</span></button>
+      <a href="{% url 'profile' %}">{% translate "Search again" %}</a>
+    </div>
+  </form>
+{% else %}
+  <p>{% translate "No Minecraft account linked yet." %}</p>
+  <form class="mc-link" action="{% url 'search_minecraft' %}" method="post">
+    {% csrf_token %}
+    <label for="mc-name">{% translate "Minecraft Java nickname" %}</label>
+    <input id="mc-name" name="nickname" value="{{ nickname }}" maxlength="16" required
+           autocapitalize="off" spellcheck="false"
+           {% if search_error %}aria-describedby="mc-error" aria-invalid="true"{% endif %}>
+    {% if search_error %}<div id="mc-error" role="alert">{{ search_error }}</div>{% endif %}
+    <div class="mc-actions">
+      <button type="submit"><span>{% translate "Find account" %}</span></button>
+    </div>
+  </form>
+{% endif %}

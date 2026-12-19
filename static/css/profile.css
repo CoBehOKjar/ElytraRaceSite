@@ -202,3 +202,93 @@ h1 {
 @media (min-width: 821px) {
   .menu-toggle, #profile-menu { display: none; }
 }
+
+.mc-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.mc-link label, .mc-actions button {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mc-link input {
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 2px solid var(--border);
+  border-left-width: 4px;
+  background: var(--deep);
+  color: var(--text);
+  font: inherit;
+}
+
+.mc-link input:hover { border-color: #52606d; }
+.mc-link input:focus { border-color: var(--accent); }
+.mc-link input[aria-invalid] { border-color: #e5533d; }
+#mc-error { font-size: 14px; }
+
+.mc-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 12px 8px 8px;
+}
+
+.mc-actions button {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  transform: skewX(-12deg);
+  box-shadow: 4px 4px #5f9e1c;
+}
+
+.mc-actions span { display: block; transform: skewX(12deg); }
+.mc-actions button:hover { background: #96e63f; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mc-actions button { transition: transform 150ms ease, box-shadow 150ms ease; }
+  .mc-actions button:hover { transform: translate(-2px, -2px) skewX(-12deg); box-shadow: 6px 6px #5f9e1c; }
+  .mc-actions button:active { transform: translate(4px, 4px) skewX(-12deg); box-shadow: none; }
+}
+
+/* Лицо и внешний слой занимают по 8×8 пикселей исходной текстуры шириной 64. */
+.mc-head {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+
+.mc-head::before,
+.mc-head::after {
+  content: "";
+  position: absolute;
+  background-repeat: no-repeat;
+  background-size: 800% auto;
+}
+
+.mc-head::before {
+  inset: 2px;
+  background-image: var(--skin), url("../img/default-head.svg");
+  background-position: -32px -32px, center;
+  background-size: 800% auto, 100% 100%;
+}
+
+.mc-head::after {
+  inset: 0;
+  background-image: var(--skin);
+  background-position: -180px -36px;
+}

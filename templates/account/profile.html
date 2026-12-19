@@ -34,13 +34,14 @@
     {% with account=user.minecraft_account %}
       {% if account %}
         <div class="identity">
+          {% include "account/minecraft_head.html" only %}
           {% if account.verified %}
             <span class="verified" role="img" aria-label="{% translate 'Verified' %}">✓</span>
           {% endif %}
           <bdi>{{ account.nickname|default:_("Nickname unavailable") }}</bdi>
         </div>
       {% else %}
-        <p>{% translate "No Minecraft account linked yet." %}</p>
+        {% include "account/minecraft_link.html" %}
       {% endif %}
     {% endwith %}
   </section>

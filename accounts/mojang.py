@@ -1,5 +1,7 @@
 """Публичные профили Minecraft Java. Сохраняем в кэше только ник и UUID."""
 
+import base64
+import json
 import re
 from dataclasses import dataclass
 from enum import Enum, auto
@@ -77,3 +79,36 @@ def _lookup(kind: Literal["name", "uuid"], value: str, url: str) -> Profile | Lo
 
     cache.set(key, profile)
     return profile
+
+
+def skin_url(uuid: str) -> str | None:
+    """Берём из профиля только адрес текстуры официального сервера Minecraft."""
+    if not _UUID.fullmatch(uuid):
+        return None
+    uuid = uuid.replace("-", "").lower()
+    key = f"mojang:skin:{uuid}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached or None
+
+    try:
+        response = httpx.get(
+            f"https://sessionserver.mojang.com/session/minecraft/profile/{uuid}", timeout=_TIMEOUT
+        )
+        response.raise_for_status()
+        data = response.json()
+        if data["id"] != uuid:
+            return None
+        encoded = next(prop["value"] for prop in data["properties"] if prop["name"] == "textures")
+        textures = json.loads(base64.b64decode(encoded, validate=True))["textures"]
+        url = textures["SKIN"]["url"]
+        match = re.fullmatch(r"https?://textures\.minecraft\.net/texture/([a-f0-9]{1,64})", url)
+    except httpx.HTTPError, ValueError, KeyError, TypeError, StopIteration, RecursionError:
+        match = None
+    if not match:
+        cache.set(key, "", timeout=60)
+        return None
+
+    url = f"https://textures.minecraft.net/texture/{match[1]}"
+    cache.set(key, url)
+    return url

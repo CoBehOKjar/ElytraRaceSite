@@ -1,14 +1,19 @@
 """Бизнес-логика игроков."""
 
+import hashlib
+import re
+import secrets
 from collections.abc import Mapping
 from typing import Any
 
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext as _
 
-from accounts.models import User
-from core.time import valid_timezone
+from accounts import mojang
+from accounts.models import MinecraftAccount, User
+from core.time import now_ts, valid_timezone
 
 DISCORD_CDN = "https://cdn.discordapp.com"
 
@@ -71,3 +76,80 @@ def update_timezone(user: User, zone: str) -> None:
     if user.timezone != zone:
         user.timezone = zone
         user.save(update_fields=["timezone"])
+
+
+class SearchLimitExceeded(ValidationError):
+    pass
+
+
+@transaction.atomic
+def _count_search(user_id: int) -> None:
+    # IMMEDIATE сериализует чтение и запись общего DatabaseCache между воркерами.
+    key = f"minecraft:searches:{user_id}"
+    now = now_ts()
+    recent = [t for t in cache.get(key, []) if t > now - 60]
+    if len(recent) >= 10:
+        raise SearchLimitExceeded(_("Too many searches. Try again in a minute."))
+    cache.set(key, [*recent, now], timeout=60)
+
+
+def _check_available(user: User, uuid: str) -> None:
+    if MinecraftAccount.objects.filter(user=user).exists():
+        raise ValidationError(_("You already have a linked Minecraft account."))
+    if MinecraftAccount.objects.filter(uuid=uuid, user__isnull=False).exists():
+        raise ValidationError(_("This Minecraft account is already linked to another player."))
+
+
+def search_minecraft(user: User, nickname: str) -> tuple[str, str]:
+    _count_search(user.pk)
+    result = mojang.by_nickname(nickname)
+    if result == mojang.LookupFailure.INVALID:
+        raise ValidationError(_("Use 1–16 letters A–Z, digits or underscores."))
+    if result == mojang.LookupFailure.NOT_FOUND:
+        raise ValidationError(_("Minecraft account not found. Check the nickname."))
+    if result == mojang.LookupFailure.UNAVAILABLE:
+        raise ValidationError(_("Mojang is temporarily unavailable. Try again later."))
+
+    _check_available(user, result.uuid)
+    token = secrets.token_urlsafe(24)
+    cache.set(f"minecraft:link:{user.pk}:{preview_id(token)}", (result, now_ts()), timeout=300)
+    return result.nickname, token
+
+
+@transaction.atomic
+def link_minecraft(user: User, token: str) -> None:
+    key = f"minecraft:link:{user.pk}:{preview_id(token)}"
+    pending = cache.get(key) if re.fullmatch(r"[a-zA-Z0-9_-]{32}", token) else None
+    if pending is None:
+        raise ValidationError(_("Search for the nickname again before linking."))
+
+    profile, synced_at = pending
+    _check_available(user, profile.uuid)
+    MinecraftAccount.objects.update_or_create(
+        uuid=profile.uuid,
+        defaults={
+            "user": user,
+            "nickname": profile.nickname,
+            "nickname_synced_at": synced_at,
+            "verified": False,
+            "verified_at": None,
+        },
+    )
+    cache.delete(key)
+
+
+def preview_id(token: str) -> str:
+    """В URL картинки не должен попадать одноразовый код привязки."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def minecraft_skin(user: User, preview: str | None) -> str | None:
+    if preview is None:
+        account = getattr(user, "minecraft_account", None)
+        uuid = account.uuid if account else None
+    elif re.fullmatch(r"[a-f0-9]{64}", preview):
+        pending = cache.get(f"minecraft:link:{user.pk}:{preview}")
+        uuid = pending[0].uuid if pending else None
+    else:
+        return None
+    return mojang.skin_url(uuid) if uuid else None
