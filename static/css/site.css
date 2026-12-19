@@ -232,3 +232,8 @@ h1 {
   text-overflow: ellipsis;
   max-width: 14ch;
 }
+
+.clock {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

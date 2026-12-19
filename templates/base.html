@@ -8,6 +8,8 @@
   <title>{% block title %}ElytraRace{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   <script src="{% static 'vendor/htmx/htmx-2.0.11.min.js' %}" defer></script>
+  <script defer src="{% static 'js/event-time.js' %}" data-msk="{% translate 'MSK' %}"
+          {% if user.is_authenticated %}data-url="{% url 'save_timezone' %}" data-zone="{{ user.timezone|default:'' }}" data-csrf="{{ csrf_token }}"{% endif %}></script>
   {% block head %}{% endblock %}
 </head>
 {# HTMX отправляет CSRF-токен в заголовке X-CSRFToken со всеми запросами. #}

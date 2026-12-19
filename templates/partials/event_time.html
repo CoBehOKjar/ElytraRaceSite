@@ -1,0 +1,1 @@
+{% load event_time l10n %}{% with zone=user.timezone|default:"" %}<time data-timestamp="{{ timestamp|unlocalize }}"{% if live %} data-live{% endif %}>{{ timestamp|player_time:zone }}</time>{% endwith %}

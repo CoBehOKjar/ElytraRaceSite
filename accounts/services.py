@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 
 from accounts.models import User
+from core.time import valid_timezone
 
 DISCORD_CDN = "https://cdn.discordapp.com"
 
@@ -62,3 +63,11 @@ def set_first_admin(discord_id: str) -> User:
     user.role = User.Role.ADMIN
     user.save(update_fields=["role"])
     return user
+
+
+def update_timezone(user: User, zone: str) -> None:
+    if not valid_timezone(zone):
+        raise ValidationError(_("Unknown time zone."))
+    if user.timezone != zone:
+        user.timezone = zone
+        user.save(update_fields=["timezone"])
