@@ -62,3 +62,16 @@ main h1 { margin: 20px 0; text-transform: none; }
 .palette label:has(:disabled) { color: var(--muted); text-decoration: line-through; cursor: not-allowed; }
 .team-form .errorlist { color: #ff9988; }
 .rosters .create-link { margin-top: 20px; }
+
+.leave-team { margin-top: 20px; }
+.leave-team summary { cursor: pointer; font-weight: 700; padding-block: 10px; }
+.leave-team button {
+  padding: 10px 16px;
+  background: var(--deep);
+  border: 2px solid #e5533d;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.leave-team button:hover { background: var(--error-bg); }

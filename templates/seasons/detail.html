@@ -6,7 +6,7 @@
 <h1><bdi>{{ season.name }}</bdi></h1>
 <p>{{ season.get_status_display }}</p>
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
-{% if not closed_reason and not already_joined %}
+{% if not closed_reason and not my_team_id %}
   <a class="create-link" href="{% url 'team_create' season.pk %}">{% translate "Create team" %}</a>
 {% endif %}
 <div class="profile-grid rosters">
@@ -34,7 +34,17 @@
           <li>{% translate "No players yet." %}</li>
         {% endfor %}
       </ul>
-      {% if not already_joined and not closed_reason and team.access_mode == "open" %}
+      {% if team.pk == my_team_id and not closed_reason and team.access_mode == "open" %}
+        <details class="leave-team">
+          <summary>{% translate "Leave team" %}</summary>
+          <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>
+          <form method="post" action="{% url 'team_leave' season.pk team.pk %}">
+            {% csrf_token %}
+            <button type="submit">{% translate "Confirm departure" %}</button>
+          </form>
+        </details>
+      {% endif %}
+      {% if not my_team_id and not closed_reason and team.access_mode == "open" %}
         {% if team.memberships.all|length < season.max_team_size %}
           <a class="create-link" href="{% url 'team_join' season.pk team.pk %}">{% translate "Join team" %}</a>
         {% else %}

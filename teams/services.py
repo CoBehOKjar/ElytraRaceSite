@@ -1,3 +1,5 @@
+from secrets import choice
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
@@ -103,3 +105,50 @@ def join_team(*, season_id: int, team_id: int, user: User, game_role: str) -> Me
             },
         )
     return member
+
+
+def remove_member(member: Membership) -> int | None:
+    """Вызывать внутри транзакции. Возвращает ID нового капитана, если он сменился."""
+    team = member.team
+    member.delete()
+    registered = list(team.memberships.filter(user_id__isnull=False).values_list("pk", flat=True))
+    if not registered:
+        team.delete()
+    elif member.is_captain:
+        successor = choice(registered)
+        team.memberships.filter(pk=successor).update(is_captain=True)
+        return successor
+    return None
+
+
+@transaction.atomic
+def leave_team(*, season_id: int, team_id: int, user: User) -> None:
+    user = User.objects.get(pk=user.pk)
+    member = (
+        Membership.objects.select_related("team", "season")
+        .filter(
+            team_id=team_id,
+            team__season_id=season_id,
+            season_id=season_id,
+            season__archived_at=None,
+            user=user,
+        )
+        .first()
+    )
+    if member is None:
+        raise ValidationError(_("You are not a member of this team."))
+    if member.team.access_mode != Team.AccessMode.OPEN:
+        raise ValidationError(_("You cannot leave this team on your own."))
+    if reason := registration_closed_reason(member.season, user):
+        raise ValidationError(reason)
+    member_id = member.pk
+    successor = remove_member(member)
+    if user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=user,
+            action="leave",
+            object_type="membership",
+            object_id=member_id,
+            before={"season_id": season_id, "team_id": team_id, "is_captain": member.is_captain},
+            after={"new_captain_membership_id": successor, "disbanded": member.team.pk is None},
+        )

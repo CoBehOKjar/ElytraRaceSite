@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 22:56+0300\n"
+"POT-Creation-Date: 2026-12-20 23:02+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -455,57 +455,69 @@ msgstr "участник команды"
 msgid "memberships"
 msgstr "участники команд"
 
-#: teams/services.py:28
+#: teams/services.py:30
 msgid "Link a Minecraft account in your profile first."
 msgstr "Сначала привяжите Minecraft-аккаунт в профиле."
 
-#: teams/services.py:30
+#: teams/services.py:32
 msgid "You are banned from participating in this season."
 msgstr "Вам запрещено участвовать в этом сезоне."
 
-#: teams/services.py:32
+#: teams/services.py:34
 msgid "This season requires Microsoft verification."
 msgstr "Для участия в сезоне подтвердите Minecraft-аккаунт через Microsoft."
 
-#: teams/services.py:34
+#: teams/services.py:36
 msgid "You already belong to a team in this season."
 msgstr "Вы уже состоите в команде этого сезона."
 
-#: teams/services.py:36
+#: teams/services.py:38
 msgid "The season has reached its team limit."
 msgstr "В сезоне достигнут лимит команд."
 
-#: teams/services.py:47
+#: teams/services.py:49
 msgid "Enter a team name of up to 30 characters."
 msgstr "Введите название команды длиной до 30 символов."
 
-#: teams/services.py:49
+#: teams/services.py:51
 msgid "Choose a valid team color and game role."
 msgstr "Выберите цвет команды и игровую роль из списка."
 
-#: teams/services.py:52
+#: teams/services.py:54
 msgid "This team name is already taken."
 msgstr "Это название команды уже занято."
 
-#: teams/services.py:54
+#: teams/services.py:56
 msgid "This team color is already taken."
 msgstr "Этот цвет команды уже занят."
 
-#: teams/services.py:72
+#: teams/services.py:74
 msgid "This team is not open for joining."
 msgstr "Свободное вступление в эту команду закрыто."
 
-#: teams/services.py:75 templates/seasons/detail.html:41
+#: teams/services.py:77 templates/seasons/detail.html:51
 msgid "This team is full."
 msgstr "В команде нет свободных мест."
 
-#: teams/services.py:84
+#: teams/services.py:86
 msgid "This team is no longer available."
 msgstr "Команда больше недоступна."
 
-#: teams/services.py:88
+#: teams/services.py:90
 msgid "Choose a valid game role."
 msgstr "Выберите игровую роль из списка."
+
+#: teams/services.py:139
+msgid "You are not a member of this team."
+msgstr "Вы не состоите в этой команде."
+
+#: teams/services.py:141
+msgid "You cannot leave this team on your own."
+msgstr "Самостоятельный выход из этой команды недоступен."
+
+#: teams/views.py:64
+msgid "You have left the team."
+msgstr "Вы вышли из команды."
 
 #: templates/account/login.html:4 templates/account/login.html:9
 #: templates/core/home.html:20 templates/partials/user_menu.html:13
@@ -622,12 +634,26 @@ msgstr "Капитан"
 msgid "No players yet."
 msgstr "В команде пока нет участников."
 
-#: templates/seasons/detail.html:39 templates/teams/join.html:3
+#: templates/seasons/detail.html:39
+msgid "Leave team"
+msgstr "Выйти из команды"
+
+#: templates/seasons/detail.html:40
+msgid ""
+"If the captain leaves, a random registered teammate becomes captain. If no "
+"registered players remain, the team is disbanded."
+msgstr "Если капитан выйдет, его место займёт случайный зарегистрированный участник. Если зарегистрированных участников не останется, команда будет расформирована."
+
+#: templates/seasons/detail.html:43
+msgid "Confirm departure"
+msgstr "Подтвердить выход"
+
+#: templates/seasons/detail.html:49 templates/teams/join.html:3
 #: templates/teams/join.html:6 templates/teams/join.html:20
 msgid "Join team"
 msgstr "Вступить в команду"
 
-#: templates/seasons/detail.html:46
+#: templates/seasons/detail.html:56
 msgid "No teams yet."
 msgstr "Команд пока нет."
 
