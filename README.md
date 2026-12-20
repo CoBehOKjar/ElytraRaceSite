@@ -19,6 +19,15 @@ uv run --env-file .env python manage.py runserver
 Без `DJANGO_DEBUG=1` настройки считаются продакшеном и требуют `DJANGO_SECRET_KEY`.
 Файл базы лежит в `DATA_DIR` (по умолчанию `./data`).
 
+Для фоновых задач запустите в отдельном терминале с тем же `.env`
+
+```bash
+uv run --env-file .env python manage.py qcluster
+```
+
+django-q2 хранит очередь и расписания в общей SQLite. Воркер и сайт должны
+использовать один `DJANGO_SECRET_KEY` для подписи и проверки задач.
+
 ### Первый администратор
 
 Войдите на сайт через Discord в том окружении, где нужны права. В Discord включите
@@ -73,7 +82,10 @@ uv run pytest
 docker compose up --build
 ```
 
-При старте контейнер выполняет `migrate` и `createcachetable`, база лежит на томе `/data`.
+Контейнер `web` выполняет `migrate` и `createcachetable` перед запуском Gunicorn.
+Когда порт 8000 открывается, Compose запускает `worker` с командой `qcluster`.
+Оба контейнера используют общий том `/data`. Воркер выполняет задачи и проверяет
+расписания. Его журнал доступен через `docker compose logs -f worker`.
 
 ## Шаблоны и HTMX
 

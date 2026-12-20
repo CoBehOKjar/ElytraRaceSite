@@ -1,14 +1,31 @@
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DATA_DIR: /data
+  volumes:
+    - data:/data
+  restart: unless-stopped
+
 services:
   web:
-    build: .
-    env_file: .env
-    environment:
-      DATA_DIR: /data
+    <<: *app
     ports:
       - "8000:8000"
-    volumes:
-      - data:/data
-    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 30s
+      timeout: 5s
+
+  worker:
+    <<: *app
+    entrypoint: ["python", "manage.py", "qcluster"]
+    depends_on:
+      web:
+        condition: service_healthy
+    stop_grace_period: 75s
 
 volumes:
   data:

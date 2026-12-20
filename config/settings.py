@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_q",
     "core",
     "accounts",
     "seasons",
@@ -136,6 +137,16 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "cache_table",
     }
+}
+
+Q_CLUSTER = {
+    "name": "elytrarace",
+    "orm": "default",
+    "workers": 1,
+    "poll": 1,
+    "timeout": 60,
+    "retry": 120,
+    "scheduler": True,
 }
 
 AUTH_USER_MODEL = "accounts.User"
