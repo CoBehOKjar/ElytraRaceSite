@@ -6,13 +6,15 @@ import secrets
 from collections.abc import Mapping
 from typing import Any
 
+from allauth.socialaccount.models import SocialAccount
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
+from django_q.tasks import async_task
 
-from accounts import mojang
+from accounts import discord, mojang
 from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
 from core.time import now_ts, valid_timezone
 
@@ -29,6 +31,7 @@ _NOTIFICATION_MESSAGES = {
 }
 
 
+@transaction.atomic
 def create_notification(
     user: User, kind: str, payload: dict[str, str] | None = None
 ) -> Notification:
@@ -40,7 +43,7 @@ def create_notification(
     if data.keys() != fields or not all(isinstance(value, str) for value in data.values()):
         raise ValueError(f"Invalid payload for notification: {kind}")
 
-    return Notification.objects.create(
+    notification = Notification.objects.create(
         user=user,
         kind=kind,
         payload=data or None,
@@ -48,11 +51,44 @@ def create_notification(
         if user.notify_channel == User.NotifyChannel.SITE
         else DiscordStatus.PENDING,
     )
+    if user.notify_channel == User.NotifyChannel.DM:
+        # ORM-брокер пишет в ту же БД. При откате уведомления исчезнет и задача.
+        try:
+            with transaction.atomic():
+                async_task("accounts.services.deliver_direct_message", notification.pk)
+        except DatabaseError:
+            notification.discord_status = DiscordStatus.FAILED
+            notification.save(update_fields=["discord_status"])
+    return notification
 
 
 def notification_text(notification: Notification) -> str:
     message, _fields = _NOTIFICATION_MESSAGES[notification.kind]
     return _(message) % (notification.payload or {})
+
+
+def deliver_direct_message(notification_id: int) -> None:
+    """Воркер читает актуальные данные перед отправкой, без блокировки БД на время HTTP."""
+    pending = Notification.objects.filter(pk=notification_id, discord_status=DiscordStatus.PENDING)
+    notification = pending.first()
+    if notification is None:
+        return
+
+    status = DiscordStatus.FAILED
+    try:
+        discord_id = SocialAccount.objects.values_list("uid", flat=True).get(
+            provider="discord",
+            user_id=notification.user_id,
+            user__notify_channel=User.NotifyChannel.DM,
+            user__is_anonymized=False,
+        )
+    except SocialAccount.DoesNotExist, SocialAccount.MultipleObjectsReturned:
+        pass
+    else:
+        result = discord.send_direct_message(discord_id, notification_text(notification))
+        if result == discord.DeliveryResult.SENT:
+            status = DiscordStatus.SENT
+    pending.update(discord_status=status)
 
 
 def discord_avatar_url(profile: Mapping[str, Any]) -> str:
