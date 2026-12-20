@@ -22,6 +22,19 @@ def profile(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@never_cache
+def save_notify_channel(request: HttpRequest) -> HttpResponse:
+    try:
+        services.update_notify_channel(request.user, request.POST.get("notify_channel", ""))
+    except ValidationError as exc:
+        return HttpResponseBadRequest(exc.message, content_type="text/plain")
+    if is_htmx(request):
+        return render(request, "account/notification_settings.html")
+    return redirect(reverse("profile", fragment="notifications"))
+
+
+@login_required
+@require_POST
 def save_timezone(request: HttpRequest) -> HttpResponse:
     try:
         services.update_timezone(request.user, request.POST.get("timezone", ""))

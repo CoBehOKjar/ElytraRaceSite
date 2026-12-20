@@ -1,5 +1,5 @@
 {% extends "core/home.html" %}
-{% load i18n socialaccount static %}
+{% load i18n socialaccount static notifications %}
 
 {% block title %}{% translate "Sign in" %} · ElytraRace{% endblock %}
 
@@ -10,10 +10,21 @@
     {% get_providers as providers %}
     {% if providers %}
       <p class="lead">{% translate "Sign-in uses your Discord account." %}</p>
-      <form class="hero-actions" method="post" action="{% provider_login_url 'discord' process='login' %}">
+      <form method="post" action="{% provider_login_url 'discord' process='login' %}">
         {% csrf_token %}
         {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
-        <button type="submit">{% translate "Sign in with Discord" %}</button>
+        <fieldset class="signup-notifications">
+          <legend>{% translate "Notifications on first registration" %}</legend>
+          {% notify_channels as channels %}
+          {% for channel in channels %}
+            <label>
+              <input type="radio" name="notify_channel" value="{{ channel.value }}"{% if channel.value == "site" %} checked{% endif %}>
+              {{ channel.label }}{% if channel.value == "dm" %} {% translate "Discord" %}{% endif %}
+            </label>
+          {% endfor %}
+          {% include "account/discord_invite.html" %}
+        </fieldset>
+        <div class="hero-actions"><button type="submit">{% translate "Sign in with Discord" %}</button></div>
       </form>
     {% else %}
       <p class="lead">{% translate "Sign in with Discord is not configured yet." %}</p>

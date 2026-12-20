@@ -23,7 +23,7 @@ def test_notification_is_saved_for_recipient(channel: str, expected_status: str 
     assert saved.kind == "team_added"
     assert saved.payload == {"team_name": "Ракета"}
     assert before <= saved.created_at <= now_ts()
-    assert not saved.is_read
+    assert saved.is_read == (channel != NotifyChannel.SITE)
     assert saved.discord_status == expected_status
 
 

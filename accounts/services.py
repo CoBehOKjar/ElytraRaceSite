@@ -19,6 +19,7 @@ from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
 from core.time import now_ts, valid_timezone
 
 DISCORD_CDN = "https://cdn.discordapp.com"
+AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
 
 _NOTIFICATION_MESSAGES = {
     "team_added": (gettext_noop("You were added to team “%(team_name)s”."), {"team_name"}),
@@ -29,6 +30,13 @@ _NOTIFICATION_MESSAGES = {
         set(),
     ),
 }
+
+
+def update_notify_channel(user: User, channel: str) -> None:
+    if channel not in AVAILABLE_NOTIFY_CHANNELS:
+        raise ValidationError(_("Choose an available notification channel."))
+    user.notify_channel = channel
+    user.save(update_fields=["notify_channel"])
 
 
 @transaction.atomic
@@ -47,6 +55,7 @@ def create_notification(
         user=user,
         kind=kind,
         payload=data or None,
+        is_read=user.notify_channel != User.NotifyChannel.SITE,
         discord_status=None
         if user.notify_channel == User.NotifyChannel.SITE
         else DiscordStatus.PENDING,

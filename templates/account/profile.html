@@ -4,6 +4,7 @@
 {% block title %}{% translate "Profile" %} · ElytraRace{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{% static 'css/profile.css' %}">
+  <link rel="stylesheet" href="{% static 'css/notification-settings.css' %}">
 {% endblock %}
 {% block brand %}
   <a class="brand" href="{% url 'home' %}"><img src="{% static 'img/logo-light.png' %}" alt="Elytra Race"></a>
@@ -47,7 +48,7 @@
   </section>
 </div>
 <section id="notifications" aria-labelledby="notifications-title">
-  <h2 id="notifications-title">{% translate "Notifications" %}</h2>
+  {% include "account/notification_settings.html" %}
   {% include "account/notifications.html" %}
 </section>
 {% endblock %}

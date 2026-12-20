@@ -291,7 +291,7 @@
 | user\_id | FK user, CASCADE | Получатель |
 | kind | TEXT | Тип события |
 | payload | TEXT NULL | Данные для текста, JSON. Текст собирается из переводов |
-| is\_read | INTEGER | Прочитано на сайте |
+| is\_read | INTEGER | Для site при создании 0, для dm и channel сразу 1 независимо от результата доставки |
 | discord\_status | TEXT NULL | pending, sent или failed. NULL, если игрок получает уведомления только на сайте |
 | created\_at | INTEGER |  |
 

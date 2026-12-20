@@ -7,6 +7,7 @@ from accounts.views import (
     notifications,
     profile,
     read_notification,
+    save_notify_channel,
     save_timezone,
     search_minecraft,
 )
@@ -26,6 +27,7 @@ urlpatterns = [
     path("notifications/count/", notification_count, name="notification_count"),
     path("notifications/<int:notification_id>/read/", read_notification, name="read_notification"),
     path("profile/", profile, name="profile"),
+    path("profile/notifications/", save_notify_channel, name="save_notify_channel"),
     path("profile/timezone/", save_timezone, name="save_timezone"),
     path("profile/minecraft/search/", search_minecraft, name="search_minecraft"),
     path("profile/minecraft/link/", link_minecraft, name="link_minecraft"),

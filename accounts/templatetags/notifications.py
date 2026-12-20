@@ -2,14 +2,25 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from django import template
+from django.conf import settings
 from django.db.models import QuerySet
 
 from accounts.models import Notification, User
-from accounts.services import notification_text
+from accounts.services import AVAILABLE_NOTIFY_CHANNELS, notification_text
 from core.time import valid_timezone
 
 register = template.Library()
 register.filter(notification_text)
+
+
+@register.simple_tag
+def notify_channels() -> tuple[User.NotifyChannel, ...]:
+    return AVAILABLE_NOTIFY_CHANNELS
+
+
+@register.simple_tag
+def discord_invite_url() -> str | None:
+    return settings.DISCORD_INVITE_URL
 
 
 @register.simple_tag

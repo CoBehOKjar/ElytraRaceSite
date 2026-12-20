@@ -8,7 +8,7 @@ from allauth.socialaccount.models import SocialLogin
 from django.http import HttpRequest
 
 from accounts.models import User
-from accounts.services import apply_discord_profile
+from accounts.services import AVAILABLE_NOTIFY_CHANNELS, apply_discord_profile
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -18,6 +18,14 @@ class AccountAdapter(DefaultAccountAdapter):
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    def generate_state_param(self, state: dict[str, Any]) -> str:
+        # Выбор относится к одной попытке входа, даже если открыто несколько вкладок.
+        if self.request:
+            channel = self.request.POST.get("notify_channel")
+            if channel in AVAILABLE_NOTIFY_CHANNELS:
+                state["notify_channel"] = channel
+        return super().generate_state_param(state)
+
     def is_open_for_signup(self, request: HttpRequest, sociallogin: SocialLogin) -> bool:
         return True
 
@@ -32,6 +40,10 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
     def pre_social_login(self, request: HttpRequest, sociallogin: SocialLogin) -> None:
         """Повторный вход: та же запись user, имя и аватар обновляются, если сменились."""
         if not sociallogin.is_existing:
+            if sociallogin.user:
+                sociallogin.user.notify_channel = sociallogin.state.get(
+                    "notify_channel", User.NotifyChannel.SITE
+                )
             return
         user = sociallogin.user
         changed = apply_discord_profile(user, sociallogin.account.extra_data)

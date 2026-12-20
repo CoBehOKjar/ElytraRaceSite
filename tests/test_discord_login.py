@@ -50,8 +50,8 @@ def fake_discord() -> Iterator[dict[str, Any]]:
         yield state
 
 
-def login_via_discord(client: Client) -> Any:
-    start = client.post(LOGIN_URL)
+def login_via_discord(client: Client, channel: str | None = None) -> Any:
+    start = client.post(LOGIN_URL, {"notify_channel": channel} if channel else {})
     assert start.status_code == 302
     authorize = urlparse(start["Location"])
     assert authorize.netloc == "discord.com"
@@ -173,3 +173,16 @@ def test_default_avatar_for_legacy_discriminator() -> None:
 def test_display_name_falls_back_to_username() -> None:
     assert discord_display_name({"username": "nelly", "global_name": None}) == "nelly"
     assert discord_display_name({"username": "nelly", "global_name": "Nelly"}) == "Nelly"
+
+
+@pytest.mark.parametrize(
+    ("choice", "expected"), [("dm", "dm"), ("site", "site"), ("channel", "site"), (None, "site")]
+)
+def test_notification_choice_only_applies_to_signup(
+    client: Client, fake_discord: dict, choice: str | None, expected: str
+) -> None:
+    login_via_discord(client, choice)
+    assert User.objects.get().notify_channel == expected
+    client.post(reverse("account_logout"))
+    login_via_discord(client, "site" if expected == "dm" else "dm")
+    assert User.objects.get().notify_channel == expected

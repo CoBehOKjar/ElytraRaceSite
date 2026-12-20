@@ -701,3 +701,32 @@ msgstr "Все уведомления"
 #: templates/partials/notification_link.html
 msgid "Close"
 msgstr "Закрыть"
+
+#: accounts/services.py
+msgid "Choose an available notification channel."
+msgstr "Выберите доступный канал уведомлений."
+
+#: templates/account/login.html
+msgid "Notifications on first registration"
+msgstr "Уведомления при первой регистрации"
+
+#: templates/account/notification_settings.html
+#, python-format
+msgid "Channel: %(channel)s"
+msgstr "Канал: %(channel)s"
+
+#: templates/account/discord_invite.html
+msgid "To receive direct messages from the bot, join the Discord server."
+msgstr "Чтобы получать личные сообщения от бота, вступите на сервер Discord."
+
+#: templates/account/discord_invite.html
+msgid "Join the server"
+msgstr "Вступить на сервер"
+
+#: templates/account/discord_invite.html
+msgid "The Discord invite is not available yet."
+msgstr "Приглашение на сервер Discord пока недоступно."
+
+#: templates/account/discord_invite.html
+msgid "Copies on the site will be marked as read."
+msgstr "Копии на сайте будут сразу отмечены прочитанными."

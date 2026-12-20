@@ -44,7 +44,7 @@ def test_private_list_and_counter(client: Client) -> None:
 
 
 def test_read_is_post_only_and_idempotent(client: Client) -> None:
-    user = make_user(notify_channel="dm")
+    user = make_user()
     client.force_login(user)
     event = create_notification(user, "minecraft_account_transferred")
     url = read_url(event)
@@ -55,7 +55,7 @@ def test_read_is_post_only_and_idempotent(client: Client) -> None:
             "profile", fragment="notifications"
         )
     event.refresh_from_db()
-    assert event.is_read and event.discord_status == "pending"
+    assert event.is_read and event.discord_status is None
     html = client.get(reverse("profile")).content.decode()
     assert "Прочитано" in html and url not in html
     assert b"<b>" not in client.get(reverse("notification_count")).content

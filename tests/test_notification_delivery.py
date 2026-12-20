@@ -59,7 +59,7 @@ def test_delivery_keeps_site_notification_and_skips_replays(
         send.assert_called_once_with("12345", "Вас добавили в команду «Ветер».")
     saved = user.notifications.get()
     assert saved.discord_status == expected
-    assert not saved.is_read
+    assert saved.is_read
     assert notification_text(saved) == notification_text(event)
 
 
