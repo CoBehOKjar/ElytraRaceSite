@@ -1,19 +1,24 @@
-{% extends "base.html" %}
-{% load i18n socialaccount %}
+{% extends "core/home.html" %}
+{% load i18n socialaccount static %}
 
 {% block title %}{% translate "Sign in" %} · ElytraRace{% endblock %}
 
 {% block content %}
-<h1>{% translate "Sign in" %}</h1>
-{% get_providers as providers %}
-{% if providers %}
-<p>{% translate "Sign-in uses your Discord account." %}</p>
-<form method="post" action="{% provider_login_url 'discord' process='login' %}">
-  {% csrf_token %}
-  {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
-  <button type="submit">{% translate "Sign in with Discord" %}</button>
-</form>
-{% else %}
-<p>{% translate "Sign in with Discord is not configured yet." %}</p>
-{% endif %}
+<section class="hero">
+  <div>
+    <h1>{% translate "Sign in" %}</h1>
+    {% get_providers as providers %}
+    {% if providers %}
+      <p class="lead">{% translate "Sign-in uses your Discord account." %}</p>
+      <form class="hero-actions" method="post" action="{% provider_login_url 'discord' process='login' %}">
+        {% csrf_token %}
+        {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
+        <button type="submit">{% translate "Sign in with Discord" %}</button>
+      </form>
+    {% else %}
+      <p class="lead">{% translate "Sign in with Discord is not configured yet." %}</p>
+    {% endif %}
+  </div>
+  <img src="{% static 'img/logo-light.png' %}" width="1987" height="679" alt="">
+</section>
 {% endblock %}

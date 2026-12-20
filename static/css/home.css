@@ -47,7 +47,8 @@ main.container { padding-top: 0; }
 .hero h1::first-line { color: var(--text); }
 .lead { max-width: 460px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 32px; }
-.hero-actions a {
+.hero-actions button { border: 0; font-family: inherit; cursor: pointer; }
+.hero-actions :is(a, button) {
   background: #323d47;
   box-shadow: 0 5px var(--deep);
   padding: 14px 22px;
@@ -60,13 +61,13 @@ main.container { padding-top: 0; }
   transform: skewX(-8deg);
 }
 .hero-actions a:hover { background: var(--border); }
-.hero-actions a:first-child {
+.hero-actions :is(a:first-child, button) {
   color: var(--bg);
   background: var(--accent);
   box-shadow: 0 5px #5f9e1c;
 }
-.hero-actions a:first-child:hover { background: #96e63f; }
-.hero-actions a:active { translate: 0 4px; box-shadow: none; }
+.hero-actions :is(a:first-child, button):hover { background: #96e63f; }
+.hero-actions :is(a, button):active { translate: 0 4px; box-shadow: none; }
 main .message { overflow-wrap: anywhere; border-left: 4px solid #3aa6c9; }
 
 @media (min-width: 821px) {

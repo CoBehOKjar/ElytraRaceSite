@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 22:44+0300\n"
+"POT-Creation-Date: 2026-12-20 22:46+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -443,20 +443,20 @@ msgstr "участник команды"
 msgid "memberships"
 msgstr "участники команд"
 
-#: templates/account/login.html:4 templates/account/login.html:7
+#: templates/account/login.html:4 templates/account/login.html:9
 #: templates/core/home.html:20 templates/partials/user_menu.html:13
 msgid "Sign in"
 msgstr "Войти"
 
-#: templates/account/login.html:10
+#: templates/account/login.html:12
 msgid "Sign-in uses your Discord account."
 msgstr "Для входа используется аккаунт Discord."
 
-#: templates/account/login.html:14
+#: templates/account/login.html:16
 msgid "Sign in with Discord"
 msgstr "Войти через Discord"
 
-#: templates/account/login.html:17
+#: templates/account/login.html:19
 msgid "Sign in with Discord is not configured yet."
 msgstr "Вход через Discord ещё не настроен."
 
