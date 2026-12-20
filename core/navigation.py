@@ -14,13 +14,18 @@ class NavItem:
     label: str | Promise
 
 
-NAV_ITEMS: tuple[NavItem, ...] = (NavItem("home", _("Home")),)
+NAV_ITEMS: tuple[NavItem, ...] = (
+    NavItem("home", _("Home")),
+    NavItem("season_list", _("Seasons")),
+)
 
 
 def navigation(request: HttpRequest) -> dict[str, list[dict[str, object]]]:
     """Контекстный процессор: меню с отметкой текущего раздела."""
     match = getattr(request, "resolver_match", None)
     current = match.url_name if match else None
+    if current == "season_detail":
+        current = "season_list"
     return {
         "nav_items": [
             {"url": reverse(item.url_name), "label": item.label, "active": item.url_name == current}

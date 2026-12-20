@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 22:36+0300\n"
+"POT-Creation-Date: 2026-12-20 22:44+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -198,9 +198,14 @@ msgstr "Аккаунт Minecraft привязан."
 msgid "Russian"
 msgstr "Русский"
 
-#: core/navigation.py:17
+#: core/navigation.py:18
 msgid "Home"
 msgstr "Главная"
+
+#: core/navigation.py:19 templates/core/home.html:16
+#: templates/seasons/list.html:3 templates/seasons/list.html:9
+msgid "Seasons"
+msgstr "Сезоны"
 
 #: core/templatetags/event_time.py:22 templates/base.html:11
 msgid "MSK"
@@ -302,15 +307,15 @@ msgstr "гонка"
 msgid "races"
 msgstr "гонки"
 
-#: seasons/services.py:66
+#: seasons/services.py:68
 msgid "Registration is closed. The season is not running."
 msgstr "Запись закрыта. Сезон не идёт."
 
-#: seasons/services.py:69
+#: seasons/services.py:71
 msgid "Registration is closed. There are no current or upcoming races."
 msgstr "Запись закрыта. Нет текущих или предстоящих гонок."
 
-#: seasons/services.py:71
+#: seasons/services.py:73
 msgid "Registration is closed while the race is running."
 msgstr "Запись закрыта, пока идёт гонка."
 
@@ -439,7 +444,7 @@ msgid "memberships"
 msgstr "участники команд"
 
 #: templates/account/login.html:4 templates/account/login.html:7
-#: templates/partials/user_menu.html:13
+#: templates/core/home.html:20 templates/partials/user_menu.html:13
 msgid "Sign in"
 msgstr "Войти"
 
@@ -487,7 +492,7 @@ msgstr "Профиль"
 msgid "Main menu"
 msgstr "Главное меню"
 
-#: templates/account/profile.html:21
+#: templates/account/profile.html:21 templates/core/home.html:18
 msgid "My profile"
 msgstr "Мой профиль"
 
@@ -503,11 +508,11 @@ msgstr "Анонимный игрок"
 msgid "Minecraft"
 msgstr "Minecraft"
 
-#: templates/account/profile.html:39
+#: templates/account/profile.html:39 templates/seasons/detail.html:25
 msgid "Verified"
 msgstr "Аккаунт подтверждён"
 
-#: templates/account/profile.html:40
+#: templates/account/profile.html:40 templates/seasons/detail.html:26
 msgid "Nickname unavailable"
 msgstr "Ник недоступен"
 
@@ -515,18 +520,42 @@ msgstr "Ник недоступен"
 msgid "Skip to content"
 msgstr "Перейти к содержимому"
 
-#: templates/core/home.html:6
+#: templates/core/home.html:3 templates/core/home.html:13
 msgid "Elytra races"
 msgstr "Гонки на элитрах"
 
-#: templates/core/home.html:7
-msgid "Sign up for races, build a team and follow the results."
-msgstr "Записывайтесь на гонки, собирайте команду и следите за результатами."
-
-#: templates/core/home.html:8
+#: templates/core/home.html:12
 msgid "Current time"
 msgstr "Сейчас"
+
+#: templates/core/home.html:14
+msgid "Sign up for races, build a team and follow the results."
+msgstr "Записывайтесь на гонки, собирайте команду и следите за результатами."
 
 #: templates/partials/user_menu.html:10
 msgid "Sign out"
 msgstr "Выйти"
+
+#: templates/seasons/detail.html:5
+msgid "All seasons"
+msgstr "Все сезоны"
+
+#: templates/seasons/detail.html:22
+msgid "This player was added manually and is not registered on the site"
+msgstr "Участник не зарегистрирован на сайте и добавлен вручную"
+
+#: templates/seasons/detail.html:28
+msgid "Captain"
+msgstr "Капитан"
+
+#: templates/seasons/detail.html:31
+msgid "No players yet."
+msgstr "В команде пока нет участников."
+
+#: templates/seasons/detail.html:36
+msgid "No teams yet."
+msgstr "Команд пока нет."
+
+#: templates/seasons/list.html:17
+msgid "No seasons yet."
+msgstr "Сезонов пока нет."

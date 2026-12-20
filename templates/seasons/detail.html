@@ -1,0 +1,39 @@
+{% extends "seasons/list.html" %}
+{% load i18n %}
+{% block title %}{{ season.name }} · ElytraRace{% endblock %}
+{% block content %}
+<a href="{% url 'season_list' %}">← {% translate "All seasons" %}</a>
+<h1><bdi>{{ season.name }}</bdi></h1>
+<p>{{ season.get_status_display }}</p>
+{% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
+<div class="profile-grid rosters">
+  {% for team, color in teams %}
+    <section class="profile-card">
+      <h2>
+        <span class="team-color" style="background-color: {{ color }}" role="img"
+              aria-label="{{ team.get_color_display }}" title="{{ team.get_color_display }}"></span>
+        <bdi>{{ team.name }}</bdi>
+      </h2>
+      <ul>
+        {% for member in team.memberships.all %}
+          <li>
+            <strong>
+              {% if not member.user_id %}
+                {% translate "This player was added manually and is not registered on the site" as manual %}
+                <span class="manual" role="img" aria-label="{{ manual }}" title="{{ manual }}">●</span>
+              {% endif %}
+              {% if member.account.verified %}<span class="verified" role="img" aria-label="{% translate 'Verified' %}">✓</span>{% endif %}
+              <bdi>{{ member.account.nickname|default:_("Nickname unavailable") }}</bdi>
+            </strong>
+            <span class="role">{{ member.get_game_role_display }}{% if member.is_captain %} · <b>{% translate "Captain" %}</b>{% endif %}</span>
+          </li>
+        {% empty %}
+          <li>{% translate "No players yet." %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    <p>{% translate "No teams yet." %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "account/profile.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Seasons" %} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/seasons.css' %}">
+{% endblock %}
+{% block content %}
+<h1>{% translate "Seasons" %}</h1>
+<div class="profile-grid">
+  {% for season in seasons %}
+    <a class="profile-card season-link" href="{% url 'season_detail' season.pk %}">
+      <strong><bdi>{{ season.name }}</bdi></strong>
+      <span>{{ season.get_status_display }}</span>
+    </a>
+  {% empty %}
+    <p>{% translate "No seasons yet." %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -2,10 +2,13 @@ from django.urls import include, path
 
 from accounts.views import link_minecraft, minecraft_skin, profile, save_timezone, search_minecraft
 from core import views
+from seasons import views as season_views
 from seasons.admin import site
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("seasons/", season_views.season_list, name="season_list"),
+    path("seasons/<int:season_id>/", season_views.season_detail, name="season_detail"),
     path("profile/", profile, name="profile"),
     path("profile/timezone/", save_timezone, name="save_timezone"),
     path("profile/minecraft/search/", search_minecraft, name="search_minecraft"),

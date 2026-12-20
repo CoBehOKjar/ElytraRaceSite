@@ -3,12 +3,14 @@
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Prefetch, QuerySet
 from django.utils.translation import gettext as _
 
 from accounts.models import User
 from core.models import AuditLog
 from core.time import now_ts
 from seasons.models import Race, Season
+from teams.models import TEAM_COLOR_HEX, Membership, Team
 
 
 @transaction.atomic
@@ -87,3 +89,17 @@ def registration_notices(user: User | AnonymousUser, *, at: int) -> list[tuple[s
         for season in seasons
         if (reason := registration_closed_reason(season, user, at=at))
     ]
+
+
+def visible_seasons() -> QuerySet[Season]:
+    return Season.objects.filter(archived_at=None).order_by("pk")
+
+
+def season_teams(season: Season) -> list[tuple[Team, str]]:
+    members = (
+        Membership.objects.filter(season=season)
+        .select_related("account")
+        .order_by("-is_captain", "joined_at", "pk")
+    )
+    teams = season.teams.order_by("pk").prefetch_related(Prefetch("memberships", queryset=members))
+    return [(team, TEAM_COLOR_HEX[team.color]) for team in teams]

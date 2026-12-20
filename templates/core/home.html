@@ -1,13 +1,29 @@
-{% extends "base.html" %}
-{% load i18n %}
-
+{% extends "account/profile.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Elytra races" %} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/home.css' %}">
+{% endblock %}
+{% block brand %}<a class="brand" href="{% url 'home' %}">ElytraRace</a>{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>{% translate "Elytra races" %}</h1>
-  <p class="lead">{% translate "Sign up for races, build a team and follow the results." %}</p>
-  <p class="clock">{% translate "Current time" %} {% include "partials/event_time.html" with timestamp=current_ts live=True %}</p>
-  {% for season_name, reason in notices %}
-    <p class="message message--info"><strong>{{ season_name }}</strong> · {{ reason }}</p>
-  {% endfor %}
+  <div>
+    <p class="clock">{% translate "Current time" %} {% include "partials/event_time.html" with timestamp=current_ts live=True %}</p>
+    <h1>{% translate "Elytra races" %}</h1>
+    <p class="lead">{% translate "Sign up for races, build a team and follow the results." %}</p>
+    <div class="hero-actions">
+      <a href="{% url 'season_list' %}">{% translate "Seasons" %}<span aria-hidden="true"> →</span></a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'profile' %}">{% translate "My profile" %}</a>
+      {% else %}
+        <a href="{% url 'account_login' %}">{% translate "Sign in" %}</a>
+      {% endif %}
+    </div>
+  </div>
+  <img src="{% static 'img/logo-light.png' %}" width="1987" height="679" alt="">
 </section>
+{% for season_name, reason in notices %}
+  <p class="message message--info"><strong><bdi>{{ season_name }}</bdi></strong> · {{ reason }}</p>
+{% endfor %}
 {% endblock %}
