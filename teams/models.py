@@ -168,3 +168,32 @@ class Membership(models.Model):
     def __str__(self) -> str:
         who = self.user or self.account or "?"
         return f"{who} @ {self.team}"
+
+
+class Ban(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.CASCADE)
+    account = models.ForeignKey(MinecraftAccount, null=True, on_delete=models.CASCADE)
+    season = models.ForeignKey(Season, null=True, on_delete=models.CASCADE)
+    reason = models.TextField()
+    admin_comment = models.TextField(blank=True)
+    expires_at = models.BigIntegerField()
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="issued_bans"
+    )
+    created_at = models.BigIntegerField(default=now_ts)
+    revoked_at = models.BigIntegerField(null=True)
+    revoked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="revoked_bans"
+    )
+
+    class Meta:
+        db_table = "ban"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(user__isnull=False) | models.Q(account__isnull=False),
+                name="ban_user_or_account",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"#{self.pk}"

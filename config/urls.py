@@ -4,11 +4,13 @@ from accounts.views import link_minecraft, minecraft_skin, profile, save_timezon
 from core import views
 from seasons import views as season_views
 from seasons.admin import site
+from teams.views import team_create
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("seasons/", season_views.season_list, name="season_list"),
     path("seasons/<int:season_id>/", season_views.season_detail, name="season_detail"),
+    path("seasons/<int:season_id>/teams/new/", team_create, name="team_create"),
     path("profile/", profile, name="profile"),
     path("profile/timezone/", save_timezone, name="save_timezone"),
     path("profile/minecraft/search/", search_minecraft, name="search_minecraft"),

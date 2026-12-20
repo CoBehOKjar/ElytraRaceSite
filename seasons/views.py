@@ -19,6 +19,8 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
         {
             "season": season,
             "teams": season_teams(season),
+            "already_joined": request.user.is_authenticated
+            and season.memberships.filter(user=request.user).exists(),
             "closed_reason": registration_closed_reason(season, request.user),
         },
     )

@@ -6,6 +6,9 @@
 <h1><bdi>{{ season.name }}</bdi></h1>
 <p>{{ season.get_status_display }}</p>
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
+{% if not closed_reason and not already_joined %}
+  <a class="create-link" href="{% url 'team_create' season.pk %}">{% translate "Create team" %}</a>
+{% endif %}
 <div class="profile-grid rosters">
   {% for team, color in teams %}
     <section class="profile-card">

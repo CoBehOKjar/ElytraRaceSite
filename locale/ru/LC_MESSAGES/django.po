@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 22:46+0300\n"
+"POT-Creation-Date: 2026-12-20 22:49+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -319,6 +319,18 @@ msgstr "Запись закрыта. Нет текущих или предсто
 msgid "Registration is closed while the race is running."
 msgstr "Запись закрыта, пока идёт гонка."
 
+#: teams/forms.py:8
+msgid "Team name"
+msgstr "Название команды"
+
+#: teams/forms.py:9
+msgid "Team color"
+msgstr "Цвет команды"
+
+#: teams/forms.py:11
+msgid "Your game role"
+msgstr "Ваша игровая роль"
+
 #: teams/models.py:19
 msgid "White"
 msgstr "Белый"
@@ -443,6 +455,42 @@ msgstr "участник команды"
 msgid "memberships"
 msgstr "участники команд"
 
+#: teams/services.py:28
+msgid "Link a Minecraft account in your profile first."
+msgstr "Сначала привяжите Minecraft-аккаунт в профиле."
+
+#: teams/services.py:30
+msgid "You are banned from participating in this season."
+msgstr "Вам запрещено участвовать в этом сезоне."
+
+#: teams/services.py:32
+msgid "This season requires Microsoft verification."
+msgstr "Для участия в сезоне подтвердите Minecraft-аккаунт через Microsoft."
+
+#: teams/services.py:34
+msgid "You already belong to a team in this season."
+msgstr "Вы уже состоите в команде этого сезона."
+
+#: teams/services.py:36
+msgid "The season has reached its team limit."
+msgstr "В сезоне достигнут лимит команд."
+
+#: teams/services.py:47
+msgid "Enter a team name of up to 30 characters."
+msgstr "Введите название команды длиной до 30 символов."
+
+#: teams/services.py:49
+msgid "Choose a valid team color and game role."
+msgstr "Выберите цвет команды и игровую роль из списка."
+
+#: teams/services.py:52
+msgid "This team name is already taken."
+msgstr "Это название команды уже занято."
+
+#: teams/services.py:54
+msgid "This team color is already taken."
+msgstr "Этот цвет команды уже занят."
+
 #: templates/account/login.html:4 templates/account/login.html:9
 #: templates/core/home.html:20 templates/partials/user_menu.html:13
 msgid "Sign in"
@@ -493,6 +541,7 @@ msgid "Main menu"
 msgstr "Главное меню"
 
 #: templates/account/profile.html:21 templates/core/home.html:18
+#: templates/teams/create.html:9
 msgid "My profile"
 msgstr "Мой профиль"
 
@@ -508,11 +557,11 @@ msgstr "Анонимный игрок"
 msgid "Minecraft"
 msgstr "Minecraft"
 
-#: templates/account/profile.html:39 templates/seasons/detail.html:25
+#: templates/account/profile.html:39 templates/seasons/detail.html:28
 msgid "Verified"
 msgstr "Аккаунт подтверждён"
 
-#: templates/account/profile.html:40 templates/seasons/detail.html:26
+#: templates/account/profile.html:40 templates/seasons/detail.html:29
 msgid "Nickname unavailable"
 msgstr "Ник недоступен"
 
@@ -540,19 +589,24 @@ msgstr "Выйти"
 msgid "All seasons"
 msgstr "Все сезоны"
 
-#: templates/seasons/detail.html:22
+#: templates/seasons/detail.html:10 templates/teams/create.html:3
+#: templates/teams/create.html:6 templates/teams/create.html:33
+msgid "Create team"
+msgstr "Создать команду"
+
+#: templates/seasons/detail.html:25
 msgid "This player was added manually and is not registered on the site"
 msgstr "Участник не зарегистрирован на сайте и добавлен вручную"
 
-#: templates/seasons/detail.html:28
+#: templates/seasons/detail.html:31
 msgid "Captain"
 msgstr "Капитан"
 
-#: templates/seasons/detail.html:31
+#: templates/seasons/detail.html:34
 msgid "No players yet."
 msgstr "В команде пока нет участников."
 
-#: templates/seasons/detail.html:36
+#: templates/seasons/detail.html:39
 msgid "No teams yet."
 msgstr "Команд пока нет."
 

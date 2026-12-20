@@ -1,0 +1,36 @@
+{% extends "seasons/list.html" %}
+{% load i18n %}
+{% block title %}{% translate "Create team" %} · ElytraRace{% endblock %}
+{% block content %}
+<a href="{% url 'season_detail' season.pk %}">← <bdi>{{ season.name }}</bdi></a>
+<h1>{% translate "Create team" %}</h1>
+{% if reason %}
+  <p>{{ reason }}</p>
+  <a href="{% url 'profile' %}">{% translate "My profile" %}</a>
+{% else %}
+  <form method="post" class="profile-card team-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div>{{ form.name.as_field_group }}</div>
+    <fieldset>
+      <legend>{{ form.color.label }}</legend>
+      {{ form.color.errors }}
+      <div class="palette">
+        {% for color, hex, taken in colors %}
+          <label>
+            <input type="radio" name="color" value="{{ color }}" {% if taken %}disabled{% else %}required{% if form.color.value == color %} checked{% endif %}{% endif %}>
+            <span class="team-color" style="background-color: {{ hex }}"></span>
+            {{ color.label }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ form.game_role.label }}</legend>
+      {{ form.game_role.errors }}
+      {{ form.game_role }}
+    </fieldset>
+    <button class="create-link" type="submit">{% translate "Create team" %}</button>
+  </form>
+{% endif %}
+{% endblock %}
