@@ -118,3 +118,35 @@ class MinecraftAccount(models.Model):
 
     def __str__(self) -> str:
         return self.nickname or self.uuid or f"#{self.pk}"
+
+
+class DiscordStatus(models.TextChoices):
+    PENDING = "pending", _("Pending")
+    SENT = "sent", _("Sent")
+    FAILED = "failed", _("Failed")
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.TextField()
+    payload = models.JSONField(null=True, blank=True)
+    is_read = models.BooleanField(default=False)
+    discord_status = models.TextField(choices=DiscordStatus, null=True, blank=True)
+    created_at = models.BigIntegerField(default=now_ts)
+
+    class Meta:
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["user", "is_read", "created_at"], name="notification_inbox_idx"),
+        ]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(discord_status__in=DiscordStatus.values),
+                name="notification_discord_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(is_read__in=[False, True]), name="notification_read_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind} (user_id={self.user_id})"

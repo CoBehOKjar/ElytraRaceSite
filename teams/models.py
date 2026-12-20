@@ -197,3 +197,45 @@ class Ban(models.Model):
 
     def __str__(self) -> str:
         return f"#{self.pk}"
+
+
+class Invite(models.Model):
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="invites")
+    code = models.TextField(unique=True)
+    expires_at = models.BigIntegerField()
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_invites",
+    )
+    created_at = models.BigIntegerField(default=now_ts)
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(is_active__in=[False, True]), name="invite_active_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Invite #{self.pk} (team_id={self.team_id})"
+
+
+class RoleLimit(models.Model):
+    season = models.ForeignKey(Season, on_delete=models.CASCADE, related_name="role_limits")
+    game_role = models.TextField(choices=GameRole)
+    max_per_team = models.IntegerField()
+
+    class Meta:
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["season", "game_role"], name="role_limit_season_role"),
+            models.CheckConstraint(
+                condition=models.Q(game_role__in=GameRole.values), name="role_limit_role_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.game_role} (season_id={self.season_id}, max={self.max_per_team})"
