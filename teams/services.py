@@ -20,7 +20,7 @@ def has_active_ban(season: Season, user: User, account: MinecraftAccount) -> boo
     ).exists()
 
 
-def eligible_account(season: Season, user: User) -> MinecraftAccount:
+def eligible_account(season: Season, user: User, *, creating: bool = True) -> MinecraftAccount:
     if reason := registration_closed_reason(season, user):
         raise ValidationError(reason)
     account = MinecraftAccount.objects.filter(user=user, uuid__isnull=False).first()
@@ -32,7 +32,7 @@ def eligible_account(season: Season, user: User) -> MinecraftAccount:
         raise ValidationError(_("This season requires Microsoft verification."))
     if season.memberships.filter(Q(user=user) | Q(account=account)).exists():
         raise ValidationError(_("You already belong to a team in this season."))
-    if season.teams.count() >= season.max_teams:
+    if creating and season.teams.count() >= season.max_teams:
         raise ValidationError(_("The season has reached its team limit."))
     return account
 
@@ -65,3 +65,41 @@ def create_team(*, season_id: int, user: User, name: str, color: str, game_role:
             after={"season_id": season.pk, "name": name, "color": color, "game_role": game_role},
         )
     return team
+
+
+def join_account(team: Team, user: User) -> MinecraftAccount:
+    if team.season.archived_at is not None or team.access_mode != Team.AccessMode.OPEN:
+        raise ValidationError(_("This team is not open for joining."))
+    account = eligible_account(team.season, user, creating=False)
+    if team.memberships.count() >= team.season.max_team_size:
+        raise ValidationError(_("This team is full."))
+    return account
+
+
+@transaction.atomic
+def join_team(*, season_id: int, team_id: int, user: User, game_role: str) -> Membership:
+    try:
+        team = Team.objects.select_related("season").get(pk=team_id, season_id=season_id)
+    except Team.DoesNotExist as error:
+        raise ValidationError(_("This team is no longer available.")) from error
+    user = User.objects.get(pk=user.pk)
+    account = join_account(team, user)
+    if game_role not in GameRole.values:
+        raise ValidationError(_("Choose a valid game role."))
+    member = Membership.objects.create(
+        season=team.season, team=team, user=user, account=account, game_role=game_role
+    )
+    if user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=user,
+            action="join",
+            object_type="membership",
+            object_id=member.pk,
+            after={
+                "season_id": season_id,
+                "team_id": team_id,
+                "account_id": account.pk,
+                "game_role": game_role,
+            },
+        )
+    return member

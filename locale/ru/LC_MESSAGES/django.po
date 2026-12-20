@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ElytraRace\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 22:49+0300\n"
+"POT-Creation-Date: 2026-12-20 22:56+0300\n"
 "PO-Revision-Date: 2026-12-17 21:55+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -327,7 +327,7 @@ msgstr "Название команды"
 msgid "Team color"
 msgstr "Цвет команды"
 
-#: teams/forms.py:11
+#: teams/forms.py:11 teams/forms.py:17
 msgid "Your game role"
 msgstr "Ваша игровая роль"
 
@@ -491,6 +491,22 @@ msgstr "Это название команды уже занято."
 msgid "This team color is already taken."
 msgstr "Этот цвет команды уже занят."
 
+#: teams/services.py:72
+msgid "This team is not open for joining."
+msgstr "Свободное вступление в эту команду закрыто."
+
+#: teams/services.py:75 templates/seasons/detail.html:41
+msgid "This team is full."
+msgstr "В команде нет свободных мест."
+
+#: teams/services.py:84
+msgid "This team is no longer available."
+msgstr "Команда больше недоступна."
+
+#: teams/services.py:88
+msgid "Choose a valid game role."
+msgstr "Выберите игровую роль из списка."
+
 #: templates/account/login.html:4 templates/account/login.html:9
 #: templates/core/home.html:20 templates/partials/user_menu.html:13
 msgid "Sign in"
@@ -541,7 +557,7 @@ msgid "Main menu"
 msgstr "Главное меню"
 
 #: templates/account/profile.html:21 templates/core/home.html:18
-#: templates/teams/create.html:9
+#: templates/teams/create.html:9 templates/teams/join.html:11
 msgid "My profile"
 msgstr "Мой профиль"
 
@@ -606,7 +622,12 @@ msgstr "Капитан"
 msgid "No players yet."
 msgstr "В команде пока нет участников."
 
-#: templates/seasons/detail.html:39
+#: templates/seasons/detail.html:39 templates/teams/join.html:3
+#: templates/teams/join.html:6 templates/teams/join.html:20
+msgid "Join team"
+msgstr "Вступить в команду"
+
+#: templates/seasons/detail.html:46
 msgid "No teams yet."
 msgstr "Команд пока нет."
 

@@ -61,3 +61,4 @@ main h1 { margin: 20px 0; text-transform: none; }
 .palette label:has(:checked) { border-color: var(--accent); background: var(--deep); }
 .palette label:has(:disabled) { color: var(--muted); text-decoration: line-through; cursor: not-allowed; }
 .team-form .errorlist { color: #ff9988; }
+.rosters .create-link { margin-top: 20px; }

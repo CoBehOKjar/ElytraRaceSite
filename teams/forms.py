@@ -10,3 +10,9 @@ class TeamCreationForm(forms.Form):
     game_role = forms.ChoiceField(
         label=_("Your game role"), choices=GameRole.choices, widget=forms.RadioSelect
     )
+
+
+class TeamJoinForm(forms.Form):
+    game_role = forms.ChoiceField(
+        label=_("Your game role"), choices=GameRole.choices, widget=forms.RadioSelect
+    )

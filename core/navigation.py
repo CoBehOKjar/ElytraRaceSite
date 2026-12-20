@@ -24,7 +24,7 @@ def navigation(request: HttpRequest) -> dict[str, list[dict[str, object]]]:
     """Контекстный процессор: меню с отметкой текущего раздела."""
     match = getattr(request, "resolver_match", None)
     current = match.url_name if match else None
-    if current in ("season_detail", "team_create"):
+    if current in ("season_detail", "team_create", "team_join"):
         current = "season_list"
     return {
         "nav_items": [

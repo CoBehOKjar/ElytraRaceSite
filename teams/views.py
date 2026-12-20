@@ -5,9 +5,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from seasons.services import visible_seasons
-from teams.forms import TeamCreationForm
+from teams.forms import TeamCreationForm, TeamJoinForm
 from teams.models import TEAM_COLOR_HEX, TeamColor
-from teams.services import create_team, eligible_account
+from teams.services import create_team, eligible_account, join_account, join_team
 
 
 @login_required
@@ -29,3 +29,22 @@ def team_create(request: HttpRequest, season_id: int) -> HttpResponse:
     taken = set(season.teams.values_list("color", flat=True))
     colors = [(color, TEAM_COLOR_HEX[color], color in taken) for color in TeamColor]
     return render(request, "teams/create.html", {"season": season, "form": form, "colors": colors})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def team_join(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    team = get_object_or_404(season.teams, pk=team_id)
+    form = TeamJoinForm(request.POST if request.method == "POST" else None)
+    reason = None
+    try:
+        if form.is_valid():
+            join_team(season_id=season_id, team_id=team_id, user=request.user, **form.cleaned_data)
+            return redirect("season_detail", season_id=season_id)
+        join_account(team, request.user)
+    except ValidationError as error:
+        reason = error.messages[0]
+    return render(
+        request, "teams/join.html", {"season": season, "team": team, "form": form, "reason": reason}
+    )

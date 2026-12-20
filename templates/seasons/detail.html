@@ -34,6 +34,13 @@
           <li>{% translate "No players yet." %}</li>
         {% endfor %}
       </ul>
+      {% if not already_joined and not closed_reason and team.access_mode == "open" %}
+        {% if team.memberships.all|length < season.max_team_size %}
+          <a class="create-link" href="{% url 'team_join' season.pk team.pk %}">{% translate "Join team" %}</a>
+        {% else %}
+          <p>{% translate "This team is full." %}</p>
+        {% endif %}
+      {% endif %}
     </section>
   {% empty %}
     <p>{% translate "No teams yet." %}</p>
