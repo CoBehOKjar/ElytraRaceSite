@@ -660,3 +660,12 @@ msgstr "Команд пока нет."
 #: templates/seasons/list.html:17
 msgid "No seasons yet."
 msgstr "Сезонов пока нет."
+
+#: accounts/services.py:21
+#, python-format
+msgid "You were added to team “%(team_name)s”."
+msgstr "Вас добавили в команду «%(team_name)s»."
+
+#: accounts/services.py:23
+msgid "Your Minecraft account was unlinked after another player verified ownership."
+msgstr "Ваш Minecraft-аккаунт отвязан, поскольку другой игрок подтвердил, что владеет им."

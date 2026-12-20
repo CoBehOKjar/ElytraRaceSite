@@ -10,12 +10,49 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 
 from accounts import mojang
-from accounts.models import MinecraftAccount, User
+from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
 from core.time import now_ts, valid_timezone
 
 DISCORD_CDN = "https://cdn.discordapp.com"
+
+_NOTIFICATION_MESSAGES = {
+    "team_added": (gettext_noop("You were added to team “%(team_name)s”."), {"team_name"}),
+    "minecraft_account_transferred": (
+        gettext_noop(
+            "Your Minecraft account was unlinked after another player verified ownership."
+        ),
+        set(),
+    ),
+}
+
+
+def create_notification(
+    user: User, kind: str, payload: dict[str, str] | None = None
+) -> Notification:
+    """Сохраняет только данные события. Язык выбирается при показе."""
+    if kind not in _NOTIFICATION_MESSAGES:
+        raise ValueError(f"Unknown notification kind: {kind}")
+    _, fields = _NOTIFICATION_MESSAGES[kind]
+    data = payload or {}
+    if data.keys() != fields or not all(isinstance(value, str) for value in data.values()):
+        raise ValueError(f"Invalid payload for notification: {kind}")
+
+    return Notification.objects.create(
+        user=user,
+        kind=kind,
+        payload=data or None,
+        discord_status=None
+        if user.notify_channel == User.NotifyChannel.SITE
+        else DiscordStatus.PENDING,
+    )
+
+
+def notification_text(notification: Notification) -> str:
+    message, _fields = _NOTIFICATION_MESSAGES[notification.kind]
+    return _(message) % (notification.payload or {})
 
 
 def discord_avatar_url(profile: Mapping[str, Any]) -> str:
