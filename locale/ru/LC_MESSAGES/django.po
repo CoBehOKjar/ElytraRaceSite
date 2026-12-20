@@ -669,3 +669,35 @@ msgstr "Вас добавили в команду «%(team_name)s»."
 #: accounts/services.py:23
 msgid "Your Minecraft account was unlinked after another player verified ownership."
 msgstr "Ваш Minecraft-аккаунт отвязан, поскольку другой игрок подтвердил, что владеет им."
+
+#: templates/account/notifications.html templates/partials/notification_link.html
+msgid "Notifications"
+msgstr "Уведомления"
+
+#: templates/partials/notification_count.html
+msgid "Unread"
+msgstr "Непрочитанные"
+
+#: templates/account/notifications.html
+msgid "No notifications yet."
+msgstr "Уведомлений пока нет."
+
+#: templates/account/notification.html
+msgid "Read"
+msgstr "Прочитано"
+
+#: templates/account/notification.html
+msgid "New"
+msgstr "Новое"
+
+#: templates/account/notification.html
+msgid "Mark as read"
+msgstr "Отметить прочитанным"
+
+#: templates/partials/notification_link.html
+msgid "All notifications"
+msgstr "Все уведомления"
+
+#: templates/partials/notification_link.html
+msgid "Close"
+msgstr "Закрыть"

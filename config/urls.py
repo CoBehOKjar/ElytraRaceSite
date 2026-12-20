@@ -1,6 +1,15 @@
 from django.urls import include, path
 
-from accounts.views import link_minecraft, minecraft_skin, profile, save_timezone, search_minecraft
+from accounts.views import (
+    link_minecraft,
+    minecraft_skin,
+    notification_count,
+    notifications,
+    profile,
+    read_notification,
+    save_timezone,
+    search_minecraft,
+)
 from core import views
 from seasons import views as season_views
 from seasons.admin import site
@@ -13,6 +22,9 @@ urlpatterns = [
     path("seasons/<int:season_id>/teams/new/", team_create, name="team_create"),
     path("seasons/<int:season_id>/teams/<int:team_id>/join/", team_join, name="team_join"),
     path("seasons/<int:season_id>/teams/<int:team_id>/leave/", team_leave, name="team_leave"),
+    path("notifications/", notifications, name="notifications"),
+    path("notifications/count/", notification_count, name="notification_count"),
+    path("notifications/<int:notification_id>/read/", read_notification, name="read_notification"),
     path("profile/", profile, name="profile"),
     path("profile/timezone/", save_timezone, name="save_timezone"),
     path("profile/minecraft/search/", search_minecraft, name="search_minecraft"),

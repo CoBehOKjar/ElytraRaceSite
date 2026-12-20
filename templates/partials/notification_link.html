@@ -1,0 +1,20 @@
+{% load i18n %}<button class="notification-link" type="button" popovertarget="notification-popup"
+        title="{% translate 'Notifications' %}">
+  <span class="notification-label">{% translate "Notifications" %}</span>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path d="M5 10a7 7 0 0 1 14 0v4l2 3v1H3v-1l2-3zM10 21h4M12 1v2"/>
+  </svg>
+  {% include "partials/notification_count.html" %}
+</button>
+<aside id="notification-popup" popover aria-label="{% translate 'Notifications' %}"
+       hx-get="{% url 'notifications' %}" hx-trigger="toggle[newState=='open']"
+       hx-swap="none">
+  <div class="notification-tools">
+    <a href="{% url 'profile' %}#notifications" onclick="this.closest('[popover]').hidePopover()">
+      <span>{% translate "All notifications" %} <span aria-hidden="true">→</span></span>
+    </a>
+    <button type="button" popovertarget="notification-popup" popovertargetaction="hide"
+            aria-label="{% translate 'Close' %}">×</button>
+  </div>
+  <div id="notification-preview"><div class="notification-list"></div></div>
+</aside>

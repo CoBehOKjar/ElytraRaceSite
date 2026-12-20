@@ -1,13 +1,16 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
 from accounts import services
+from accounts.models import Notification
+from core.htmx import is_htmx
 
 
 @login_required
@@ -69,3 +72,34 @@ def link_minecraft(request: HttpRequest) -> HttpResponse:
 def minecraft_skin(request: HttpRequest) -> HttpResponse:
     url = services.minecraft_skin(request.user, request.GET.get("preview"))
     return redirect(url) if url else HttpResponse(status=204)
+
+
+@login_required
+@require_safe
+@never_cache
+def notifications(request: HttpRequest) -> HttpResponse:
+    if is_htmx(request):
+        return render(request, "account/notifications.html", {"refresh": True})
+    return redirect(reverse("profile", fragment="notifications"))
+
+
+@require_safe
+@never_cache
+def notification_count(request: HttpRequest) -> HttpResponse:
+    if not request.user.is_authenticated:
+        # После выхода в другой вкладке остановить опрос HTMX.
+        return HttpResponse(status=286)
+    return render(request, "partials/notification_count.html")
+
+
+@login_required
+@require_POST
+@never_cache
+def read_notification(request: HttpRequest, notification_id: int) -> HttpResponse:
+    try:
+        item = services.mark_notification_read(request.user, notification_id)
+    except Notification.DoesNotExist as exc:
+        raise Http404 from exc
+    if is_htmx(request):
+        return render(request, "account/notification.html", {"item": item, "oob": True})
+    return redirect(reverse("profile", fragment="notifications"))

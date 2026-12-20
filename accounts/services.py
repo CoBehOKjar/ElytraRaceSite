@@ -190,3 +190,11 @@ def minecraft_skin(user: User, preview: str | None) -> str | None:
     else:
         return None
     return mojang.skin_url(uuid) if uuid else None
+
+
+def mark_notification_read(user: User, notification_id: int) -> Notification:
+    notification = user.notifications.get(pk=notification_id)
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=["is_read"])
+    return notification

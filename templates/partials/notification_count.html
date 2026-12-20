@@ -1,0 +1,6 @@
+{% load i18n notifications %}{% unread_count user as count %}
+<span id="notification-count" aria-live="polite" aria-atomic="true"
+      hx-get="{% url 'notification_count' %}" hx-trigger="every 60s" hx-swap="outerHTML"
+      {% if oob %}hx-swap-oob="true"{% endif %}>
+  {% if count %}<span class="notification-label">{% translate "Unread" %} </span><b>{{ count }}</b>{% endif %}
+</span>

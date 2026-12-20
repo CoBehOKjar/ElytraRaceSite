@@ -1,0 +1,14 @@
+{% load i18n notifications %}
+{% notification_list user as notifications %}
+<div class="notification-list"{% if refresh %} hx-swap-oob="outerHTML:.notification-list"{% endif %}>
+{% if notifications %}
+  <ul class="notifications">
+    {% for item in notifications %}
+      {% include "account/notification.html" %}
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="notification-empty">{% translate "No notifications yet." %}</p>
+{% endif %}
+</div>
+{% if refresh %}{% include "partials/notification_count.html" with oob=True %}{% endif %}

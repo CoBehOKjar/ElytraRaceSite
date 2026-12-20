@@ -1,0 +1,18 @@
+{% load event_time i18n notifications %}<li {% if oob %}hx-swap-oob="outerHTML:.notification-{{ item.pk }}"{% endif %} class="notification notification-{{ item.pk }}{% if item.is_read %} notification--read{% endif %}">
+  <span class="notification-mark" aria-hidden="true">{% if item.is_read %}✓{% else %}!{% endif %}</span>
+  <div>
+    <div class="notification-meta">
+      <strong>{% if item.is_read %}{% translate "Read" %}{% else %}{% translate "New" %}{% endif %}</strong>
+      <span>{{ item.created_at|notification_date:user.timezone|date:"SHORT_DATE_FORMAT" }} · {{ item.created_at|player_time:user.timezone }}</span>
+    </div>
+    <p>{{ item|notification_text }}</p>
+  </div>
+  {% if not item.is_read %}
+    {% url "read_notification" item.pk as read_url %}
+    <form method="post" action="{{ read_url }}" hx-post="{{ read_url }}" hx-target="closest li" hx-swap="none">
+      {% csrf_token %}
+      <button type="submit"><span>{% translate "Mark as read" %}</span></button>
+    </form>
+  {% endif %}
+</li>
+{% if oob %}{% include "partials/notification_count.html" %}{% endif %}
