@@ -22,3 +22,9 @@ SOCIALACCOUNT_PROVIDERS = {
         "APPS": [{"client_id": "test-client-id", "secret": "test-client-secret"}],
     }
 }
+
+# Для одновременных запросов нужны файловые блокировки SQLite и WAL.
+_test_db_dir = tempfile.TemporaryDirectory(prefix="elytrarace-db-")
+DATABASES["default"]["TEST"] = {  # noqa: F405
+    "NAME": os.path.join(_test_db_dir.name, "test.sqlite3"),
+}
