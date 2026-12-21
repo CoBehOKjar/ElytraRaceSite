@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if races %}
+  <nav class="btn-group" aria-label="{% translate 'Season races' %}">
+    {% for item in races %}
+      <a class="btn btn--dark" href="{% url 'race_detail' season.pk item.pk %}"{% if item.pk == race.pk %} aria-current="page"{% endif %}><span><bdi>{{ item.name }}</bdi></span></a>
+    {% endfor %}
+  </nav>
+{% else %}
+  <p>{% translate "No races yet." %}</p>
+{% endif %}

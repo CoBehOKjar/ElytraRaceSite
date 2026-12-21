@@ -2,13 +2,13 @@
 {% load i18n %}
 {% block title %}{% translate "Join team" %} · {{ team.name }} · ElytraRace{% endblock %}
 {% block content %}
-<a href="{% url 'season_detail' season.pk %}">← <bdi>{{ season.name }}</bdi></a>
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
 <h1>{% translate "Join team" %}</h1>
 <section class="profile-card">
   <h2><bdi>{{ team.name }}</bdi></h2>
   {% if reason %}
     <p>{{ reason }}</p>
-    {% if not user.minecraft_account %}<a href="{% url 'profile' %}">{% translate "My profile" %}</a>{% endif %}
+    {% if not user.minecraft_account %}<a class="btn btn--ghost btn--sm" href="{% url 'profile' %}"><span>{% translate "My profile" %}</span></a>{% endif %}
   {% else %}
     <form method="post" class="team-form">
       {% csrf_token %}
@@ -17,7 +17,7 @@
         {{ form.game_role.errors }}
         {{ form.game_role }}
       </fieldset>
-      <button class="create-link" type="submit">{% translate "Join team" %}</button>
+      <button class="btn btn--primary" type="submit"><span>{% translate "Join team" %}</span></button>
     </form>
   {% endif %}
 </section>

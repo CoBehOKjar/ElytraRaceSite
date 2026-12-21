@@ -7,9 +7,9 @@
   </a>
   <form method="post" action="{% url 'account_logout' %}">
     {% csrf_token %}
-    <button type="submit">{% translate "Sign out" %}</button>
+    <button class="btn btn--ghost btn--sm" type="submit"><span>{% translate "Sign out" %}</span></button>
   </form>
   {% else %}
-  <a href="{% url 'account_login' %}">{% translate "Sign in" %}</a>
+  <a class="btn btn--ghost btn--sm" href="{% url 'account_login' %}"><span>{% translate "Sign in" %}</span></a>
   {% endif %}
 </div>

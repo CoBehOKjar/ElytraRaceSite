@@ -2,12 +2,12 @@
 {% load i18n %}
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block content %}
-<a class="btn btn--ghost btn--sm" href="{% url 'season_list' %}"><span>← {% translate "All seasons" %}</span></a>
-<h1><bdi>{{ season.name }}</bdi></h1>
-<p>{{ season.get_status_display }}</p>
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
+{% include "seasons/race_buttons.html" %}
+<h1 class="season-caption"><bdi>{{ season.name }}</bdi> · {{ season.get_status_display }}</h1>
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
 {% if not closed_reason and not my_team_id %}
-  <a class="create-link" href="{% url 'team_create' season.pk %}">{% translate "Create team" %}</a>
+  <a class="btn btn--primary" href="{% url 'team_create' season.pk %}"><span>{% translate "Create team" %}</span></a>
 {% endif %}
 <div class="profile-grid rosters">
   {% for team, color in teams %}
@@ -35,7 +35,7 @@
       </ul>
       {% if team.pk == my_team_id and not closed_reason and team.access_mode == "open" %}
         <details class="leave-team">
-          <summary>{% translate "Leave team" %}</summary>
+          <summary class="btn btn--ghost btn--sm"><span>{% translate "Leave team" %}</span></summary>
           <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>
           <form method="post" action="{% url 'team_leave' season.pk team.pk %}">
             {% csrf_token %}
@@ -45,7 +45,7 @@
       {% endif %}
       {% if not my_team_id and not closed_reason and team.access_mode == "open" %}
         {% if team.memberships.all|length < season.max_team_size %}
-          <a class="create-link" href="{% url 'team_join' season.pk team.pk %}">{% translate "Join team" %}</a>
+          <a class="btn btn--primary" href="{% url 'team_join' season.pk team.pk %}"><span>{% translate "Join team" %}</span></a>
         {% else %}
           <p>{% translate "This team is full." %}</p>
         {% endif %}

@@ -68,18 +68,6 @@ body {
 .profile-link { text-decoration: none; }
 .profile-link:hover { text-decoration: underline; }
 
-.user-menu button {
-  background: transparent;
-  border: 0;
-  color: var(--text);
-  font: inherit;
-  text-transform: uppercase;
-  cursor: pointer;
-  min-height: 44px;
-}
-
-.user-menu button:hover { color: var(--accent); }
-
 .avatar {
   border-radius: 0;
   flex: none;
@@ -214,7 +202,7 @@ main > h1::before, #notifications h2::before {
   box-shadow: 4px 4px #1d5239;
   transform: skewX(var(--skew));
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: .05em;
   text-transform: uppercase;
   text-decoration: none;
@@ -291,7 +279,7 @@ main > h1::before, #notifications h2::before {
   margin-top: 16px;
 }
 
-.mc-link label, .mc-actions button, .mc-back {
+.mc-link label {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -320,28 +308,6 @@ main > h1::before, #notifications h2::before {
   flex-wrap: wrap;
   gap: 16px;
   margin: 12px 8px 8px;
-}
-
-.mc-actions button {
-  min-height: 46px;
-  padding: 0 20px;
-  border: 0;
-  background: var(--accent);
-  color: var(--bg);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 15px;
-  transform: skewX(var(--skew));
-  box-shadow: 4px 4px #5f9e1c;
-}
-
-.mc-actions span { display: block; transform: skewX(calc(var(--skew) * -1)); }
-.mc-actions button:hover { background: #96e63f; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .mc-actions button { transition: transform 150ms ease, box-shadow 150ms ease; }
-  .mc-actions button:hover { transform: translate(-2px, -2px) skewX(var(--skew)); box-shadow: 6px 6px #5f9e1c; }
-  .mc-actions button:active { transform: translate(4px, 4px) skewX(var(--skew)); box-shadow: none; }
 }
 
 /* Лицо и внешний слой занимают по 8×8 пикселей исходной текстуры шириной 64. */
@@ -388,27 +354,6 @@ main > h1::before, #notifications h2::before {
 .mc-verification .identity bdi { min-width: 0; }
 .mc-verification .mc-actions button { padding: 8px 18px; }
 
-.mc-back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 46px;
-  padding: 0 12px;
-  color: var(--text);
-  background: transparent;
-  font-size: 15px;
-  text-align: center;
-  text-decoration: none;
-  transform: skewX(var(--skew));
-}
-
-.mc-back:hover { background: var(--surface); }
-@media (prefers-reduced-motion: no-preference) {
-  .mc-back { transition: translate 150ms ease; }
-  .mc-back:hover { translate: -2px -2px; }
-  .mc-back:active { translate: 4px 4px; }
-}
-
 @media (max-width: 480px) {
   .mc-verification-title { font-size: min(24px, 6.8vw); margin-bottom: 24px; }
   .mc-verification { gap: 12px; }
@@ -424,7 +369,8 @@ main > h1::before, #notifications h2::before {
   margin-inline: 8px;
   padding: 0 28px;
   border: 0;
-  font: 700 15px var(--font);
+  font: 400 15px var(--font);
+  text-align: center;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   text-decoration: none;
@@ -432,8 +378,24 @@ main > h1::before, #notifications h2::before {
   transform: skewX(var(--skew));
   box-shadow: 4px 4px var(--btn-shadow);
 }
-.btn > span { transform: skewX(calc(var(--skew) * -1)); }
+.btn > span { min-width: 0; overflow-wrap: anywhere; transform: skewX(calc(var(--skew) * -1)); }
 .btn--sm { min-height: 34px; padding: 0 16px; font-size: 13px; }
+.btn--primary {
+  --btn-shadow: #5f9e1c;
+  --btn-hover: #96e63f;
+  background: var(--accent);
+  color: var(--bg);
+}
+.btn[data-back] { gap: 10px; }
+.btn[data-back]::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: url("../img/back.svg") center / contain no-repeat;
+  transform: skewX(calc(var(--skew) * -1));
+}
 .btn--ghost {
   --btn-shadow: transparent;
   --btn-hover: var(--surface);
@@ -471,7 +433,6 @@ main > h1::before, #notifications h2::before {
 }
 .profile-card .mc-change-note { margin-top: 20px; color: var(--text); font-weight: 500; }
 .mc-change-note ~ p { margin-top: 8px; }
-.mc-actions a { color: var(--accent); }
 @media (max-width: 480px) {
   .mc-controls .btn { min-height: 44px; }
 }

@@ -11,7 +11,7 @@
     {% url "read_notification" item.pk as read_url %}
     <form method="post" action="{{ read_url }}" hx-post="{{ read_url }}" hx-target="closest li" hx-swap="none">
       {% csrf_token %}
-      <button type="submit"><span>{% translate "Mark as read" %}</span></button>
+      <button class="btn btn--ghost btn--sm" type="submit"><span>{% translate "Mark as read" %}</span></button>
     </form>
   {% endif %}
 </li>

@@ -15,8 +15,8 @@
   <p>{% translate "We will compare the profile UUIDs and record proof of ownership" %}</p>
   <form class="mc-actions" method="post" action="{% url 'verify_minecraft' %}">
     {% csrf_token %}
-    <button type="submit"><span>{% translate "Sign in with Microsoft" %}</span></button>
-    <a class="mc-back" href="{% url 'profile' %}"><span>{% translate "Back to profile" %}</span></a>
+    <button class="btn btn--primary" type="submit"><span>{% translate "Sign in with Microsoft" %}</span></button>
+    <a class="btn btn--ghost btn--sm" data-back href="{% url 'profile' %}"><span>{% translate "Back to profile" %}</span></a>
   </form>
 </section>
 {% endblock %}

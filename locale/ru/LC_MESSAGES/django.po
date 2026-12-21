@@ -890,3 +890,19 @@ msgstr "На привязку нового аккаунта будет до 24 �
 #: templates/account/minecraft_actions.html
 msgid "Confirm unlinking"
 msgstr "Подтвердить отвязку"
+
+#: templates/seasons/race_buttons.html
+msgid "Season races"
+msgstr "Гонки сезона"
+
+#: templates/seasons/race_buttons.html
+msgid "No races yet."
+msgstr "Гонок пока нет."
+
+#: templates/seasons/race.html
+msgid "Race start"
+msgstr "Старт гонки"
+
+#: templates/seasons/race.html
+msgid "Race status"
+msgstr "Статус гонки"

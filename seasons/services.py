@@ -99,6 +99,10 @@ def visible_seasons() -> QuerySet[Season]:
     return Season.objects.filter(archived_at=None).order_by("pk")
 
 
+def visible_races(season: Season) -> QuerySet[Race]:
+    return season.races.filter(archived_at=None).order_by("starts_at", "pk")
+
+
 def season_teams(season: Season) -> list[tuple[Team, str]]:
     members = (
         Membership.objects.filter(season=season)

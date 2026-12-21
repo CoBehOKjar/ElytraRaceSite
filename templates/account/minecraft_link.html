@@ -17,9 +17,9 @@
       <bdi>{{ found }}</bdi>
     </strong>
     <div class="mc-actions">
-      <button type="submit"><span>{% if requires_microsoft %}{% translate "Sign in with Microsoft" %}{% elif changing %}{% translate "Change account" %}{% else %}{% translate "Link account" %}{% endif %}</span></button>
-      <a href="{% url 'profile' %}{% if changing %}?minecraft=change{% endif %}">{% translate "Search again" %}</a>
-      {% if changing %}<a href="{% url 'profile' %}">{% translate "Cancel" %}</a>{% endif %}
+      <button class="btn btn--primary" type="submit"><span>{% if requires_microsoft %}{% translate "Sign in with Microsoft" %}{% elif changing %}{% translate "Change account" %}{% else %}{% translate "Link account" %}{% endif %}</span></button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'profile' %}{% if changing %}?minecraft=change{% endif %}"><span>{% translate "Search again" %}</span></a>
+      {% if changing %}<a class="btn btn--ghost btn--sm" href="{% url 'profile' %}"><span>{% translate "Cancel" %}</span></a>{% endif %}
     </div>
   </form>
 {% else %}
@@ -33,8 +33,8 @@
            {% if search_error %}aria-describedby="mc-error" aria-invalid="true"{% endif %}>
     {% if search_error %}<div id="mc-error" role="alert">{{ search_error }}</div>{% endif %}
     <div class="mc-actions">
-      <button type="submit"><span>{% translate "Find account" %}</span></button>
-      {% if changing %}<a href="{% url 'profile' %}">{% translate "Cancel" %}</a>{% endif %}
+      <button class="btn btn--primary" type="submit"><span>{% translate "Find account" %}</span></button>
+      {% if changing %}<a class="btn btn--ghost btn--sm" href="{% url 'profile' %}"><span>{% translate "Cancel" %}</span></a>{% endif %}
     </div>
   </form>
 {% endif %}

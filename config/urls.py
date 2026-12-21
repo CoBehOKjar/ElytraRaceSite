@@ -23,6 +23,9 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("seasons/", season_views.season_list, name="season_list"),
     path("seasons/<int:season_id>/", season_views.season_detail, name="season_detail"),
+    path(
+        "seasons/<int:season_id>/races/<int:race_id>/", season_views.race_detail, name="race_detail"
+    ),
     path("seasons/<int:season_id>/teams/new/", team_create, name="team_create"),
     path("seasons/<int:season_id>/teams/<int:team_id>/join/", team_join, name="team_join"),
     path("seasons/<int:season_id>/teams/<int:team_id>/leave/", team_leave, name="team_leave"),

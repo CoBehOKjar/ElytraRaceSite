@@ -24,7 +24,7 @@
   border: 2px solid currentColor;
   color: var(--accent);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: .05em;
   text-transform: uppercase;
   cursor: pointer;
@@ -104,7 +104,7 @@
   cursor: pointer;
 }
 
-.signup-notifications input {
+:is(.signup-notifications, #id_game_role) input {
   appearance: none;
   flex: none;
   display: grid;
@@ -117,9 +117,9 @@
   transform: rotate(45deg) scale(0.85);
   cursor: pointer;
 }
-.signup-notifications label:hover input,
-.signup-notifications input:checked { border-color: var(--accent); }
-.signup-notifications input:checked::after {
+:is(.signup-notifications, #id_game_role) label:hover input,
+:is(.signup-notifications, #id_game_role) input:checked { border-color: var(--accent); }
+:is(.signup-notifications, #id_game_role) input:checked::after {
   content: "";
   width: 10px;
   height: 10px;

@@ -23,6 +23,7 @@
     timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   });
   const localZone = browserZone || zone || moscow;
+  const localDate = new Intl.DateTimeFormat("ru-RU", { timeZone: localZone });
   const localTime = formatter(localZone);
   const moscowTime = formatter(moscow);
 
@@ -39,6 +40,9 @@
 
   const selector = "time[data-timestamp]";
   function refresh(root) {
+    root.querySelectorAll("[data-event-date]").forEach((element) => {
+      element.textContent = localDate.format(Number(element.dataset.eventDate) * 1000);
+    });
     if (root.matches(selector)) render(root);
     root.querySelectorAll(selector).forEach(render);
   }

@@ -2,11 +2,11 @@
 {% load i18n %}
 {% block title %}{% translate "Create team" %} · ElytraRace{% endblock %}
 {% block content %}
-<a href="{% url 'season_detail' season.pk %}">← <bdi>{{ season.name }}</bdi></a>
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
 <h1>{% translate "Create team" %}</h1>
 {% if reason %}
   <p>{{ reason }}</p>
-  <a href="{% url 'profile' %}">{% translate "My profile" %}</a>
+  <a class="btn btn--ghost btn--sm" href="{% url 'profile' %}"><span>{% translate "My profile" %}</span></a>
 {% else %}
   <form method="post" class="profile-card team-form">
     {% csrf_token %}
@@ -30,7 +30,7 @@
       {{ form.game_role.errors }}
       {{ form.game_role }}
     </fieldset>
-    <button class="create-link" type="submit">{% translate "Create team" %}</button>
+    <button class="btn btn--primary" type="submit"><span>{% translate "Create team" %}</span></button>
   </form>
 {% endif %}
 {% endblock %}

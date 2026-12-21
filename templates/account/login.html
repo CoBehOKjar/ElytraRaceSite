@@ -24,7 +24,7 @@
           {% endfor %}
           {% include "account/discord_invite.html" %}
         </fieldset>
-        <div class="hero-actions"><button type="submit">{% translate "Sign in with Discord" %}</button></div>
+        <div class="login-actions"><button class="btn btn--primary" type="submit"><span>{% translate "Sign in with Discord" %}</span></button></div>
       </form>
     {% else %}
       <p class="lead">{% translate "Sign in with Discord is not configured yet." %}</p>

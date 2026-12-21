@@ -1,9 +1,17 @@
 import pytest
+from django.test import Client
 from django.urls import reverse
 
 from seasons.services import season_teams
 from teams.models import GameRole, TeamColor
-from tests.factories import make_account, make_membership, make_season, make_team, make_user
+from tests.factories import (
+    make_account,
+    make_membership,
+    make_race,
+    make_season,
+    make_team,
+    make_user,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -60,3 +68,33 @@ def test_roster_queries(django_assert_num_queries):
             m.account.nickname for team, _ in season_teams(season) for m in team.memberships.all()
         ]
     assert len(names) == 4
+
+
+def test_public_race_switcher(client: Client) -> None:
+    season = make_season()
+    url = reverse("season_detail", args=[season.pk])
+    assert "Гонок пока нет" in client.get(url).text
+    late = make_race(season, name="Later", starts_at=1_704_240_000)
+    first = make_race(season, name="<First>", starts_at=1_704_067_200, status="registration")
+    hidden = make_race(season, name="Hidden", archived_at=123)
+    other = make_race(make_season(), name="Outside")
+    page = client.get(url).text
+    assert "←" not in page and "data-back" in page
+    assert page.index("&lt;First&gt;") < page.index("Later")
+    assert "Hidden" not in page and "Outside" not in page
+    first_url = reverse("race_detail", args=[season.pk, first.pk])
+    second_url = reverse("race_detail", args=[season.pk, late.pk])
+    assert first_url in page and second_url in page
+    html = client.get(first_url).text
+    assert f'href="{first_url}" aria-current="page"' in html
+    assert second_url in html and f'data-back href="{url}"' in html
+    assert "01.01.2024" in html and "03:00" in html and "Запись" in html
+    client.force_login(make_user(timezone="America/New_York"))
+    local = client.get(first_url).text
+    assert "31.12.2023" in local and "19:00 (03:00 МСК)" in local
+    assert client.post(first_url).status_code == 405
+    for race in (other, hidden):
+        assert client.get(reverse("race_detail", args=[season.pk, race.pk])).status_code == 404
+    season.archived_at = 123
+    season.save()
+    assert client.get(first_url).status_code == 404

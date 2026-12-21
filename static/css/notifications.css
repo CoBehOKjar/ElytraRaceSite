@@ -53,22 +53,6 @@
   padding-inline: 6px;
 }
 
-.notification button {
-  width: 100%;
-  min-height: 46px;
-  padding: 6px 12px;
-  border: 2px solid var(--accent);
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transform: skewX(var(--skew));
-}
-
-.notification button span { display: block; transform: skewX(calc(var(--skew) * -1)); }
-.notification button:hover { color: var(--bg); background: var(--accent); }
-
 @container (min-width: 660px) {
   .notification { grid-template-columns: 26px minmax(0, 1fr) auto; }
   .notification form { grid-column: 3; }
@@ -124,7 +108,7 @@
   padding: 10px 16px;
   background: var(--accent);
   color: var(--bg);
-  font-weight: 700;
+  font-weight: 400;
   text-decoration: none;
   transform: skewX(var(--skew));
 }
@@ -147,14 +131,3 @@
 #notification-preview .notifications { gap: 4px; }
 #notification-preview .notification { padding: 12px 16px; }
 #notification-preview form { grid-column: 2; padding: 0; }
-#notification-preview .notification button {
-  width: auto;
-  padding: 0;
-  min-height: 36px;
-  border: 0;
-  transform: none;
-  background: none;
-  color: var(--accent);
-}
-#notification-preview button span { transform: none; }
-#notification-preview .notification button:hover { text-decoration: underline; }
