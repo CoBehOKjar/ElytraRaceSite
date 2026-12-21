@@ -1,0 +1,25 @@
+{% load i18n %}
+{% if change_blocker %}
+  <p class="mc-change-note">{{ change_blocker }}</p>
+{% elif changing %}
+  {% include "account/minecraft_link.html" %}
+{% elif unlinking %}
+  <form method="post" action="{% url 'unlink_minecraft' %}">
+    {% csrf_token %}
+    <input type="hidden" name="account_id" value="{{ account.pk }}">
+    <p class="mc-change-note">{% translate "Unlink this Minecraft account?" %}</p>
+    {% if account.verified %}<p>{% translate "You will need to verify ownership again if you relink it." %}</p>{% endif %}
+    {% if has_seat %}
+      <p>{% translate "You will have up to 24 hours to link a new account. If the race starts within three hours, you will lose your place immediately." %}</p>
+    {% endif %}
+    <div class="mc-controls">
+      <button type="submit" class="btn btn--danger btn--sm"><span>{% translate "Confirm unlinking" %}</span></button>
+      <a class="btn btn--ghost btn--sm" href="{% url 'profile' %}"><span>{% translate "Cancel" %}</span></a>
+    </div>
+  </form>
+{% else %}
+  <div class="mc-controls">
+    <a class="btn btn--outline btn--sm" href="?minecraft=change"><span>{% translate "Change account" %}</span></a>
+    <a class="btn btn--ghost btn--sm" href="?minecraft=unlink"><span>{% translate "Unlink" %}</span></a>
+  </div>
+{% endif %}

@@ -841,3 +841,52 @@ msgstr "Игроку %(player)s из команды «%(team_name)s» нужно
 #, python-format
 msgid "Team “%(team_name)s”: %(player)s lost their place because there was no time left to link a new Minecraft account."
 msgstr "Игрок %(player)s исключён из команды «%(team_name)s». До старта осталось не больше трёх часов, поэтому времени на привязку нового аккаунта Minecraft нет."
+
+#: accounts/services.py accounts/views.py
+msgid "Your Minecraft account changed. Refresh your profile."
+msgstr "Привязка Minecraft изменилась. Обновите профиль."
+
+#: accounts/services.py
+msgid "Choose a different Minecraft account."
+msgstr "Этот аккаунт уже привязан к вашему профилю. Выберите другой."
+
+#: accounts/views.py
+msgid "Minecraft account unlinked."
+msgstr "Аккаунт Minecraft отвязан."
+
+#: teams/services.py
+#, python-format
+msgid "%(season)s — %(reason)s"
+msgstr "%(season)s — %(reason)s"
+
+#: templates/account/minecraft_link.html
+msgid "Replace your current Minecraft account with this one?"
+msgstr "Заменить текущий аккаунт Minecraft на этот?"
+
+#: templates/account/minecraft_actions.html templates/account/minecraft_link.html
+msgid "Change account"
+msgstr "Сменить аккаунт"
+
+#: templates/account/minecraft_actions.html templates/account/minecraft_link.html
+msgid "Cancel"
+msgstr "Отмена"
+
+#: templates/account/minecraft_actions.html
+msgid "Unlink"
+msgstr "Отвязать"
+
+#: templates/account/minecraft_actions.html
+msgid "Unlink this Minecraft account?"
+msgstr "Отвязать этот аккаунт Minecraft?"
+
+#: templates/account/minecraft_actions.html
+msgid "You will need to verify ownership again if you relink it."
+msgstr "При повторной привязке владение придётся подтвердить заново."
+
+#: templates/account/minecraft_actions.html
+msgid "You will have up to 24 hours to link a new account. If the race starts within three hours, you will lose your place immediately."
+msgstr "На привязку нового аккаунта будет до 24 часов. Если до старта осталось не больше трёх часов, вы сразу потеряете место в команде."
+
+#: templates/account/minecraft_actions.html
+msgid "Confirm unlinking"
+msgstr "Подтвердить отвязку"

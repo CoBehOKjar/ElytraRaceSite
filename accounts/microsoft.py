@@ -4,7 +4,7 @@ import base64
 import hashlib
 import re
 import secrets
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 from urllib.parse import urlencode
 
 import httpx
@@ -25,7 +25,8 @@ _LIFETIME = 600
 
 class TransferClaim(TypedDict):
     uuid: str
-    owner_id: int
+    owner_id: int | None
+    replace_id: NotRequired[int | None]
 
 
 def pending_transfer(request: HttpRequest) -> TransferClaim | None:

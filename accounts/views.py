@@ -16,13 +16,22 @@ from django.views.decorators.http import (
 from accounts import microsoft, services
 from accounts.models import Notification
 from core.htmx import is_htmx
+from teams.services import account_change_blocker, current_seats
 
 
 @login_required
 @require_safe
 @never_cache
 def profile(request: HttpRequest) -> HttpResponse:
-    return render(request, "account/profile.html")
+    context = {}
+    if hasattr(request.user, "minecraft_account"):
+        context["change_blocker"] = account_change_blocker(request.user)
+        if not context["change_blocker"]:
+            context["changing"] = request.GET.get("minecraft") == "change"
+            context["unlinking"] = request.GET.get("minecraft") == "unlink"
+            if context["unlinking"]:
+                context["has_seat"] = current_seats(request.user).exists()
+    return render(request, "account/profile.html", context)
 
 
 @login_required
@@ -50,25 +59,47 @@ def save_timezone(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+def unlink_minecraft(request: HttpRequest) -> HttpResponse:
+    account = getattr(request.user, "minecraft_account", None)
+    if not account or request.POST.get("account_id") != str(account.pk):
+        messages.error(request, _("Your Minecraft account changed. Refresh your profile."))
+    else:
+        try:
+            services.unlink_minecraft(request.user, account.pk)
+        except ValidationError as exc:
+            messages.error(request, exc.message)
+        else:
+            messages.success(request, _("Minecraft account unlinked."))
+    return redirect("profile")
+
+
+@login_required
+@require_POST
 @never_cache
 def search_minecraft(request: HttpRequest) -> HttpResponse:
-    if hasattr(request.user, "minecraft_account"):
+    account = getattr(request.user, "minecraft_account", None)
+    replace_id = account.pk if account else None
+    if request.POST.get("replace") != (str(replace_id) if account else None):
         return redirect("profile")
     nickname = request.POST.get("nickname", "").strip()
     try:
-        found, token, occupied = services.search_minecraft(request.user, nickname)
+        found, token, occupied = services.search_minecraft(
+            request.user, nickname, replace_id=replace_id
+        )
     except ValidationError as exc:
         status = 429 if isinstance(exc, services.SearchLimitExceeded) else 200
         return render(
             request,
             "account/profile.html",
-            {"nickname": nickname[:16], "search_error": exc.message},
+            {"nickname": nickname[:16], "search_error": exc.message, "changing": bool(account)},
             status=status,
         )
     return render(
         request,
         "account/profile.html",
         {
+            "changing": bool(account),
+            "requires_microsoft": occupied or services.needs_verified_replacement(request.user),
             "found": found,
             "token": token,
             "occupied": occupied,

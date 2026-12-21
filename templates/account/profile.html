@@ -42,7 +42,7 @@
             <div class="player-nickname">
               {% include "partials/minecraft_nickname.html" with account=account only %}
             </div>
-            {% if account.uuid and not account.verified %}
+            {% if account.uuid and not account.verified and not unlinking and not changing %}
               <a class="secondary-action" href="{% url 'verify_minecraft' %}">
                 <img src="{% static 'img/microsoft.svg' %}" width="21" height="21" alt="{% translate 'Microsoft' %}">
                 <span>{% translate "Verify ownership" %}</span>
@@ -50,6 +50,7 @@
             {% endif %}
           </div>
         </div>
+        {% include "account/minecraft_actions.html" %}
       {% else %}
         {% include "account/minecraft_link.html" %}
       {% endif %}

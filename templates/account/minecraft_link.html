@@ -1,10 +1,14 @@
 {% load i18n %}
 {% if found %}
-  <form class="mc-link" action="{% if occupied %}{% url 'verify_minecraft' %}{% else %}{% url 'link_minecraft' %}{% endif %}" method="post">
+  <form class="mc-link" action="{% if requires_microsoft %}{% url 'verify_minecraft' %}{% else %}{% url 'link_minecraft' %}{% endif %}" method="post">
     {% csrf_token %}
     <input type="hidden" name="token" value="{{ token }}">
     {% if occupied %}
       <p>{% translate "This Minecraft account is already linked to another player. Verify ownership through Microsoft to transfer it to your profile." %}</p>
+    {% elif requires_microsoft %}
+      <p>{% translate "This season requires Microsoft verification." %}</p>
+    {% elif changing %}
+      <p>{% translate "Replace your current Minecraft account with this one?" %}</p>
     {% else %}
       <p>{% translate "Minecraft Java account found" %}</p>
     {% endif %}
@@ -13,14 +17,16 @@
       <bdi>{{ found }}</bdi>
     </strong>
     <div class="mc-actions">
-      <button type="submit"><span>{% if occupied %}{% translate "Sign in with Microsoft" %}{% else %}{% translate "Link account" %}{% endif %}</span></button>
-      <a href="{% url 'profile' %}">{% translate "Search again" %}</a>
+      <button type="submit"><span>{% if requires_microsoft %}{% translate "Sign in with Microsoft" %}{% elif changing %}{% translate "Change account" %}{% else %}{% translate "Link account" %}{% endif %}</span></button>
+      <a href="{% url 'profile' %}{% if changing %}?minecraft=change{% endif %}">{% translate "Search again" %}</a>
+      {% if changing %}<a href="{% url 'profile' %}">{% translate "Cancel" %}</a>{% endif %}
     </div>
   </form>
 {% else %}
-  <p>{% translate "No Minecraft account linked yet." %}</p>
+  {% if not changing %}<p>{% translate "No Minecraft account linked yet." %}</p>{% endif %}
   <form class="mc-link" action="{% url 'search_minecraft' %}" method="post">
     {% csrf_token %}
+    {% if changing %}<input type="hidden" name="replace" value="{{ account.pk }}">{% endif %}
     <label for="mc-name">{% translate "Minecraft Java nickname" %}</label>
     <input id="mc-name" name="nickname" value="{{ nickname }}" maxlength="16" required
            autocapitalize="off" spellcheck="false"
@@ -28,6 +34,7 @@
     {% if search_error %}<div id="mc-error" role="alert">{{ search_error }}</div>{% endif %}
     <div class="mc-actions">
       <button type="submit"><span>{% translate "Find account" %}</span></button>
+      {% if changing %}<a href="{% url 'profile' %}">{% translate "Cancel" %}</a>{% endif %}
     </div>
   </form>
 {% endif %}

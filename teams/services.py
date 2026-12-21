@@ -2,7 +2,7 @@ from secrets import choice
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils.translation import gettext as _
 from django_q.models import Schedule
 
@@ -219,9 +219,25 @@ def _start_rebind(member: Membership, *, at: int) -> None:
     _notify_rebind(member, kind)
 
 
+def current_seats(user: User) -> QuerySet[Membership]:
+    return user.memberships.filter(season__archived_at=None).exclude(
+        season__status=Season.Status.FINISHED
+    )
+
+
+def account_change_blocker(user: User) -> str | None:
+    at = now_ts()
+    for member in current_seats(user).select_related("season"):
+        if reason := registration_closed_reason(member.season, user, at=at):
+            return _("%(season)s — %(reason)s") % {"season": member.season.name, "reason": reason}
+    return None
+
+
 @transaction.atomic
 def detach_memberships(user: User, account: MinecraftAccount, *, at: int) -> None:
-    for member in account.memberships.filter(user=user).select_related("team", "season", "user"):
+    for member in (
+        current_seats(user).filter(account=account).select_related("team", "season", "user")
+    ):
         _start_rebind(member, at=at)
 
 
@@ -255,7 +271,7 @@ def finish_rebind_waits(race: Race) -> None:
 
 @transaction.atomic
 def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> None:
-    for member in user.memberships.filter(account=None).select_related("season", "team"):
+    for member in current_seats(user).filter(account=None).select_related("season", "team"):
         if member.rebind_deadline_at is not None and member.rebind_deadline_at <= at:
             remove_member(member)
             continue
