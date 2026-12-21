@@ -730,3 +730,47 @@ msgstr "Приглашение на сервер Discord пока недосту
 #: templates/account/discord_invite.html
 msgid "Copies on the site will be marked as read."
 msgstr "Копии на сайте будут сразу отмечены прочитанными."
+
+#: accounts/microsoft.py
+msgid "Microsoft sign-in is not configured."
+msgstr "Вход через Microsoft ещё не настроен."
+
+#: accounts/microsoft.py
+msgid "Start Microsoft verification again from your profile."
+msgstr "Начните подтверждение через Microsoft заново в профиле."
+
+#: accounts/microsoft.py
+msgid "Microsoft sign-in was cancelled."
+msgstr "Вход через Microsoft отменён."
+
+#: accounts/microsoft.py
+msgid "Minecraft verification is temporarily unavailable. Try again later."
+msgstr "Подтверждение Minecraft-аккаунта временно недоступно. Попробуйте позже."
+
+#: accounts/microsoft.py
+msgid "Xbox Live is unavailable in your country or region."
+msgstr "Xbox Live недоступен в вашей стране или регионе."
+
+#: accounts/microsoft.py
+msgid "Create an Xbox profile for this Microsoft account and try again."
+msgstr "Создайте профиль Xbox для этого аккаунта Microsoft и попробуйте снова."
+
+#: accounts/microsoft.py
+msgid "Check the age and family settings of your Xbox account."
+msgstr "Проверьте возрастные ограничения и настройки семьи в аккаунте Xbox."
+
+#: accounts/microsoft.py
+msgid "Mojang has not approved this app for Minecraft access."
+msgstr "Mojang пока не одобрила доступ приложения к Minecraft. Сообщите об этом организаторам."
+
+#: accounts/microsoft.py
+msgid "The Microsoft sign-in code is invalid or expired. Sign in again."
+msgstr "Код входа Microsoft недействителен или устарел. Войдите снова."
+
+#: accounts/microsoft.py
+msgid "No Minecraft Java profile found. Check your account and open the launcher first."
+msgstr "Профиль Minecraft Java не найден. Убедитесь, что у вас есть Java Edition, и войдите в лаунчер с этим аккаунтом."
+
+#: accounts/microsoft.py
+msgid "Microsoft sign-in is misconfigured. Contact the organizers."
+msgstr "Вход через Microsoft настроен неверно. Обратитесь к организаторам."

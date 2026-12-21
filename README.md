@@ -28,6 +28,18 @@ uv run --env-file .env python manage.py qcluster
 django-q2 хранит очередь и расписания в общей SQLite. Воркер и сайт должны
 использовать один `DJANGO_SECRET_KEY` для подписи и проверки задач.
 
+### Microsoft для подтверждения Minecraft Java
+
+В Microsoft Entra откройте регистрацию приложения и раздел Authentication.
+Для платформы **Web** добавьте адрес возврата `http://localhost:8000/profile/minecraft/microsoft/callback/`.
+На сервере используйте тот же путь с HTTPS и доменом сайта.
+
+В `.env` задайте `MICROSOFT_CLIENT_ID` и `MICROSOFT_CLIENT_SECRET`.
+Первое значение — идентификатор приложения, второе — значение (Value) секрета
+из раздела «Сертификаты и секреты». Секрет доступен для копирования только при создании.
+Для Minecraft services требуется [одобрение Mojang](https://aka.ms/mce-reviewappid).
+Без этих настроек остальной сайт и вход через Discord продолжают работать.
+
 ### Первый администратор
 
 Войдите на сайт через Discord в том окружении, где нужны права. В Discord включите
