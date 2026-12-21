@@ -188,10 +188,13 @@ def test_transfer_keeps_previous_seat_and_notifies_once(
     assert account.user == player and account.verified and account.nickname == "Renamed"
     assert before <= account.verified_at <= now_ts()
     assert seat.user == owner and seat.account is None and seat.is_captain
-    notice = Notification.objects.get()
+    notice = Notification.objects.get(kind="minecraft_account_transferred")
     assert notice.user == owner and notice.kind == "minecraft_account_transferred"
     assert notice.is_read == (channel == "dm")
-    assert OrmQ.objects.count() == int(channel == "dm")
+    deadline = Notification.objects.get(kind="rebind_required")
+    assert deadline.user == owner and deadline.payload["deadline_at"] == seat.rebind_deadline_at
+    assert seat.rebind_deadline_at == account.verified_at + 86400
+    assert OrmQ.objects.count() == 2 * int(channel == "dm")
 
 
 @pytest.mark.parametrize("change", ["uuid", "owner", "verified", "linked"])

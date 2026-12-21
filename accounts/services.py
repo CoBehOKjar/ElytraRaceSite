@@ -4,7 +4,9 @@ import hashlib
 import re
 import secrets
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from allauth.socialaccount.models import SocialAccount
 from django.core.cache import cache
@@ -17,12 +19,35 @@ from django_q.tasks import async_task
 from accounts import discord, mojang
 from accounts.microsoft import TransferClaim
 from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
+from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
+from teams.services import detach_memberships, restore_memberships
 
 DISCORD_CDN = "https://cdn.discordapp.com"
 AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
 
 _NOTIFICATION_MESSAGES = {
+    "rebind_required": (
+        gettext_noop(
+            "Team “%(team_name)s”: %(player)s must link a new Minecraft account "
+            "by %(deadline_at)s to keep their place."
+        ),
+        {"team_name", "player", "deadline_at"},
+    ),
+    "rebind_waiting": (
+        gettext_noop(
+            "Team “%(team_name)s”: %(player)s needs a new Minecraft account. "
+            "The deadline will be set after the race."
+        ),
+        {"team_name", "player"},
+    ),
+    "rebind_removed": (
+        gettext_noop(
+            "Team “%(team_name)s”: %(player)s lost their place because "
+            "there was no time left to link a new Minecraft account."
+        ),
+        {"team_name", "player"},
+    ),
     "team_added": (gettext_noop("You were added to team “%(team_name)s”."), {"team_name"}),
     "minecraft_account_transferred": (
         gettext_noop(
@@ -42,14 +67,17 @@ def update_notify_channel(user: User, channel: str) -> None:
 
 @transaction.atomic
 def create_notification(
-    user: User, kind: str, payload: dict[str, str] | None = None
+    user: User, kind: str, payload: dict[str, str | int] | None = None
 ) -> Notification:
     """Сохраняет только данные события. Язык выбирается при показе."""
     if kind not in _NOTIFICATION_MESSAGES:
         raise ValueError(f"Unknown notification kind: {kind}")
     _, fields = _NOTIFICATION_MESSAGES[kind]
     data = payload or {}
-    if data.keys() != fields or not all(isinstance(value, str) for value in data.values()):
+    if data.keys() != fields or not all(
+        type(value) is int if key == "deadline_at" else isinstance(value, str)
+        for key, value in data.items()
+    ):
         raise ValueError(f"Invalid payload for notification: {kind}")
 
     notification = Notification.objects.create(
@@ -74,7 +102,14 @@ def create_notification(
 
 def notification_text(notification: Notification) -> str:
     message, _fields = _NOTIFICATION_MESSAGES[notification.kind]
-    return _(message) % (notification.payload or {})
+    data = dict(notification.payload or {})
+    if "deadline_at" in data:
+        timestamp = data["deadline_at"]
+        zone = notification.user.timezone
+        tz = ZoneInfo(zone) if zone and valid_timezone(zone) else MOSCOW
+        date = datetime.fromtimestamp(timestamp, tz)
+        data["deadline_at"] = f"{date:%d.%m.%Y} {player_time(timestamp, zone)}"
+    return _(message) % data
 
 
 def deliver_direct_message(notification_id: int) -> None:
@@ -248,15 +283,17 @@ def transfer_minecraft(user: User, profile: mojang.Profile, claim: TransferClaim
     if account is None:
         raise ValidationError(_("Search for the nickname again before linking."))
     previous = account.user
-    account.memberships.filter(user=previous).update(account=None)
+    at = now_ts()
+    create_notification(previous, "minecraft_account_transferred")
+    detach_memberships(previous, account, at=at)
     account.user = user
     account.nickname = profile.nickname
-    account.nickname_synced_at = account.verified_at = now_ts()
+    account.nickname_synced_at = account.verified_at = at
     account.verified = True
     account.save(
         update_fields=["user", "nickname", "nickname_synced_at", "verified", "verified_at"]
     )
-    create_notification(previous, "minecraft_account_transferred")
+    restore_memberships(user, account, at=at)
 
 
 @transaction.atomic
@@ -265,7 +302,7 @@ def link_minecraft(user: User, token: str) -> None:
     if owner_id is not None:
         raise ValidationError(_("Search for the nickname again before linking."))
     _check_available(user, profile.uuid)
-    MinecraftAccount.objects.update_or_create(
+    account, _created = MinecraftAccount.objects.update_or_create(
         uuid=profile.uuid,
         defaults={
             "user": user,
@@ -275,6 +312,7 @@ def link_minecraft(user: User, token: str) -> None:
             "verified_at": None,
         },
     )
+    restore_memberships(user, account, at=now_ts())
     cache.delete(f"minecraft:link:{user.pk}:{preview_id(token)}")
 
 

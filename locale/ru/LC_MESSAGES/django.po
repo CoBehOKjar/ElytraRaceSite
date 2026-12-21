@@ -826,3 +826,18 @@ msgstr "Профиль Minecraft не совпадает с выбранным. 
 #: templates/account/minecraft_link.html
 msgid "This Minecraft account is already linked to another player. Verify ownership through Microsoft to transfer it to your profile."
 msgstr "Этот аккаунт Minecraft уже привязан к другому игроку. Чтобы перенести его в свой профиль, подтвердите владение через Microsoft."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s”: %(player)s must link a new Minecraft account by %(deadline_at)s to keep their place."
+msgstr "Чтобы сохранить место в команде «%(team_name)s», игроку %(player)s нужно привязать новый аккаунт Minecraft до %(deadline_at)s."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s”: %(player)s needs a new Minecraft account. The deadline will be set after the race."
+msgstr "Игроку %(player)s из команды «%(team_name)s» нужно привязать новый аккаунт Minecraft. Срок определится после финиша гонки."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s”: %(player)s lost their place because there was no time left to link a new Minecraft account."
+msgstr "Игрок %(player)s исключён из команды «%(team_name)s». До старта осталось не больше трёх часов, поэтому времени на привязку нового аккаунта Minecraft нет."

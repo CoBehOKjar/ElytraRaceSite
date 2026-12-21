@@ -4,12 +4,13 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext as _
+from django_q.models import Schedule
 
 from accounts.models import MinecraftAccount, User
 from core.models import AuditLog
 from core.time import now_ts
-from seasons.models import Season
-from seasons.services import registration_closed_reason
+from seasons.models import Race, Season
+from seasons.services import nearest_race, registration_closed_reason
 from teams.models import TEAM_NAME_MAX_LENGTH, Ban, GameRole, Membership, Team, TeamColor
 
 
@@ -152,3 +153,117 @@ def leave_team(*, season_id: int, team_id: int, user: User) -> None:
             before={"season_id": season_id, "team_id": team_id, "is_captain": member.is_captain},
             after={"new_captain_membership_id": successor, "disbanded": member.team.pk is None},
         )
+
+
+@transaction.atomic
+def expire_rebind_deadlines() -> int:
+    expired = (
+        Membership.objects.filter(account=None, rebind_deadline_at__lte=now_ts())
+        .select_related("team")
+        .order_by("is_captain", "pk")
+    )
+    count = 0
+    for member in expired:
+        remove_member(member)
+        count += 1
+    return count
+
+
+def deadline_before_start(starts_at: int, *, at: int) -> int:
+    """Срок для предстоящего старта. Результат, равный текущему времени, означает исключение."""
+    day = 24 * 3600
+    if 0 < starts_at - at <= day:
+        return max(at, starts_at - 3 * 3600)
+    return at + day
+
+
+_WAIT_TASK = "teams.services.resume_rebind"
+
+
+def _notify_rebind(member: Membership, kind: str) -> None:
+    from accounts.services import create_notification
+
+    data: dict[str, str | int] = {"team_name": member.team.name, "player": str(member.user)}
+    if member.rebind_deadline_at is not None:
+        data["deadline_at"] = member.rebind_deadline_at
+    create_notification(member.user, kind, data)
+    captain = member.team.memberships.select_related("user").filter(is_captain=True).first()
+    if captain and captain.user_id and captain.user_id != member.user_id:
+        create_notification(captain.user, kind, data)
+
+
+def _start_rebind(member: Membership, *, at: int) -> None:
+    race = nearest_race(member.season, at=at)
+    member.account = None
+    if race and race.status == Race.Status.RUNNING:
+        member.rebind_deadline_at = None
+        Schedule.objects.create(
+            name=f"rebind:{member.pk}",
+            func=_WAIT_TASK,
+            args=f"{race.pk},{member.pk}",
+            schedule_type=Schedule.MINUTES,
+            minutes=1,
+            repeats=-1,
+        )
+        kind = "rebind_waiting"
+    else:
+        deadline = deadline_before_start(race.starts_at, at=at) if race else at + 86400
+        if deadline <= at:
+            member.rebind_deadline_at = None
+            _notify_rebind(member, "rebind_removed")
+            remove_member(member)
+            return
+        member.rebind_deadline_at = deadline
+        kind = "rebind_required"
+    member.save(update_fields=["account", "rebind_deadline_at"])
+    _notify_rebind(member, kind)
+
+
+@transaction.atomic
+def detach_memberships(user: User, account: MinecraftAccount, *, at: int) -> None:
+    for member in account.memberships.filter(user=user).select_related("team", "season", "user"):
+        _start_rebind(member, at=at)
+
+
+@transaction.atomic
+def resume_rebind(race_id: int, member_id: int) -> None:
+    waiting = Schedule.objects.filter(
+        func=_WAIT_TASK, name=f"rebind:{member_id}", args=f"{race_id},{member_id}"
+    )
+    if not waiting.exists():
+        return
+    member = (
+        Membership.objects.select_related("season", "team", "user")
+        .filter(pk=member_id, account=None, rebind_deadline_at=None)
+        .first()
+    )
+    if member is None:
+        waiting.delete()
+        return
+    race = Race.objects.get(pk=race_id, season_id=member.season_id)
+    if race.status != Race.Status.FINISHED or race.finished_at is None:
+        return
+    waiting.delete()
+    _start_rebind(member, at=race.finished_at)
+
+
+def finish_rebind_waits(race: Race) -> None:
+    pending = race.season.memberships.filter(account=None, rebind_deadline_at=None)
+    for member_id in pending.values_list("pk", flat=True):
+        resume_rebind(race.pk, member_id)
+
+
+@transaction.atomic
+def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> None:
+    for member in user.memberships.filter(account=None).select_related("season", "team"):
+        if member.rebind_deadline_at is not None and member.rebind_deadline_at <= at:
+            remove_member(member)
+            continue
+        if has_active_ban(member.season, user, account):
+            raise ValidationError(_("You are banned from participating in this season."))
+        if member.season.memberships.filter(account=account).exists():
+            raise ValidationError(_("You already belong to a team in this season."))
+        Schedule.objects.filter(func=_WAIT_TASK, name=f"rebind:{member.pk}").delete()
+        member.account = account
+        member.rebind_deadline_at = None
+        member.save(update_fields=["account", "rebind_deadline_at"])

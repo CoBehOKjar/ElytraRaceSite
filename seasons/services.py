@@ -22,6 +22,10 @@ def save_with_audit(obj: Season | Race, actor: User) -> None:
         obj.finished_at = now_ts() if obj.status == Race.Status.FINISHED else None
 
     obj.save()
+    if isinstance(obj, Race) and status_changed and obj.status == Race.Status.FINISHED:
+        from teams.services import finish_rebind_waits
+
+        finish_rebind_waits(obj)
     after = model.objects.values().get(pk=obj.pk)
     if before == after:
         return
