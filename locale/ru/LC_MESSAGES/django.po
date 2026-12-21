@@ -784,8 +784,12 @@ msgid "Minecraft account verified."
 msgstr "Владение Minecraft-аккаунтом подтверждено."
 
 #: templates/account/profile.html
-msgid "Verify via Microsoft"
-msgstr "Подтвердить через Microsoft"
+msgid "Verify ownership"
+msgstr "Подтвердить владение"
+
+#: templates/account/profile.html
+msgid "Microsoft"
+msgstr "Microsoft"
 
 #: templates/account/verify_minecraft.html
 msgid "Verify Minecraft account"
@@ -804,8 +808,8 @@ msgid "Sign in with the Microsoft account you use to play Minecraft Java Edition
 msgstr "Войдите в аккаунт Microsoft, с которым играете в Minecraft Java Edition под этим ником."
 
 #: templates/account/verify_minecraft.html
-msgid "We will compare the account IDs and save only the verification result and time."
-msgstr "Мы сравним UUID профилей и сохраним только факт и время подтверждения."
+msgid "We will compare the profile UUIDs and record proof of ownership"
+msgstr "Мы сравним UUID профилей и сохраним факт владения"
 
 #: templates/account/verify_minecraft.html
 msgid "Sign in with Microsoft"

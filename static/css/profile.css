@@ -175,6 +175,63 @@ main > h1::before, #notifications h2::before {
 .verified { color: var(--accent); }
 .profile-card p { color: var(--muted); }
 
+.player-identity {
+  font-size: 40px;
+  line-height: 1.15;
+}
+
+.player-identity .avatar { flex: none; }
+.player-details { min-width: 0; max-width: 100%; }
+.player-nickname { display: flex; align-items: center; gap: 8px; }
+.player-nickname .verified {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  background-color: currentColor;
+  mask: url("../img/check-mark.svg") center / contain no-repeat;
+}
+
+.player-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.verify-ownership {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 12px);
+  min-height: 38px;
+  margin: 12px 6px 4px;
+  padding: 6px 16px;
+  background: #297350;
+  color: var(--text);
+  box-shadow: 4px 4px #1d5239;
+  transform: skewX(var(--skew));
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-align: center;
+}
+
+.verify-ownership > * { transform: skewX(calc(var(--skew) * -1)); }
+.verify-ownership img { flex: none; }
+.verify-ownership:hover { background: #318a60; }
+.verify-ownership:active { translate: 4px 4px; box-shadow: none; }
+
+@media (max-width: 480px) {
+  .player-details { width: 100%; }
+  .verify-ownership { min-height: 44px; }
+}
+
 @media (max-width: 560px) {
   .profile-link .avatar { display: none; }
   .brand { min-width: 0; }
@@ -235,7 +292,7 @@ main > h1::before, #notifications h2::before {
   margin-top: 16px;
 }
 
-.mc-link label, .mc-actions button {
+.mc-link label, .mc-actions button, .mc-back {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -322,6 +379,7 @@ main > h1::before, #notifications h2::before {
 
 .mc-verification {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   max-width: 640px;
 }
@@ -330,6 +388,27 @@ main > h1::before, #notifications h2::before {
 .mc-verification .identity { flex-direction: row; align-items: center; }
 .mc-verification .identity bdi { min-width: 0; }
 .mc-verification .mc-actions button { padding: 8px 18px; }
+
+.mc-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 12px;
+  color: var(--text);
+  background: transparent;
+  font-size: 15px;
+  text-align: center;
+  text-decoration: none;
+  transform: skewX(var(--skew));
+}
+
+.mc-back:hover { background: var(--surface); }
+@media (prefers-reduced-motion: no-preference) {
+  .mc-back { transition: translate 150ms ease; }
+  .mc-back:hover { translate: -2px -2px; }
+  .mc-back:active { translate: 4px 4px; }
+}
 
 @media (max-width: 480px) {
   .mc-verification-title { font-size: min(24px, 6.8vw); margin-bottom: 24px; }

@@ -5,16 +5,18 @@
 <h1 class="mc-verification-title">{% translate "Verification" %}</h1>
 <section class="profile-card mc-verification">
   <h2>{% translate "Minecraft Java Edition" %}</h2>
-  <div class="identity">
+  <div class="identity player-identity">
     {% include "account/minecraft_head.html" only %}
-    <bdi>{{ account.nickname|default:_("Nickname unavailable") }}</bdi>
+    {% with name=account.nickname|default:_("Nickname unavailable") %}
+      <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
+    {% endwith %}
   </div>
   <p>{% translate "Sign in with the Microsoft account you use to play Minecraft Java Edition under this name." %}</p>
-  <p>{% translate "We will compare the account IDs and save only the verification result and time." %}</p>
+  <p>{% translate "We will compare the profile UUIDs and record proof of ownership" %}</p>
   <form class="mc-actions" method="post" action="{% url 'verify_minecraft' %}">
     {% csrf_token %}
     <button type="submit"><span>{% translate "Sign in with Microsoft" %}</span></button>
-    <a href="{% url 'profile' %}">{% translate "Back to profile" %}</a>
+    <a class="mc-back" href="{% url 'profile' %}"><span>{% translate "Back to profile" %}</span></a>
   </form>
 </section>
 {% endblock %}

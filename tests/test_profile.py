@@ -30,7 +30,7 @@ def test_profile_shows_only_current_player(client: Client) -> None:
     assert "SkyRacer" in html
     assert account.uuid not in html
     assert "OtherNick" not in html and "OtherPlayer" not in html
-    assert "✓" not in html
+    assert 'class="verified"' not in html
 
 
 def test_profile_without_minecraft_account(client: Client) -> None:
@@ -46,4 +46,16 @@ def test_verified_account_has_accessible_checkmark(client: Client) -> None:
     client.force_login(player)
     html = client.get(reverse("profile")).content.decode()
     assert 'aria-label="Аккаунт подтверждён"' in html
-    assert html.index("✓") < html.index("SkyRacer")
+    assert html.index('class="verified"') < html.index("SkyRacer")
+    assert reverse("verify_minecraft") not in html
+
+
+def test_profile_preserves_full_names_and_offers_verification(client: Client) -> None:
+    player = make_user(display_name='Pilot "A" <Captain>')
+    make_account(user=player, nickname="SkyPilot_1234567")
+    client.force_login(player)
+    html = client.get(reverse("profile")).content.decode().split("<main")[1]
+    assert 'title="Pilot &quot;A&quot; &lt;Captain&gt;"' in html
+    assert 'title="SkyPilot_1234567"' in html
+    assert html.index("SkyPilot_1234567") < html.index(reverse("verify_minecraft"))
+    assert "img/microsoft.svg" in html and "Подтвердить владение" in html

@@ -62,6 +62,8 @@ def test_verification_flow(client: Client, player: User, monkeypatch: pytest.Mon
     assert url in client.get(reverse("profile")).content.decode()
     page = client.get(url)
     assert "Original" in page.content.decode() and "Войти через Microsoft" in page.content.decode()
+    assert "Мы сравним UUID профилей и сохраним факт владения</p>" in page.content.decode()
+    assert f'class="mc-back" href="{reverse("profile")}"' in page.content.decode()
     assert "minecraft_verification" not in client.session
     state = start(client)
     mock_profile(monkeypatch, account.uuid, "Renamed")

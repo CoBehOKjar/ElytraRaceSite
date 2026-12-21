@@ -23,29 +23,36 @@
 <div class="profile-grid">
   <section class="profile-card">
     <h2>{% translate "Discord" %}</h2>
-    <div class="identity">
+    <div class="identity player-identity">
       {% if user.avatar_url %}
         <img class="avatar" src="{{ user.avatar_url }}" width="96" height="96" alt="">
       {% endif %}
-      <bdi>{{ user.display_name|default:_("Anonymous player") }}</bdi>
+      {% with name=user.display_name|default:_("Anonymous player") %}
+        <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
+      {% endwith %}
     </div>
   </section>
   <section class="profile-card">
     <h2>{% translate "Minecraft" %}</h2>
     {% with account=user.minecraft_account %}
       {% if account %}
-        <div class="identity">
+        <div class="identity player-identity">
           {% include "account/minecraft_head.html" only %}
-          <span>
-            {% if account.verified %}<span class="verified" role="img" aria-label="{% translate 'Verified' %}">✓</span>{% endif %}
-            <bdi>{{ account.nickname|default:_("Nickname unavailable") }}</bdi>
-          </span>
-        </div>
-        {% if account.uuid and not account.verified %}
-          <div class="mc-actions">
-            <a href="{% url 'verify_minecraft' %}">{% translate "Verify via Microsoft" %} →</a>
+          <div class="player-details">
+            <div class="player-nickname">
+              {% if account.verified %}<span class="verified" role="img" aria-label="{% translate 'Verified' %}"></span>{% endif %}
+              {% with name=account.nickname|default:_("Nickname unavailable") %}
+                <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
+              {% endwith %}
+            </div>
+            {% if account.uuid and not account.verified %}
+              <a class="verify-ownership" href="{% url 'verify_minecraft' %}">
+                <img src="{% static 'img/microsoft.svg' %}" width="21" height="21" alt="{% translate 'Microsoft' %}">
+                <span>{% translate "Verify ownership" %}</span>
+              </a>
+            {% endif %}
           </div>
-        {% endif %}
+        </div>
       {% else %}
         {% include "account/minecraft_link.html" %}
       {% endif %}
