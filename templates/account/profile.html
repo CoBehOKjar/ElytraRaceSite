@@ -41,6 +41,11 @@
             <bdi>{{ account.nickname|default:_("Nickname unavailable") }}</bdi>
           </span>
         </div>
+        {% if account.uuid and not account.verified %}
+          <div class="mc-actions">
+            <a href="{% url 'verify_minecraft' %}">{% translate "Verify via Microsoft" %} →</a>
+          </div>
+        {% endif %}
       {% else %}
         {% include "account/minecraft_link.html" %}
       {% endif %}

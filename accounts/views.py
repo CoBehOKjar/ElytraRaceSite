@@ -6,9 +6,14 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import (
+    require_GET,
+    require_http_methods,
+    require_POST,
+    require_safe,
+)
 
-from accounts import services
+from accounts import microsoft, services
 from accounts.models import Notification
 from core.htmx import is_htmx
 
@@ -77,6 +82,45 @@ def link_minecraft(request: HttpRequest) -> HttpResponse:
     else:
         messages.success(request, _("Minecraft account linked."))
     return redirect("profile")
+
+
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+@never_cache
+def verify_minecraft(request: HttpRequest) -> HttpResponse:
+    account = getattr(request.user, "minecraft_account", None)
+    if not account or not account.uuid or account.verified:
+        return redirect("profile")
+    if request.method == "POST":
+        callback = request.build_absolute_uri(reverse("microsoft_callback"))
+        try:
+            return redirect(microsoft.authorization_url(request, callback))
+        except ValidationError as exc:
+            messages.error(request, exc.message)
+            return redirect("verify_minecraft")
+    return render(request, "account/verify_minecraft.html", {"account": account})
+
+
+# При истечении сессии не переносим код OAuth в параметр next.
+@never_cache
+@login_required(redirect_field_name=None)
+@require_GET
+def microsoft_callback(request: HttpRequest) -> HttpResponse:
+    try:
+        profile = microsoft.profile_from_code(
+            request,
+            code="" if "error" in request.GET else request.GET.get("code", ""),
+            state=request.GET.get("state", ""),
+        )
+        services.verify_minecraft(request.user, profile)
+    except ValidationError as exc:
+        messages.error(request, exc.message)
+        response = redirect("verify_minecraft")
+    else:
+        messages.success(request, _("Minecraft account verified."))
+        response = redirect("profile")
+    response["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @login_required

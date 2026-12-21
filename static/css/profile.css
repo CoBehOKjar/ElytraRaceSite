@@ -319,3 +319,21 @@ main > h1::before, #notifications h2::before {
   background-image: var(--skin);
   background-position: calc(-5 * var(--outer)) calc(-1 * var(--outer));
 }
+
+.mc-verification {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+
+.mc-verification h2 { margin: 0; }
+.mc-verification .identity { flex-direction: row; align-items: center; }
+.mc-verification .identity bdi { min-width: 0; }
+.mc-verification .mc-actions button { padding: 8px 18px; }
+
+@media (max-width: 480px) {
+  .mc-verification-title { font-size: min(24px, 6.8vw); margin-bottom: 24px; }
+  .mc-verification { gap: 12px; }
+  .mc-verification .identity { flex-direction: column; }
+  .mc-verification .mc-actions { justify-content: center; }
+}

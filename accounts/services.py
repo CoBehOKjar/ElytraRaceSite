@@ -220,6 +220,21 @@ def link_minecraft(user: User, token: str) -> None:
     cache.delete(key)
 
 
+@transaction.atomic
+def verify_minecraft(user: User, profile: mojang.Profile) -> None:
+    # За время входа в Microsoft игрок мог сменить привязку.
+    account = MinecraftAccount.objects.filter(user=user, uuid=profile.uuid).first()
+    if account is None:
+        raise ValidationError(
+            _("This Microsoft account does not match the linked Minecraft account."),
+            code="minecraft_mismatch",
+        )
+    if not account.verified:
+        account.verified = True
+        account.verified_at = now_ts()
+        account.save(update_fields=["verified", "verified_at"])
+
+
 def preview_id(token: str) -> str:
     """В URL картинки не должен попадать одноразовый код привязки."""
     return hashlib.sha256(token.encode()).hexdigest()

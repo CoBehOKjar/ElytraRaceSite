@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from accounts.views import (
     link_minecraft,
+    microsoft_callback,
     minecraft_skin,
     notification_count,
     notifications,
@@ -10,6 +11,7 @@ from accounts.views import (
     save_notify_channel,
     save_timezone,
     search_minecraft,
+    verify_minecraft,
 )
 from core import views
 from seasons import views as season_views
@@ -31,6 +33,8 @@ urlpatterns = [
     path("profile/timezone/", save_timezone, name="save_timezone"),
     path("profile/minecraft/search/", search_minecraft, name="search_minecraft"),
     path("profile/minecraft/link/", link_minecraft, name="link_minecraft"),
+    path("profile/minecraft/verify/", verify_minecraft, name="verify_minecraft"),
+    path("profile/minecraft/microsoft/callback/", microsoft_callback, name="microsoft_callback"),
     path("profile/minecraft/skin/", minecraft_skin, name="minecraft_skin"),
     path("accounts/", include("allauth.urls")),
     path("admin/", site.urls),

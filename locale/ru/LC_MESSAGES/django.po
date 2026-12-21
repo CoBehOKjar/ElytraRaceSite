@@ -774,3 +774,43 @@ msgstr "Профиль Minecraft Java не найден. Убедитесь, ч�
 #: accounts/microsoft.py
 msgid "Microsoft sign-in is misconfigured. Contact the organizers."
 msgstr "Вход через Microsoft настроен неверно. Обратитесь к организаторам."
+
+#: accounts/services.py
+msgid "This Microsoft account does not match the linked Minecraft account."
+msgstr "Профиль Minecraft не совпадает с привязанным. Войдите с другим аккаунтом Microsoft."
+
+#: accounts/views.py
+msgid "Minecraft account verified."
+msgstr "Владение Minecraft-аккаунтом подтверждено."
+
+#: templates/account/profile.html
+msgid "Verify via Microsoft"
+msgstr "Подтвердить через Microsoft"
+
+#: templates/account/verify_minecraft.html
+msgid "Verify Minecraft account"
+msgstr "Подтверждение Minecraft-аккаунта"
+
+#: templates/account/verify_minecraft.html
+msgid "Verification"
+msgstr "Подтверждение"
+
+#: templates/account/verify_minecraft.html
+msgid "Minecraft Java Edition"
+msgstr "Minecraft Java Edition"
+
+#: templates/account/verify_minecraft.html
+msgid "Sign in with the Microsoft account you use to play Minecraft Java Edition under this name."
+msgstr "Войдите в аккаунт Microsoft, с которым играете в Minecraft Java Edition под этим ником."
+
+#: templates/account/verify_minecraft.html
+msgid "We will compare the account IDs and save only the verification result and time."
+msgstr "Мы сравним UUID профилей и сохраним только факт и время подтверждения."
+
+#: templates/account/verify_minecraft.html
+msgid "Sign in with Microsoft"
+msgstr "Войти через Microsoft"
+
+#: templates/account/verify_minecraft.html
+msgid "Back to profile"
+msgstr "Вернуться в профиль"
