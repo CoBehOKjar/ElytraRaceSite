@@ -585,11 +585,11 @@ msgstr "Анонимный игрок"
 msgid "Minecraft"
 msgstr "Minecraft"
 
-#: templates/account/profile.html:39 templates/seasons/detail.html:28
+#: templates/partials/minecraft_nickname.html:2
 msgid "Verified"
 msgstr "Аккаунт подтверждён"
 
-#: templates/account/profile.html:40 templates/seasons/detail.html:29
+#: templates/account/verify_minecraft.html:10 templates/partials/minecraft_nickname.html:3
 msgid "Nickname unavailable"
 msgstr "Ник недоступен"
 

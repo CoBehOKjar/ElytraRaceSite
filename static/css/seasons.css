@@ -24,6 +24,8 @@ main h1 { margin: 20px 0; text-transform: none; }
 .rosters ul { margin: 0; padding: 0; list-style: none; }
 .rosters li { padding: 12px 0; border-top: 1px solid var(--border); }
 .rosters li:last-child { padding-bottom: 0; }
+.rosters .player-nickname { min-width: 0; gap: 5px; }
+.rosters .verified { width: 1em; height: 1em; }
 .manual { color: #ff6666; }
 
 .create-link {

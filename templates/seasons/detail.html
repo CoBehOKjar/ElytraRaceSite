@@ -20,13 +20,12 @@
       <ul>
         {% for member in team.memberships.all %}
           <li>
-            <strong>
+            <strong class="player-nickname">
               {% if not member.user_id %}
                 {% translate "This player was added manually and is not registered on the site" as manual %}
                 <span class="manual" role="img" aria-label="{{ manual }}" title="{{ manual }}">●</span>
               {% endif %}
-              {% if member.account.verified %}<span class="verified" role="img" aria-label="{% translate 'Verified' %}">✓</span>{% endif %}
-              <bdi>{{ member.account.nickname|default:_("Nickname unavailable") }}</bdi>
+              {% include "partials/minecraft_nickname.html" with account=member.account only %}
             </strong>
             <span class="role">{{ member.get_game_role_display }}{% if member.is_captain %} · <b>{% translate "Captain" %}</b>{% endif %}</span>
           </li>

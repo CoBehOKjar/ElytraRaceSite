@@ -172,7 +172,6 @@ main > h1::before, #notifications h2::before {
 @media (min-width: 481px) {
   .identity { flex-direction: row; align-items: center; }
 }
-.verified { color: var(--accent); }
 .profile-card p { color: var(--muted); }
 
 .player-identity {
@@ -187,7 +186,7 @@ main > h1::before, #notifications h2::before {
   flex: none;
   width: 0.8em;
   height: 0.8em;
-  background-color: currentColor;
+  background-color: var(--accent);
   mask: url("../img/check-mark.svg") center / contain no-repeat;
 }
 

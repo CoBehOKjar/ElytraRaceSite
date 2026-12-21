@@ -40,10 +40,7 @@
           {% include "account/minecraft_head.html" only %}
           <div class="player-details">
             <div class="player-nickname">
-              {% if account.verified %}<span class="verified" role="img" aria-label="{% translate 'Verified' %}"></span>{% endif %}
-              {% with name=account.nickname|default:_("Nickname unavailable") %}
-                <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
-              {% endwith %}
+              {% include "partials/minecraft_nickname.html" with account=account only %}
             </div>
             {% if account.uuid and not account.verified %}
               <a class="secondary-action" href="{% url 'verify_minecraft' %}">
