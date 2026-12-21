@@ -1,10 +1,12 @@
-{% load i18n notifications %}{% discord_invite_url as invite %}
+{% load i18n notifications static %}{% discord_invite_url as invite %}
 <p class="discord-invite">
   {% if invite %}
     {% translate "To receive direct messages from the bot, join the Discord server." %}
+    <a class="secondary-action" href="{{ invite }}" target="_blank" rel="noopener noreferrer">
+      <img src="{% static 'img/discord.svg' %}" width="22" height="17" alt="">
+      <span>{% translate "Discord server" %}</span>
+    </a>
   {% else %}
     {% translate "The Discord invite is not available yet." %}
   {% endif %}
-  {% translate "Copies on the site will be marked as read." %}
-  {% if invite %}<a href="{{ invite }}" target="_blank" rel="noopener noreferrer">{% translate "Join the server" %} ↗</a>{% endif %}
 </p>

@@ -720,16 +720,12 @@ msgid "To receive direct messages from the bot, join the Discord server."
 msgstr "Чтобы получать личные сообщения от бота, вступите на сервер Discord."
 
 #: templates/account/discord_invite.html
-msgid "Join the server"
-msgstr "Вступить на сервер"
+msgid "Discord server"
+msgstr "Discord сервер"
 
 #: templates/account/discord_invite.html
 msgid "The Discord invite is not available yet."
 msgstr "Приглашение на сервер Discord пока недоступно."
-
-#: templates/account/discord_invite.html
-msgid "Copies on the site will be marked as read."
-msgstr "Копии на сайте будут сразу отмечены прочитанными."
 
 #: accounts/microsoft.py
 msgid "Microsoft sign-in is not configured."

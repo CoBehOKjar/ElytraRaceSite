@@ -200,7 +200,7 @@ main > h1::before, #notifications h2::before {
   text-overflow: ellipsis;
 }
 
-.verify-ownership {
+.secondary-action {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -222,14 +222,14 @@ main > h1::before, #notifications h2::before {
   text-align: center;
 }
 
-.verify-ownership > * { transform: skewX(calc(var(--skew) * -1)); }
-.verify-ownership img { flex: none; }
-.verify-ownership:hover { background: #318a60; }
-.verify-ownership:active { translate: 4px 4px; box-shadow: none; }
+.secondary-action > * { transform: skewX(calc(var(--skew) * -1)); }
+.secondary-action img { flex: none; }
+.secondary-action:hover { background: #318a60; }
+.secondary-action:active { translate: 4px 4px; box-shadow: none; }
 
 @media (max-width: 480px) {
   .player-details { width: 100%; }
-  .verify-ownership { min-height: 44px; }
+  .secondary-action { min-height: 44px; }
 }
 
 @media (max-width: 560px) {

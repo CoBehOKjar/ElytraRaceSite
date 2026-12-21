@@ -46,7 +46,7 @@
               {% endwith %}
             </div>
             {% if account.uuid and not account.verified %}
-              <a class="verify-ownership" href="{% url 'verify_minecraft' %}">
+              <a class="secondary-action" href="{% url 'verify_minecraft' %}">
                 <img src="{% static 'img/microsoft.svg' %}" width="21" height="21" alt="{% translate 'Microsoft' %}">
                 <span>{% translate "Verify ownership" %}</span>
               </a>

@@ -83,7 +83,7 @@
   font-size: 14px;
 }
 
-.discord-invite a { display: block; width: fit-content; margin-top: 6px; font-weight: 700; }
+.discord-invite .secondary-action img { width: 22px; filter: none; }
 
 .signup-notifications {
   display: flex;
