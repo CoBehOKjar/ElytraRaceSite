@@ -91,12 +91,13 @@ def test_permissions(client, entry):
 
 
 @pytest.mark.parametrize("mode", ["manual", "invite"])
-def test_closed_team(client, entry, mode):
+def test_leave_closed_team(client: Client, entry: tuple, mode: str) -> None:
     team, captain, url = entry
     team.access_mode = mode
     team.save()
-    assert "Самостоятельный выход" in client.post(url, follow=True).text
-    assert team.memberships.get() == captain
+    assert url in client.get(reverse("season_detail", args=[team.season_id])).text
+    assert client.post(url).status_code == 302
+    assert not Team.objects.filter(pk=team.pk).exists()
 
 
 def test_status_and_staff_audit(client, entry):

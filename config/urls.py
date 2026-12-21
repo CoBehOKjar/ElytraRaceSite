@@ -17,7 +17,7 @@ from accounts.views import (
 from core import views
 from seasons import views as season_views
 from seasons.admin import site
-from teams.views import team_create, team_join, team_leave
+from teams.views import team_access, team_create, team_join, team_leave
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -27,6 +27,7 @@ urlpatterns = [
         "seasons/<int:season_id>/races/<int:race_id>/", season_views.race_detail, name="race_detail"
     ),
     path("seasons/<int:season_id>/teams/new/", team_create, name="team_create"),
+    path("seasons/<int:season_id>/teams/<int:team_id>/access/", team_access, name="team_access"),
     path("seasons/<int:season_id>/teams/<int:team_id>/join/", team_join, name="team_join"),
     path("seasons/<int:season_id>/teams/<int:team_id>/leave/", team_leave, name="team_leave"),
     path("notifications/", notifications, name="notifications"),

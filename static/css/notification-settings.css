@@ -104,7 +104,7 @@
   cursor: pointer;
 }
 
-:is(.signup-notifications, #id_game_role) input {
+:is(.signup-notifications, #id_game_role, #id_access_mode) input {
   appearance: none;
   flex: none;
   display: grid;
@@ -117,9 +117,9 @@
   transform: rotate(45deg) scale(0.85);
   cursor: pointer;
 }
-:is(.signup-notifications, #id_game_role) label:hover input,
-:is(.signup-notifications, #id_game_role) input:checked { border-color: var(--accent); }
-:is(.signup-notifications, #id_game_role) input:checked::after {
+:is(.signup-notifications, #id_game_role, #id_access_mode) label:hover input,
+:is(.signup-notifications, #id_game_role, #id_access_mode) input:checked { border-color: var(--accent); }
+:is(.signup-notifications, #id_game_role, #id_access_mode) input:checked::after {
   content: "";
   width: 10px;
   height: 10px;

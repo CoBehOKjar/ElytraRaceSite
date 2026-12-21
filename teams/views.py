@@ -9,7 +9,14 @@ from django.views.decorators.http import require_http_methods, require_POST
 from seasons.services import visible_seasons
 from teams.forms import TeamCreationForm, TeamJoinForm
 from teams.models import TEAM_COLOR_HEX, TeamColor
-from teams.services import create_team, eligible_account, join_account, join_team, leave_team
+from teams.services import (
+    change_team_access,
+    create_team,
+    eligible_account,
+    join_account,
+    join_team,
+    leave_team,
+)
 
 
 @login_required
@@ -50,6 +57,24 @@ def team_join(request: HttpRequest, season_id: int, team_id: int) -> HttpRespons
     return render(
         request, "teams/join.html", {"season": season, "team": team, "form": form, "reason": reason}
     )
+
+
+@login_required
+@require_POST
+def team_access(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    try:
+        change_team_access(
+            season_id=season.pk,
+            team_id=team_id,
+            user=request.user,
+            access_mode=request.POST.get("access_mode", ""),
+        )
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(request, _("Team access saved."))
+    return redirect("season_detail", season_id=season.pk)
 
 
 @login_required

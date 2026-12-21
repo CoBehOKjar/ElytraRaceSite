@@ -925,3 +925,24 @@ msgstr "Игроку %(player)s из команды «%(team_name)s» нужно
 #, python-format
 msgid "Team “%(team_name)s”: %(player)s lost their place because there was no time left for Microsoft verification."
 msgstr "Игрок %(player)s исключён из команды «%(team_name)s». До старта осталось не больше трёх часов, поэтому времени на подтверждение через Microsoft нет."
+
+msgid "Access mode"
+msgstr "Режим доступа"
+
+msgid "Change access"
+msgstr "Изменить доступ"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Team access saved."
+msgstr "Режим доступа команды сохранён."
+
+msgid "Choose a valid team access mode."
+msgstr "Выберите допустимый режим доступа команды."
+
+msgid "Only the team captain can change access."
+msgstr "Только капитан команды может менять режим доступа."
+
+msgid "Team access can only be changed during a running season."
+msgstr "Менять режим доступа можно только в идущем сезоне."

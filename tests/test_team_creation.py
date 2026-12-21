@@ -1,5 +1,6 @@
 import pytest
 from django.db import IntegrityError, transaction
+from django.test import Client
 from django.urls import reverse
 
 from accounts.models import User
@@ -39,7 +40,7 @@ def test_create_open_team(client, entry):
     assert 'maxlength="30"' in page
     detail = reverse("season_detail", args=[season.pk])
     assert url in client.get(detail).text
-    response = client.post(url, DATA | {"access_mode": "manual", "user": "999"})
+    response = client.post(url, DATA | {"user": "999"})
     assert response.url == detail
     assert url not in client.get(detail).text
     member = Membership.objects.get()
@@ -157,3 +158,17 @@ def test_creation_rolls_back_if_audit_fails(entry, client, monkeypatch):
         client.post(url, DATA)
     assert not season.teams.exists()
     assert not season.memberships.exists()
+
+
+@pytest.mark.parametrize("mode", Team.AccessMode.values)
+def test_create_with_access(client: Client, entry: tuple, mode: str) -> None:
+    season, _, url = entry
+    assert client.get(url).text.count('name="access_mode"') == 3
+    assert client.post(url, DATA | {"access_mode": mode}).status_code == 302
+    assert season.teams.get().access_mode == mode
+
+
+def test_reject_invalid_access(client: Client, entry: tuple) -> None:
+    season, _, url = entry
+    assert client.post(url, DATA | {"access_mode": "secret"}).status_code == 200
+    assert not season.teams.exists()

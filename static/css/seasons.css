@@ -42,7 +42,7 @@ main h1 { margin: 20px 0; text-transform: none; }
   font: inherit;
 }
 .palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 8px; }
-.palette label, #id_game_role label { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+.palette label, :is(#id_game_role, #id_access_mode) label { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
 .palette input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .palette label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .palette label:has(:enabled):hover { border-color: var(--accent); }
@@ -62,7 +62,7 @@ main h1 { margin: 20px 0; text-transform: none; }
 .leave-team summary::-webkit-details-marker { display: none; }
 .leave-team[open] summary { margin-bottom: 12px; }
 .leave-team form { margin-top: 12px; }
-#id_game_role label { gap: 12px; }
+:is(#id_game_role, #id_access_mode) label { gap: 12px; }
 
 .btn-group {
   display: flex;
@@ -96,3 +96,5 @@ main > .season-caption::before { display: none; }
 @media (max-width: 480px) {
   .btn-group .btn { flex: 1 1 100%; border-right: 0; }
 }
+.rosters .team-form { margin-top: 16px; gap: 8px; }
+.team-access { margin: 0 0 14px; color: var(--muted); font-size: 14px; }

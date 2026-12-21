@@ -17,6 +17,7 @@
               aria-label="{{ team.get_color_display }}" title="{{ team.get_color_display }}"></span>
         <bdi>{{ team.name }}</bdi>
       </h2>
+      <p class="team-access">{{ team.get_access_mode_display }}</p>
       <ul>
         {% for member in team.memberships.all %}
           <li>
@@ -33,7 +34,17 @@
           <li>{% translate "No players yet." %}</li>
         {% endfor %}
       </ul>
-      {% if team.pk == my_team_id and not closed_reason and team.access_mode == "open" %}
+      {% if team.pk == my_team_id and access_form %}
+        <details class="leave-team">
+          <summary class="btn btn--ghost btn--sm"><span>{% translate "Change access" %}</span></summary>
+          <form method="post" class="team-form" action="{% url 'team_access' season.pk team.pk %}">
+            {% csrf_token %}
+            {% include "teams/access.html" with field=access_form.access_mode only %}
+            <button type="submit" class="btn btn--outline btn--sm"><span>{% translate "Save" %}</span></button>
+          </form>
+        </details>
+      {% endif %}
+      {% if team.pk == my_team_id and not closed_reason %}
         <details class="leave-team">
           <summary class="btn btn--ghost btn--sm"><span>{% translate "Leave team" %}</span></summary>
           <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>

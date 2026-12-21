@@ -30,6 +30,7 @@
       {{ form.game_role.errors }}
       {{ form.game_role }}
     </fieldset>
+    {% include "teams/access.html" with field=form.access_mode only %}
     <button class="btn btn--primary" type="submit"><span>{% translate "Create team" %}</span></button>
   </form>
 {% endif %}

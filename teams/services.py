@@ -41,7 +41,15 @@ def eligible_account(season: Season, user: User, *, creating: bool = True) -> Mi
 
 
 @transaction.atomic
-def create_team(*, season_id: int, user: User, name: str, color: str, game_role: str) -> Team:
+def create_team(
+    *,
+    season_id: int,
+    user: User,
+    name: str,
+    color: str,
+    game_role: str,
+    access_mode: str = Team.AccessMode.OPEN,
+) -> Team:
     season = Season.objects.get(pk=season_id)
     user = User.objects.get(pk=user.pk)
     account = eligible_account(season, user)
@@ -50,12 +58,13 @@ def create_team(*, season_id: int, user: User, name: str, color: str, game_role:
         raise ValidationError(_("Enter a team name of up to 30 characters."))
     if color not in TeamColor.values or game_role not in GameRole.values:
         raise ValidationError(_("Choose a valid team color and game role."))
+    validate_access_mode(access_mode)
     for existing, taken in season.teams.values_list("name", "color"):
         if existing.casefold() == name.casefold():
             raise ValidationError(_("This team name is already taken."))
         if taken == color:
             raise ValidationError(_("This team color is already taken."))
-    team = Team.objects.create(season=season, name=name, color=color)
+    team = Team.objects.create(season=season, name=name, color=color, access_mode=access_mode)
     Membership.objects.create(
         season=season, team=team, user=user, account=account, game_role=game_role, is_captain=True
     )
@@ -65,9 +74,56 @@ def create_team(*, season_id: int, user: User, name: str, color: str, game_role:
             action="create",
             object_type="team",
             object_id=team.pk,
-            after={"season_id": season.pk, "name": name, "color": color, "game_role": game_role},
+            after={
+                "season_id": season.pk,
+                "name": name,
+                "color": color,
+                "game_role": game_role,
+                "access_mode": access_mode,
+            },
         )
     return team
+
+
+def validate_access_mode(access_mode: str) -> None:
+    if access_mode not in Team.AccessMode.values:
+        raise ValidationError(_("Choose a valid team access mode."))
+
+
+@transaction.atomic
+def change_team_access(*, season_id: int, team_id: int, user: User, access_mode: str) -> None:
+    captain = (
+        Membership.objects.select_related("team", "season", "user")
+        .filter(
+            team_id=team_id,
+            season_id=season_id,
+            team__season_id=season_id,
+            season__archived_at=None,
+            user=user,
+            is_captain=True,
+        )
+        .first()
+    )
+    if captain is None:
+        raise ValidationError(_("Only the team captain can change access."))
+    if captain.season.status != Season.Status.RUNNING:
+        raise ValidationError(_("Team access can only be changed during a running season."))
+    validate_access_mode(access_mode)
+    team = captain.team
+    previous = team.access_mode
+    if previous == access_mode:
+        return
+    team.access_mode = access_mode
+    team.save(update_fields=["access_mode"])
+    if captain.user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=captain.user,
+            action="settings_change",
+            object_type="team",
+            object_id=team.pk,
+            before={"access_mode": previous},
+            after={"access_mode": access_mode},
+        )
 
 
 def join_account(team: Team, user: User) -> MinecraftAccount:
@@ -138,8 +194,6 @@ def leave_team(*, season_id: int, team_id: int, user: User) -> None:
     )
     if member is None:
         raise ValidationError(_("You are not a member of this team."))
-    if member.team.access_mode != Team.AccessMode.OPEN:
-        raise ValidationError(_("You cannot leave this team on your own."))
     if reason := registration_closed_reason(member.season, user):
         raise ValidationError(reason)
     member_id = member.pk
