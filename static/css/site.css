@@ -1,6 +1,7 @@
 /* Базовые стили, mobile-first: правила для узкого экрана, расширения через min-width. */
 
 :root {
+  --skew: -12deg;
   --bg: #f6f7f9;
   --surface: #ffffff;
   --text: #1b1f24;

@@ -281,13 +281,24 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
 
 .section__title {
   position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: inline-block;
   margin: 0;
   padding: 6px 28px 6px 16px;
   font-size: 32px;
   color: var(--bg);
+}
+
+/* Выступ фона слева обрезается, справа остаётся наклон кнопок. */
+.section__title::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--accent);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  transform-origin: top right;
+  transform: skewX(var(--skew));
 }
 
 .section__subtitle {

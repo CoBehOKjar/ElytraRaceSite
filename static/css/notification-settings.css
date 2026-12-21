@@ -28,21 +28,21 @@
   letter-spacing: .05em;
   text-transform: uppercase;
   cursor: pointer;
-  transform: skewX(-12deg);
+  transform: skewX(var(--skew));
 }
 
 .notify-dropdown summary::-webkit-details-marker { display: none; }
 .notify-dropdown summary:hover, .notify-dropdown[open] summary { background: #83d72a1f; }
-.notify-dropdown summary span { transform: skewX(12deg); }
+.notify-dropdown summary span { transform: skewX(calc(var(--skew) * -1)); }
 
 .notify-dropdown summary::after {
   content: "";
   border-inline: 5px solid transparent;
   border-top: 6px solid currentColor;
-  transform: skewX(12deg);
+  transform: skewX(calc(var(--skew) * -1));
 }
 
-.notify-dropdown[open] summary::after { transform: skewX(12deg) rotate(180deg); }
+.notify-dropdown[open] summary::after { transform: skewX(calc(var(--skew) * -1)) rotate(180deg); }
 
 .notify-dropdown form {
   position: absolute;

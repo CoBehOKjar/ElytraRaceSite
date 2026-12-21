@@ -101,11 +101,26 @@ h1, h2 {
 h1 {
   width: fit-content;
   margin-bottom: 36px;
-  padding: 6px 28px 6px 16px;
-  background: var(--accent);
-  color: var(--bg);
   font-size: 24px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+}
+
+main > h1, #notifications h2 {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: 6px 28px 6px 16px;
+  color: var(--bg);
+}
+
+/* Выступ фона слева обрезается, справа остаётся наклон кнопок. */
+main > h1::before, #notifications h2::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent);
+  transform-origin: top right;
+  transform: skewX(var(--skew));
 }
 
 .profile-grid {
@@ -135,7 +150,7 @@ h1 {
   width: 18px;
   height: 10px;
   background: var(--accent);
-  transform: skewX(-12deg);
+  transform: skewX(var(--skew));
 }
 
 .identity, .profile-card p {
@@ -260,17 +275,17 @@ h1 {
   cursor: pointer;
   font-family: inherit;
   font-size: 15px;
-  transform: skewX(-12deg);
+  transform: skewX(var(--skew));
   box-shadow: 4px 4px #5f9e1c;
 }
 
-.mc-actions span { display: block; transform: skewX(12deg); }
+.mc-actions span { display: block; transform: skewX(calc(var(--skew) * -1)); }
 .mc-actions button:hover { background: #96e63f; }
 
 @media (prefers-reduced-motion: no-preference) {
   .mc-actions button { transition: transform 150ms ease, box-shadow 150ms ease; }
-  .mc-actions button:hover { transform: translate(-2px, -2px) skewX(-12deg); box-shadow: 6px 6px #5f9e1c; }
-  .mc-actions button:active { transform: translate(4px, 4px) skewX(-12deg); box-shadow: none; }
+  .mc-actions button:hover { transform: translate(-2px, -2px) skewX(var(--skew)); box-shadow: 6px 6px #5f9e1c; }
+  .mc-actions button:active { transform: translate(4px, 4px) skewX(var(--skew)); box-shadow: none; }
 }
 
 /* Лицо и внешний слой занимают по 8×8 пикселей исходной текстуры шириной 64. */
