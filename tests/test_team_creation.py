@@ -20,11 +20,11 @@ DATA = {"name": "Элитры", "color": "orange", "game_role": "pit_stopper"}
 
 
 @pytest.fixture
-def entry(client):
+def entry(client, request):
     user = make_user()
     account = make_account(user=user)
     client.force_login(user)
-    season = make_season(status="running")
+    season = make_season(require_verification=getattr(request, "param", False), status="running")
     make_race(season, starts_at=now_ts(), status="registration")
     return season, account, reverse("team_create", args=[season.pk])
 
@@ -75,6 +75,7 @@ def test_separate_seasons(client, entry):
     assert client.post(url, DATA | {"name": "x" * 30, "game_role": "racer"}).status_code == 302
 
 
+@pytest.mark.parametrize("entry", [True], indirect=True)
 def test_access(client, entry):
     season, account, url = entry
     client.logout()
@@ -82,8 +83,6 @@ def test_access(client, entry):
     client.force_login(make_user())
     assert "привяжите" in client.post(url, DATA).text
     client.force_login(account.user)
-    season.require_verification = True
-    season.save()
     assert "Microsoft" in client.post(url, DATA).text
     season.status = "finished"
     season.save()

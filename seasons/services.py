@@ -1,7 +1,7 @@
 """Сезоны, гонки и доступность записи."""
 
 from django.contrib.auth.models import AnonymousUser
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Prefetch, QuerySet
 from django.utils.translation import gettext as _
@@ -17,6 +17,14 @@ from teams.models import TEAM_COLOR_HEX, Membership, Team
 def save_with_audit(obj: Season | Race, actor: User) -> None:
     model = type(obj)
     before = model.objects.values().get(pk=obj.pk) if obj.pk is not None else None
+    if (
+        isinstance(obj, Season)
+        and before
+        and before["require_verification"] != obj.require_verification
+    ):
+        raise ValidationError(
+            _("Microsoft verification can only be configured when creating a season.")
+        )
     status_changed = before is not None and before["status"] != obj.status
     if isinstance(obj, Race) and (before is None or status_changed):
         obj.finished_at = now_ts() if obj.status == Race.Status.FINISHED else None

@@ -906,3 +906,22 @@ msgstr "Старт гонки"
 #: templates/seasons/race.html
 msgid "Race status"
 msgstr "Статус гонки"
+
+#: seasons/services.py
+msgid "Microsoft verification can only be configured when creating a season."
+msgstr "Обязательное подтверждение через Microsoft можно настроить только при создании сезона."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s”: %(player)s must verify Minecraft ownership through Microsoft by %(deadline_at)s to keep their place."
+msgstr "Чтобы сохранить место в команде «%(team_name)s», игроку %(player)s нужно подтвердить владение аккаунтом Minecraft через Microsoft до %(deadline_at)s."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s”: %(player)s must verify Minecraft ownership through Microsoft. The deadline will be set after the race."
+msgstr "Игроку %(player)s из команды «%(team_name)s» нужно подтвердить владение аккаунтом Minecraft через Microsoft. Срок определится после финиша гонки."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s”: %(player)s lost their place because there was no time left for Microsoft verification."
+msgstr "Игрок %(player)s исключён из команды «%(team_name)s». До старта осталось не больше трёх часов, поэтому времени на подтверждение через Microsoft нет."

@@ -24,8 +24,13 @@ def join_url(team):
 
 
 @pytest.fixture
-def entry(client):
-    season = make_season(status="running", max_teams=1, max_team_size=2)
+def entry(client, request):
+    season = make_season(
+        require_verification=getattr(request, "param", False),
+        status="running",
+        max_teams=1,
+        max_team_size=2,
+    )
     make_race(season, status="registration", starts_at=now_ts())
     team = make_team(season)
     captain = make_user()
@@ -117,12 +122,11 @@ def test_ban(client, entry, field):
     assert team.memberships.count() == 1
 
 
+@pytest.mark.parametrize("entry", [True], indirect=True)
 def test_verification_registration_and_audit(client, entry):
     team, account = entry
     season = team.season
     url = join_url(team)
-    season.require_verification = True
-    season.save()
     assert "Microsoft" in client.post(url, DATA).text
     account.verified = True
     account.save()

@@ -2,7 +2,7 @@ from secrets import choice
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import F, Q, QuerySet
 from django.utils.translation import gettext as _
 from django_q.models import Schedule
 
@@ -155,10 +155,34 @@ def leave_team(*, season_id: int, team_id: int, user: User) -> None:
         )
 
 
+_UNVERIFIED = Q(
+    season__require_verification=True,
+    user__isnull=False,
+    account__verified=False,
+    account__user_id=F("user_id"),
+)
+_NEEDS_ACTION = Q(account=None) | _UNVERIFIED
+
+
+def _awaiting_verification() -> QuerySet[Membership]:
+    return (
+        Membership.objects.select_related("team", "season", "user")
+        .filter(_UNVERIFIED, season__archived_at=None, rebind_deadline_at=None)
+        .exclude(season__status=Season.Status.FINISHED)
+    )
+
+
 @transaction.atomic
 def expire_rebind_deadlines() -> int:
+    # Подстраховка для мест, добавленных вручную без вызова сервиса.
+    for member in _awaiting_verification():
+        if not _waiting_for_finish(member).exists():
+            _start_deadline(member, at=member.joined_at)
     expired = (
-        Membership.objects.filter(account=None, rebind_deadline_at__lte=now_ts())
+        Membership.objects.filter(
+            _NEEDS_ACTION, season__archived_at=None, rebind_deadline_at__lte=now_ts()
+        )
+        .exclude(season__status=Season.Status.FINISHED)
         .select_related("team")
         .order_by("is_captain", "pk")
     )
@@ -180,7 +204,7 @@ def deadline_before_start(starts_at: int, *, at: int) -> int:
 _WAIT_TASK = "teams.services.resume_rebind"
 
 
-def _notify_rebind(member: Membership, kind: str) -> None:
+def _notify_deadline(member: Membership, kind: str) -> None:
     from accounts.services import create_notification
 
     data: dict[str, str | int] = {"team_name": member.team.name, "player": str(member.user)}
@@ -192,9 +216,9 @@ def _notify_rebind(member: Membership, kind: str) -> None:
         create_notification(captain.user, kind, data)
 
 
-def _start_rebind(member: Membership, *, at: int) -> None:
+def _start_deadline(member: Membership, *, at: int) -> None:
     race = nearest_race(member.season, at=at)
-    member.account = None
+    prefix = "verification" if member.account_id else "rebind"
     if race and race.status == Race.Status.RUNNING:
         member.rebind_deadline_at = None
         Schedule.objects.create(
@@ -205,18 +229,53 @@ def _start_rebind(member: Membership, *, at: int) -> None:
             minutes=1,
             repeats=-1,
         )
-        kind = "rebind_waiting"
+        kind = f"{prefix}_waiting"
     else:
         deadline = deadline_before_start(race.starts_at, at=at) if race else at + 86400
         if deadline <= at:
             member.rebind_deadline_at = None
-            _notify_rebind(member, "rebind_removed")
+            _notify_deadline(member, f"{prefix}_removed")
             remove_member(member)
             return
         member.rebind_deadline_at = deadline
-        kind = "rebind_required"
+        kind = f"{prefix}_required"
     member.save(update_fields=["account", "rebind_deadline_at"])
-    _notify_rebind(member, kind)
+    _notify_deadline(member, kind)
+
+
+@transaction.atomic
+def start_verification_deadline(member_id: int, *, linked_at: int | None = None) -> None:
+    """Вызывать при ручном добавлении игрока или привязке ранее добавленного ника."""
+    member = _awaiting_verification().filter(pk=member_id).first()
+    if member and not _waiting_for_finish(member).exists():
+        _start_deadline(member, at=member.joined_at if linked_at is None else linked_at)
+
+
+def _waiting_for_finish(member: Membership) -> QuerySet[Schedule]:
+    return Schedule.objects.filter(func=_WAIT_TASK, name=f"rebind:{member.pk}")
+
+
+def _already_expired(member: Membership, at: int) -> bool:
+    if member.rebind_deadline_at is not None and member.rebind_deadline_at <= at:
+        remove_member(member)
+        return True
+    return False
+
+
+@transaction.atomic
+def complete_verification(account: MinecraftAccount, *, at: int) -> None:
+    members = (
+        current_seats(account.user)
+        .filter(account=account, season__require_verification=True)
+        .select_related("team")
+    )
+    for member in members:
+        if _already_expired(member, at):
+            continue
+        _waiting_for_finish(member).delete()
+        if member.rebind_deadline_at is not None:
+            member.rebind_deadline_at = None
+            member.save(update_fields=["rebind_deadline_at"])
 
 
 def current_seats(user: User) -> QuerySet[Membership]:
@@ -238,7 +297,11 @@ def detach_memberships(user: User, account: MinecraftAccount, *, at: int) -> Non
     for member in (
         current_seats(user).filter(account=account).select_related("team", "season", "user")
     ):
-        _start_rebind(member, at=at)
+        if _already_expired(member, at):
+            continue
+        _waiting_for_finish(member).delete()
+        member.account = None
+        _start_deadline(member, at=at)
 
 
 @transaction.atomic
@@ -250,7 +313,7 @@ def resume_rebind(race_id: int, member_id: int) -> None:
         return
     member = (
         Membership.objects.select_related("season", "team", "user")
-        .filter(pk=member_id, account=None, rebind_deadline_at=None)
+        .filter(_NEEDS_ACTION, pk=member_id, rebind_deadline_at=None)
         .first()
     )
     if member is None:
@@ -260,11 +323,11 @@ def resume_rebind(race_id: int, member_id: int) -> None:
     if race.status != Race.Status.FINISHED or race.finished_at is None:
         return
     waiting.delete()
-    _start_rebind(member, at=race.finished_at)
+    _start_deadline(member, at=race.finished_at)
 
 
 def finish_rebind_waits(race: Race) -> None:
-    pending = race.season.memberships.filter(account=None, rebind_deadline_at=None)
+    pending = race.season.memberships.filter(_NEEDS_ACTION, rebind_deadline_at=None)
     for member_id in pending.values_list("pk", flat=True):
         resume_rebind(race.pk, member_id)
 
@@ -272,14 +335,37 @@ def finish_rebind_waits(race: Race) -> None:
 @transaction.atomic
 def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> None:
     for member in current_seats(user).filter(account=None).select_related("season", "team"):
-        if member.rebind_deadline_at is not None and member.rebind_deadline_at <= at:
-            remove_member(member)
+        if _already_expired(member, at):
             continue
         if has_active_ban(member.season, user, account):
             raise ValidationError(_("You are banned from participating in this season."))
         if member.season.memberships.filter(account=account).exists():
             raise ValidationError(_("You already belong to a team in this season."))
-        Schedule.objects.filter(func=_WAIT_TASK, name=f"rebind:{member.pk}").delete()
+        _waiting_for_finish(member).delete()
         member.account = account
         member.rebind_deadline_at = None
         member.save(update_fields=["account", "rebind_deadline_at"])
+
+
+@transaction.atomic
+def start_manual_verifications(user: User, account: MinecraftAccount, *, at: int) -> None:
+    """Начинает срок при первой привязке вручную добавленного ника в обязательном сезоне."""
+    from accounts.services import create_notification
+
+    pending = (
+        account.memberships.filter(
+            user=None, season__require_verification=True, season__archived_at=None
+        )
+        .exclude(season__status=Season.Status.FINISHED)
+        .select_related("season", "team")
+    )
+    for member in pending:
+        if has_active_ban(member.season, user, account):
+            raise ValidationError(_("You are banned from participating in this season."))
+        if member.season.memberships.filter(user=user).exists():
+            raise ValidationError(_("You already belong to a team in this season."))
+        member.user = user
+        member.save(update_fields=["user"])
+        start_verification_deadline(member.pk, linked_at=at)
+        if Membership.objects.filter(pk=member.pk).exists():
+            create_notification(user, "team_added", {"team_name": member.team.name})

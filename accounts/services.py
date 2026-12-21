@@ -25,15 +25,38 @@ from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
 from teams.services import (
     account_change_blocker,
+    complete_verification,
     current_seats,
     detach_memberships,
     restore_memberships,
+    start_manual_verifications,
 )
 
 DISCORD_CDN = "https://cdn.discordapp.com"
 AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
 
 _NOTIFICATION_MESSAGES = {
+    "verification_required": (
+        gettext_noop(
+            "Team “%(team_name)s”: %(player)s must verify Minecraft ownership "
+            "through Microsoft by %(deadline_at)s to keep their place."
+        ),
+        {"team_name", "player", "deadline_at"},
+    ),
+    "verification_waiting": (
+        gettext_noop(
+            "Team “%(team_name)s”: %(player)s must verify Minecraft ownership through "
+            "Microsoft. The deadline will be set after the race."
+        ),
+        {"team_name", "player"},
+    ),
+    "verification_removed": (
+        gettext_noop(
+            "Team “%(team_name)s”: %(player)s lost their place because there was "
+            "no time left for Microsoft verification."
+        ),
+        {"team_name", "player"},
+    ),
     "rebind_required": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s must link a new Minecraft account "
@@ -363,6 +386,7 @@ def _bind_account(
     account.verified = verified
     account.save()
     restore_memberships(user, account, at=at)
+    start_manual_verifications(user, account, at=at)
 
 
 @transaction.atomic
@@ -402,8 +426,10 @@ def verify_minecraft(user: User, profile: mojang.Profile) -> None:
             code="minecraft_mismatch",
         )
     if not account.verified:
+        at = now_ts()
+        complete_verification(account, at=at)
         account.verified = True
-        account.verified_at = now_ts()
+        account.verified_at = at
         account.save(update_fields=["verified", "verified_at"])
 
 

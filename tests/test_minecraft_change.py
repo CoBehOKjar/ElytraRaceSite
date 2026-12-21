@@ -24,11 +24,11 @@ NEW = Profile("f" * 32, "NextPilot")
 
 
 @pytest.fixture
-def seat(client: Client) -> Membership:
+def seat(client: Client, request: pytest.FixtureRequest) -> Membership:
     user = make_user()
     client.force_login(user)
     account = make_account(user=user, nickname="FirstPilot", verified=True, verified_at=123)
-    season = make_season(status="running")
+    season = make_season(require_verification=getattr(request, "param", False), status="running")
     make_race(season, starts_at=now_ts() + 36 * 3600, status="registration")
     return make_membership(
         make_team(season), account=account, user=user, is_captain=True, game_role="pit_stopper"
@@ -203,6 +203,7 @@ def test_past_rosters_unchanged(client: Client, seat: Membership, history: dict)
 
 
 @pytest.mark.parametrize("outcome", ["success", "closed", "cancel", "wrong"])
+@pytest.mark.parametrize("seat", [True], indirect=True)
 def test_required_verification_before_swap(
     client: Client, seat: Membership, settings, monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
@@ -210,8 +211,6 @@ def test_required_verification_before_swap(
 
     settings.MICROSOFT_CLIENT_ID = "test"
     settings.MICROSOFT_CLIENT_SECRET = "test"
-    seat.season.require_verification = True
-    seat.season.save()
     token = search(client, seat)
     client.post(reverse("link_minecraft"), {"token": token})
     assert seat.user.minecraft_account == seat.account
@@ -233,9 +232,8 @@ def test_required_verification_before_swap(
         assert seat.account.nickname == "FirstPilot"
 
 
+@pytest.mark.parametrize("seat", [True], indirect=True)
 def test_unlink_does_not_bypass_required_verification(client: Client, seat: Membership) -> None:
-    seat.season.require_verification = True
-    seat.season.save()
     old = seat.account
     client.post(reverse("unlink_minecraft"), {"account_id": old.pk})
     old.refresh_from_db()
