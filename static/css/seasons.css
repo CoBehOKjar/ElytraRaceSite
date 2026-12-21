@@ -48,7 +48,12 @@ main h1 { margin: 20px 0; text-transform: none; }
 .palette label:has(:enabled):hover { border-color: var(--accent); }
 .palette label { padding: 6px; border: 1px solid var(--border); }
 .palette label:has(:checked) { border-color: var(--accent); background: var(--deep); }
-.palette label:has(:disabled) { color: var(--muted); text-decoration: line-through; cursor: not-allowed; }
+.palette label:has(:disabled) {
+  background: var(--bg);
+  color: color-mix(in srgb, var(--muted) 70%, #e5533d 30%);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
 .palette input:disabled + .team-color { filter: grayscale(50%) brightness(90%); }
 .team-form .errorlist { color: #ff9988; }
 .rosters .btn--primary { margin-top: 20px; }

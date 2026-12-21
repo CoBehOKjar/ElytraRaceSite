@@ -48,6 +48,12 @@
                 <span>{% translate "Verify ownership" %}</span>
               </a>
             {% endif %}
+            {% if not change_blocker and not changing and not unlinking %}
+              <div class="mc-controls">
+                <a class="btn btn--outline btn--sm" href="?minecraft=change"><span>{% translate "Change account" %}</span></a>
+                <a class="btn btn--ghost btn--sm" href="?minecraft=unlink"><span>{% translate "Unlink" %}</span></a>
+              </div>
+            {% endif %}
           </div>
         </div>
         {% include "account/minecraft_actions.html" %}

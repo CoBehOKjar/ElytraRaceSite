@@ -863,7 +863,7 @@ msgstr "%(season)s — %(reason)s"
 msgid "Replace your current Minecraft account with this one?"
 msgstr "Заменить текущий аккаунт Minecraft на этот?"
 
-#: templates/account/minecraft_actions.html templates/account/minecraft_link.html
+#: templates/account/profile.html templates/account/minecraft_link.html
 msgid "Change account"
 msgstr "Сменить аккаунт"
 
@@ -871,7 +871,7 @@ msgstr "Сменить аккаунт"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: templates/account/minecraft_actions.html
+#: templates/account/profile.html
 msgid "Unlink"
 msgstr "Отвязать"
 

@@ -425,6 +425,7 @@ main > h1::before, #notifications h2::before {
   border: 2px solid var(--accent);
   color: var(--accent);
 }
+.player-details .mc-controls { margin-top: 12px; }
 .mc-controls {
   display: flex;
   flex-wrap: wrap;
