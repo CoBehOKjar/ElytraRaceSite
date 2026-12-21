@@ -1,15 +1,17 @@
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
 from django.test import Client
 from django.urls import reverse
+from django_q.models import OrmQ
 
-from accounts.models import MinecraftAccount, User
+from accounts.models import MinecraftAccount, Notification, User
 from accounts.mojang import Profile
 from accounts.services import verify_minecraft
 from core.time import now_ts
-from tests.factories import make_account, make_user
+from tests.factories import make_account, make_membership, make_season, make_team, make_user
 
 pytestmark = pytest.mark.django_db
 
@@ -25,8 +27,8 @@ def player(client: Client, settings) -> User:
     return user
 
 
-def start(client: Client) -> str:
-    response = client.post(reverse("verify_minecraft"))
+def start(client: Client, token: str | None = None) -> str:
+    response = client.post(reverse("verify_minecraft"), {"token": token} if token else {})
     assert response.status_code == 302
     parts = urlsplit(response.url)
     assert parts.netloc == "login.microsoftonline.com"
@@ -157,3 +159,91 @@ def test_cancel_invalid_state_and_missing_configuration(
     assert "Вход через Microsoft ещё не настроен" in response.content.decode()
     account.refresh_from_db()
     assert not account.verified and account.verified_at is None
+
+
+def occupied_search(client: Client, account: MinecraftAccount) -> str:
+    with patch("accounts.mojang.by_nickname", return_value=Profile(account.uuid, account.nickname)):
+        page = client.post(reverse("search_minecraft"), {"nickname": account.nickname})
+    assert "Войти через Microsoft" in page.text
+    return page.context["token"]
+
+
+@pytest.mark.parametrize("channel", ["site", "dm"])
+def test_transfer_keeps_previous_seat_and_notifies_once(
+    client: Client, player: User, monkeypatch: pytest.MonkeyPatch, channel: str
+) -> None:
+    owner = make_user(notify_channel=channel)
+    account = make_account(user=owner)
+    seat = make_membership(make_team(make_season()), user=owner, account=account, is_captain=True)
+    state = start(client, occupied_search(client, account))
+    mock_profile(monkeypatch, account.uuid, "Renamed")
+    params = {"code": "private-code", "state": state}
+    before = now_ts()
+    response = client.get(CALLBACK, params)
+    assert response.url == reverse("profile")
+    assert "minecraft_verification" not in client.session
+    client.get(CALLBACK, params)
+    account.refresh_from_db()
+    seat.refresh_from_db()
+    assert account.user == player and account.verified and account.nickname == "Renamed"
+    assert before <= account.verified_at <= now_ts()
+    assert seat.user == owner and seat.account is None and seat.is_captain
+    notice = Notification.objects.get()
+    assert notice.user == owner and notice.kind == "minecraft_account_transferred"
+    assert notice.is_read == (channel == "dm")
+    assert OrmQ.objects.count() == int(channel == "dm")
+
+
+@pytest.mark.parametrize("change", ["uuid", "owner", "verified", "linked"])
+def test_stale_transfer_is_rejected(
+    client: Client, player: User, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    account = make_account(user=make_user())
+    state = start(client, occupied_search(client, account))
+    if change == "owner":
+        account.user = make_user()
+        account.save()
+    elif change == "verified":
+        account.verified = True
+        account.verified_at = now_ts()
+        account.save()
+    elif change == "linked":
+        make_account(user=player)
+    mock_profile(monkeypatch, "f" * 32 if change == "uuid" else account.uuid, account.nickname)
+    response = client.get(CALLBACK, {"code": "abc", "state": state}, follow=True)
+    expected = {"uuid": "не совпадает", "linked": "У вас уже есть"}
+    assert expected.get(change, "Повторите поиск") in response.text
+    assert MinecraftAccount.objects.get(pk=account.pk).user == account.user
+    assert not Notification.objects.exists()
+
+
+def test_transfer_requires_own_current_search(client: Client, player: User) -> None:
+    account = make_account(user=make_user())
+    token = occupied_search(client, account)
+    client.force_login(make_user())
+    url = reverse("verify_minecraft")
+    assert client.post(url, {"token": token}).url == reverse("profile")
+    client.force_login(player)
+    account.verified = True
+    account.save()
+    assert client.post(url, {"token": token}).url == reverse("profile")
+    assert "minecraft_verification" not in client.session
+
+
+def test_transfer_rolls_back_if_notification_fails(
+    client: Client, player: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = make_user()
+    account = make_account(user=owner)
+    seat = make_membership(make_team(make_season()), user=owner, account=account)
+    state = start(client, occupied_search(client, account))
+    mock_profile(monkeypatch, account.uuid, account.nickname)
+    with (
+        patch("accounts.services.create_notification", side_effect=RuntimeError),
+        pytest.raises(RuntimeError),
+    ):
+        client.get(CALLBACK, {"code": "abc", "state": state})
+    account.refresh_from_db()
+    seat.refresh_from_db()
+    assert account.user == owner and not account.verified
+    assert seat.account == account

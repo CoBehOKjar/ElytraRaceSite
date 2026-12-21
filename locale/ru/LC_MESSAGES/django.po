@@ -814,3 +814,15 @@ msgstr "Войти через Microsoft"
 #: templates/account/verify_minecraft.html
 msgid "Back to profile"
 msgstr "Вернуться в профиль"
+
+#: accounts/services.py
+msgid "This Minecraft account is already linked to another player and verified."
+msgstr "Этот аккаунт Minecraft уже привязан к другому игроку и подтверждён через Microsoft."
+
+#: accounts/services.py
+msgid "The Microsoft account does not match the selected Minecraft account."
+msgstr "Профиль Minecraft не совпадает с выбранным. Войдите с другим аккаунтом Microsoft."
+
+#: templates/account/minecraft_link.html
+msgid "This Minecraft account is already linked to another player. Verify ownership through Microsoft to transfer it to your profile."
+msgstr "Этот аккаунт Minecraft уже привязан к другому игроку. Чтобы перенести его в свой профиль, подтвердите владение через Microsoft."

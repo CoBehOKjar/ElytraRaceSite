@@ -75,7 +75,12 @@ def test_occupied_account(client: Client, player: User, verified: bool) -> None:
     response = client.post(reverse("search_minecraft"), {"nickname": "SkyPilot"})
     html = response.content.decode()
     assert "уже привязан к другому игроку" in html
-    assert "PrivateName" not in html and 'name="token"' not in html
+    assert "PrivateName" not in html and FOUND.uuid not in html
+    if verified:
+        assert "подтверждён через Microsoft" in html and 'name="token"' not in html
+    else:
+        assert "Войти через Microsoft" in html and reverse("verify_minecraft") in html
+        client.post(reverse("link_minecraft"), {"token": response.context["token"]})
     assert MinecraftAccount.objects.get().user == owner
 
 

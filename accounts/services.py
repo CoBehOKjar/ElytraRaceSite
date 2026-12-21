@@ -15,6 +15,7 @@ from django.utils.translation import gettext_noop
 from django_q.tasks import async_task
 
 from accounts import discord, mojang
+from accounts.microsoft import TransferClaim
 from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
 from core.time import now_ts, valid_timezone
 
@@ -175,14 +176,18 @@ def _count_search(user_id: int) -> None:
     cache.set(key, [*recent, now], timeout=60)
 
 
-def _check_available(user: User, uuid: str) -> None:
+def _check_unlinked(user: User) -> None:
     if MinecraftAccount.objects.filter(user=user).exists():
         raise ValidationError(_("You already have a linked Minecraft account."))
+
+
+def _check_available(user: User, uuid: str) -> None:
+    _check_unlinked(user)
     if MinecraftAccount.objects.filter(uuid=uuid, user__isnull=False).exists():
         raise ValidationError(_("This Minecraft account is already linked to another player."))
 
 
-def search_minecraft(user: User, nickname: str) -> tuple[str, str]:
+def search_minecraft(user: User, nickname: str) -> tuple[str, str, bool]:
     _count_search(user.pk)
     result = mojang.by_nickname(nickname)
     if result == mojang.LookupFailure.INVALID:
@@ -192,20 +197,73 @@ def search_minecraft(user: User, nickname: str) -> tuple[str, str]:
     if result == mojang.LookupFailure.UNAVAILABLE:
         raise ValidationError(_("Mojang is temporarily unavailable. Try again later."))
 
-    _check_available(user, result.uuid)
+    _check_unlinked(user)
+    account = MinecraftAccount.objects.filter(uuid=result.uuid, user__isnull=False).first()
+    if account and account.verified:
+        raise ValidationError(
+            _("This Minecraft account is already linked to another player and verified.")
+        )
+    owner_id = account.user_id if account else None
     token = secrets.token_urlsafe(24)
-    cache.set(f"minecraft:link:{user.pk}:{preview_id(token)}", (result, now_ts()), timeout=300)
-    return result.nickname, token
+    cache.set(
+        f"minecraft:link:{user.pk}:{preview_id(token)}", (result, now_ts(), owner_id), timeout=300
+    )
+    return result.nickname, token, owner_id is not None
 
 
-@transaction.atomic
-def link_minecraft(user: User, token: str) -> None:
+def _pending_link(user: User, token: str) -> tuple[mojang.Profile, int, int | None]:
     key = f"minecraft:link:{user.pk}:{preview_id(token)}"
     pending = cache.get(key) if re.fullmatch(r"[a-zA-Z0-9_-]{32}", token) else None
     if pending is None:
         raise ValidationError(_("Search for the nickname again before linking."))
+    # Результаты поиска до обновления ещё пять минут хранятся без ID владельца.
+    return (*pending, None) if len(pending) == 2 else pending
 
-    profile, synced_at = pending
+
+def prepare_transfer(user: User, token: str) -> TransferClaim:
+    profile, _synced_at, owner_id = _pending_link(user, token)
+    _check_unlinked(user)
+    if (
+        owner_id is None
+        or not MinecraftAccount.objects.filter(
+            uuid=profile.uuid, user_id=owner_id, verified=False
+        ).exists()
+    ):
+        raise ValidationError(_("Search for the nickname again before linking."))
+    return {"uuid": profile.uuid, "owner_id": owner_id}
+
+
+@transaction.atomic
+def transfer_minecraft(user: User, profile: mojang.Profile, claim: TransferClaim) -> None:
+    if profile.uuid != claim["uuid"]:
+        raise ValidationError(
+            _("The Microsoft account does not match the selected Minecraft account.")
+        )
+    _check_unlinked(user)
+    account = (
+        MinecraftAccount.objects.select_related("user")
+        .filter(uuid=claim["uuid"], user_id=claim["owner_id"], verified=False)
+        .first()
+    )
+    if account is None:
+        raise ValidationError(_("Search for the nickname again before linking."))
+    previous = account.user
+    account.memberships.filter(user=previous).update(account=None)
+    account.user = user
+    account.nickname = profile.nickname
+    account.nickname_synced_at = account.verified_at = now_ts()
+    account.verified = True
+    account.save(
+        update_fields=["user", "nickname", "nickname_synced_at", "verified", "verified_at"]
+    )
+    create_notification(previous, "minecraft_account_transferred")
+
+
+@transaction.atomic
+def link_minecraft(user: User, token: str) -> None:
+    profile, synced_at, owner_id = _pending_link(user, token)
+    if owner_id is not None:
+        raise ValidationError(_("Search for the nickname again before linking."))
     _check_available(user, profile.uuid)
     MinecraftAccount.objects.update_or_create(
         uuid=profile.uuid,
@@ -217,7 +275,7 @@ def link_minecraft(user: User, token: str) -> None:
             "verified_at": None,
         },
     )
-    cache.delete(key)
+    cache.delete(f"minecraft:link:{user.pk}:{preview_id(token)}")
 
 
 @transaction.atomic

@@ -4,7 +4,7 @@ import base64
 import hashlib
 import re
 import secrets
-from typing import Any
+from typing import Any, TypedDict
 from urllib.parse import urlencode
 
 import httpx
@@ -23,8 +23,19 @@ _SESSION_KEY = "minecraft_verification"
 _LIFETIME = 600
 
 
+class TransferClaim(TypedDict):
+    uuid: str
+    owner_id: int
+
+
+def pending_transfer(request: HttpRequest) -> TransferClaim | None:
+    return request.session.get(_SESSION_KEY, {}).get("transfer")
+
+
 @sensitive_variables()
-def authorization_url(request: HttpRequest, redirect_uri: str) -> str:
+def authorization_url(
+    request: HttpRequest, redirect_uri: str, *, transfer: TransferClaim | None = None
+) -> str:
     """Адрес возврата задаёт сайт. В сессии остаётся только текущая попытка."""
     if not settings.MICROSOFT_CLIENT_ID or not settings.MICROSOFT_CLIENT_SECRET:
         raise ValidationError(_("Microsoft sign-in is not configured."), code="not_configured")
@@ -36,6 +47,7 @@ def authorization_url(request: HttpRequest, redirect_uri: str) -> str:
         "verifier": verifier,
         "user_id": request.user.pk,
         "redirect_uri": redirect_uri,
+        "transfer": transfer,
         "expires_at": now_ts() + _LIFETIME,
     }
     query = urlencode(

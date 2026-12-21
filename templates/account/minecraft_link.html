@@ -1,15 +1,19 @@
 {% load i18n %}
 {% if found %}
-  <form class="mc-link" action="{% url 'link_minecraft' %}" method="post">
+  <form class="mc-link" action="{% if occupied %}{% url 'verify_minecraft' %}{% else %}{% url 'link_minecraft' %}{% endif %}" method="post">
     {% csrf_token %}
     <input type="hidden" name="token" value="{{ token }}">
-    <p>{% translate "Minecraft Java account found" %}</p>
+    {% if occupied %}
+      <p>{% translate "This Minecraft account is already linked to another player. Verify ownership through Microsoft to transfer it to your profile." %}</p>
+    {% else %}
+      <p>{% translate "Minecraft Java account found" %}</p>
+    {% endif %}
     <strong class="identity">
       {% include "account/minecraft_head.html" with preview=preview only %}
       <bdi>{{ found }}</bdi>
     </strong>
     <div class="mc-actions">
-      <button type="submit"><span>{% translate "Link account" %}</span></button>
+      <button type="submit"><span>{% if occupied %}{% translate "Sign in with Microsoft" %}{% else %}{% translate "Link account" %}{% endif %}</span></button>
       <a href="{% url 'profile' %}">{% translate "Search again" %}</a>
     </div>
   </form>

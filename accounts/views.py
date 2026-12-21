@@ -56,7 +56,7 @@ def search_minecraft(request: HttpRequest) -> HttpResponse:
         return redirect("profile")
     nickname = request.POST.get("nickname", "").strip()
     try:
-        found, token = services.search_minecraft(request.user, nickname)
+        found, token, occupied = services.search_minecraft(request.user, nickname)
     except ValidationError as exc:
         status = 429 if isinstance(exc, services.SearchLimitExceeded) else 200
         return render(
@@ -68,7 +68,12 @@ def search_minecraft(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "account/profile.html",
-        {"found": found, "token": token, "preview": services.preview_id(token)},
+        {
+            "found": found,
+            "token": token,
+            "occupied": occupied,
+            "preview": services.preview_id(token),
+        },
     )
 
 
@@ -89,15 +94,17 @@ def link_minecraft(request: HttpRequest) -> HttpResponse:
 @never_cache
 def verify_minecraft(request: HttpRequest) -> HttpResponse:
     account = getattr(request.user, "minecraft_account", None)
-    if not account or not account.uuid or account.verified:
+    token = request.POST.get("token")
+    if token is None and (not account or not account.uuid or account.verified):
         return redirect("profile")
     if request.method == "POST":
         callback = request.build_absolute_uri(reverse("microsoft_callback"))
         try:
-            return redirect(microsoft.authorization_url(request, callback))
+            transfer = services.prepare_transfer(request.user, token) if token is not None else None
+            return redirect(microsoft.authorization_url(request, callback, transfer=transfer))
         except ValidationError as exc:
             messages.error(request, exc.message)
-            return redirect("verify_minecraft")
+            return redirect("profile" if token is not None else "verify_minecraft")
     return render(request, "account/verify_minecraft.html", {"account": account})
 
 
@@ -106,16 +113,20 @@ def verify_minecraft(request: HttpRequest) -> HttpResponse:
 @login_required(redirect_field_name=None)
 @require_GET
 def microsoft_callback(request: HttpRequest) -> HttpResponse:
+    transfer = microsoft.pending_transfer(request)
     try:
         profile = microsoft.profile_from_code(
             request,
             code="" if "error" in request.GET else request.GET.get("code", ""),
             state=request.GET.get("state", ""),
         )
-        services.verify_minecraft(request.user, profile)
+        if transfer:
+            services.transfer_minecraft(request.user, profile, transfer)
+        else:
+            services.verify_minecraft(request.user, profile)
     except ValidationError as exc:
         messages.error(request, exc.message)
-        response = redirect("verify_minecraft")
+        response = redirect("profile" if transfer else "verify_minecraft")
     else:
         messages.success(request, _("Minecraft account verified."))
         response = redirect("profile")
