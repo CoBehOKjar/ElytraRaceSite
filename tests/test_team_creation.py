@@ -34,6 +34,7 @@ def test_create_open_team(client, entry):
     make_team(season, color="blue")
     page = client.get(url).text
     assert page.count('name="color"') == 16
+    assert page.count('class="team-color"') == 16
     assert 'value="blue" disabled' in page and "#F9801D" in page
     assert 'maxlength="30"' in page
     detail = reverse("season_detail", args=[season.pk])

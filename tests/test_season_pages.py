@@ -33,6 +33,7 @@ def test_public_roster(client):
     make_membership(other, account=make_account(nickname="Outsider"))
     html = client.get(reverse("season_detail", args=[season.pk])).text
     assert "&lt;Orange&gt;" in html and "#F9801D" in html
+    assert 'class="btn btn--ghost btn--sm"' in html and 'class="team-color"' in html
     assert html.count('class="verified"') == 1
     assert 'aria-label="Аккаунт подтверждён"' in html
     assert (

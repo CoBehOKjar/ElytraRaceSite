@@ -16,10 +16,9 @@ main h1 { margin: 20px 0; text-transform: none; }
 .rosters h2::before { display: none; }
 .team-color {
   flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1px solid #ffffff55;
+  width: 34px;
+  height: 28px;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 .rosters ul { margin: 0; padding: 0; list-style: none; }
 .rosters li { padding: 12px 0; border-top: 1px solid var(--border); }
@@ -59,6 +58,9 @@ main h1 { margin: 20px 0; text-transform: none; }
 }
 .palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 8px; }
 .palette label, #id_game_role label { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+.palette input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.palette label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.palette label:has(:enabled):hover { border-color: var(--accent); }
 .palette label { padding: 6px; border: 1px solid var(--border); }
 .palette label:has(:checked) { border-color: var(--accent); background: var(--deep); }
 .palette label:has(:disabled) { color: var(--muted); text-decoration: line-through; cursor: not-allowed; }
@@ -67,13 +69,44 @@ main h1 { margin: 20px 0; text-transform: none; }
 
 .leave-team { margin-top: 20px; }
 .leave-team summary { cursor: pointer; font-weight: 700; padding-block: 10px; }
-.leave-team button {
-  padding: 10px 16px;
-  background: var(--deep);
-  border: 2px solid #e5533d;
-  color: var(--text);
-  font: inherit;
-  font-weight: 700;
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  max-width: calc(100% - 16px);
+  margin-inline: 8px;
+  padding: 0 28px;
+  border: 0;
+  font: 700 15px var(--font);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
   cursor: pointer;
+  transform: skewX(var(--skew));
+  box-shadow: 4px 4px var(--btn-shadow);
 }
-.leave-team button:hover { background: var(--error-bg); }
+.btn > span { transform: skewX(calc(var(--skew) * -1)); }
+.btn--sm { min-height: 34px; padding: 0 16px; font-size: 13px; }
+.btn--ghost {
+  --btn-shadow: transparent;
+  --btn-hover: var(--surface);
+  color: var(--text);
+  background: transparent;
+}
+.btn--danger {
+  --btn-shadow: #a63526;
+  --btn-hover: #f06a55;
+  color: #fff;
+  background: #e5533d;
+}
+.btn:hover { background: var(--btn-hover); }
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease; }
+  .btn:hover { transform: skewX(var(--skew)) translate(-2px, -2px); box-shadow: 6px 6px var(--btn-shadow); }
+  .btn:active { transform: skewX(var(--skew)) translate(4px, 4px); box-shadow: none; }
+}
+@media (max-width: 400px) {
+  .btn--danger { padding-inline: 12px; font-size: 13px; }
+}

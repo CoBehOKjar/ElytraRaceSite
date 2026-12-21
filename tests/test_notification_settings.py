@@ -13,7 +13,7 @@ INVITE = "https://discord.gg/example"
 def test_signup_and_profile_offer_current_channels(client: Client, settings) -> None:
     settings.DISCORD_INVITE_URL = INVITE
     login = client.get(reverse("account_login")).content.decode()
-    assert "при первой регистрации" in login and INVITE in login
+    assert "<legend>Где получать уведомления</legend>" in login and INVITE in login
     assert "Discord сервер" in login and "img/discord.svg" in login
     client.force_login(make_user())
     profile = client.get(reverse("profile")).content.decode()

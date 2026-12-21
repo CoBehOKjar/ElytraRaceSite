@@ -708,7 +708,7 @@ msgstr "Выберите доступный канал уведомлений."
 
 #: templates/account/login.html
 msgid "Notifications on first registration"
-msgstr "Уведомления при первой регистрации"
+msgstr "Где получать уведомления"
 
 #: templates/account/notification_settings.html
 #, python-format

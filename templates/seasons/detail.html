@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block content %}
-<a href="{% url 'season_list' %}">← {% translate "All seasons" %}</a>
+<a class="btn btn--ghost btn--sm" href="{% url 'season_list' %}"><span>← {% translate "All seasons" %}</span></a>
 <h1><bdi>{{ season.name }}</bdi></h1>
 <p>{{ season.get_status_display }}</p>
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
@@ -39,7 +39,7 @@
           <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>
           <form method="post" action="{% url 'team_leave' season.pk team.pk %}">
             {% csrf_token %}
-            <button type="submit">{% translate "Confirm departure" %}</button>
+            <button class="btn btn--danger" type="submit"><span>{% translate "Confirm departure" %}</span></button>
           </form>
         </details>
       {% endif %}

@@ -43,6 +43,7 @@ def test_member_leaves_own_team(client, entry):
     detail = reverse("season_detail", args=[team.season_id])
     html = client.get(detail).text
     assert url in html and reverse("team_leave", args=[team.season_id, other.pk]) not in html
+    assert 'class="btn btn--danger"' in html
     response = client.post(url, {"user_id": captain.user_id}, follow=True)
     assert "Вы вышли из команды" in response.text and url not in response.text
     assert team.memberships.get(is_captain=True) == captain

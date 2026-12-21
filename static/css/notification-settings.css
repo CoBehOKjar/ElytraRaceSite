@@ -99,12 +99,32 @@
 .signup-notifications label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-height: 44px;
   cursor: pointer;
 }
 
-.signup-notifications input { margin: 0; width: 18px; height: 18px; accent-color: var(--accent); }
+.signup-notifications input {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border);
+  background: var(--deep);
+  transform: rotate(45deg) scale(0.85);
+  cursor: pointer;
+}
+.signup-notifications label:hover input,
+.signup-notifications input:checked { border-color: var(--accent); }
+.signup-notifications input:checked::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+}
 .signup-notifications .discord-invite { margin: 8px 0 0; }
 .signup-notifications:not(:has([value="dm"]:checked)) .discord-invite { display: none; }
 
