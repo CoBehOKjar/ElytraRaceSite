@@ -1,5 +1,5 @@
 {% load event_time i18n notifications %}<li {% if oob %}hx-swap-oob="outerHTML:.notification-{{ item.pk }}"{% endif %} class="notification notification-{{ item.pk }}{% if item.is_read %} notification--read{% endif %}">
-  <span class="notification-mark" aria-hidden="true">{% if item.is_read %}✓{% else %}!{% endif %}</span>
+  <span class="notification-mark" aria-hidden="true">{% if not item.is_read %}!{% endif %}</span>
   <div>
     <div class="notification-meta">
       <strong>{% if item.is_read %}{% translate "Read" %}{% else %}{% translate "New" %}{% endif %}</strong>

@@ -934,6 +934,7 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
 
 .alert--success { border-color: var(--accent); }
 .alert--success .alert__icon { background: var(--accent); }
+.alert--success .alert__icon img { filter: invert(12%) sepia(10%) saturate(830%) hue-rotate(169deg); }
 .alert--warning { border-color: var(--warning); }
 .alert--warning .alert__icon { background: var(--warning); }
 .alert--danger { border-color: var(--danger); }

@@ -31,6 +31,14 @@
   font-weight: 900;
 }
 
+.notification--read .notification-mark::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: url("../img/check-mark.svg") center / contain no-repeat;
+}
+
 .notification-meta {
   display: flex;
   flex-wrap: wrap;
