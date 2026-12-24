@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy
 from django_q.models import Schedule
 
 from accounts.models import MinecraftAccount, User
+from accounts.mojang import Profile
 from core.models import AuditLog
 from core.time import now_ts
 from seasons.models import Race, Season
@@ -261,7 +262,7 @@ def manual_captain(*, season_id: int, team_id: int, user: User) -> Membership:
 
 
 def preview_player(
-    *, season_id: int, team_id: int, user: User, nickname: str, game_role: str
+    *, season_id: int, team_id: int, user: User, nickname: str
 ) -> tuple[str, str, str]:
     from accounts.services import lookup_minecraft, preview_id
 
@@ -271,22 +272,34 @@ def preview_player(
     preview = preview_id(token)
     cache.set(
         f"minecraft:team-add:{user.pk}:{preview}",
-        (profile, season_id, team_id, game_role, now_ts()),
+        (profile, season_id, team_id, now_ts()),
         timeout=300,
     )
     return profile.nickname, token, preview
 
 
-@transaction.atomic
-def add_player(*, season_id: int, team_id: int, user: User, token: str) -> Membership:
-    from accounts.services import create_notification, preview_id
+def pending_player(
+    *, season_id: int, team_id: int, user: User, token: str
+) -> tuple[Profile, int, str]:
+    from accounts.services import preview_id
 
-    captain = manual_captain(season_id=season_id, team_id=team_id, user=user)
     key = f"minecraft:team-add:{user.pk}:{preview_id(token)}"
     pending = cache.get(key)
     if not pending or pending[1:3] != (season_id, team_id):
         raise ValidationError(_("Search for the nickname again before adding the player."))
-    profile, _season_id, _team_id, game_role, synced_at = pending
+    return pending[0], pending[-1], key
+
+
+@transaction.atomic
+def add_player(
+    *, season_id: int, team_id: int, user: User, token: str, game_role: str
+) -> Membership:
+    from accounts.services import create_notification
+
+    captain = manual_captain(season_id=season_id, team_id=team_id, user=user)
+    profile, synced_at, key = pending_player(
+        season_id=season_id, team_id=team_id, user=user, token=token
+    )
     if game_role not in GameRole.values:
         raise ValidationError(_("Choose a valid game role."))
     season = captain.season

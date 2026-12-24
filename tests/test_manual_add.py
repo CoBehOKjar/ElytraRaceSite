@@ -53,7 +53,11 @@ def add_url(team: Team) -> str:
 
 def confirm(client: Client, team: Team, data: dict = DATA, *, follow: bool = False) -> HttpResponse:
     result = client.post(add_url(team), data)
-    return client.post(add_url(team), {"token": result.context["token"]}, follow=follow)
+    return client.post(
+        add_url(team),
+        {"token": result.context["token"], "game_role": data["game_role"]},
+        follow=follow,
+    )
 
 
 def test_only_captain(client: Client, team: Team, lookup: Mock) -> None:
@@ -241,7 +245,9 @@ def test_preview_is_read_only_and_private(client: Client, team: Team, lookup: Mo
     assert team.memberships.count() == 1
 
 
-def test_confirm_once_and_ignore_forged_data(client: Client, team: Team, lookup: Mock) -> None:
+def test_confirm_once_with_changed_role_and_ignore_forged_account(
+    client: Client, team: Team, lookup: Mock
+) -> None:
     user = make_user()
     make_account(user=user, uuid=PROFILE.uuid)
     result = client.post(add_url(team), DATA)
@@ -253,7 +259,7 @@ def test_confirm_once_and_ignore_forged_data(client: Client, team: Team, lookup:
         "uuid": "f" * 32,
     }
     client.post(add_url(team), data)
-    assert team.memberships.get(user=user).game_role == "racer"
+    assert team.memberships.get(user=user).game_role == "pit_stopper"
     assert "найдите его ник заново" in client.post(add_url(team), data).text
     assert user.notifications.count() == 1
     lookup.assert_called_once()
@@ -301,3 +307,36 @@ def test_registration_closes_before_confirmation(client: Client, team: Team, loo
         "season_detail", args=[team.season_id]
     )
     assert team.memberships.count() == 1
+
+
+@pytest.mark.parametrize("role", ["", "captain"])
+def test_role_required_only_on_confirmation(
+    client: Client, team: Team, lookup: Mock, role: str
+) -> None:
+    url = add_url(team)
+    search = client.post(url, {"nickname": "skypilot"}, HTTP_HX_REQUEST="true")
+    assert 'name="nickname"' not in search.text and "SkyPilot" in search.text
+    assert 'name="game_role"' in search.text and 'id="manual-player"' in search.text
+    token = search.context["token"]
+    result = client.post(url, {"token": token, "game_role": role})
+    assert result.context["form"].has_error("game_role")
+    assert result.context["token"] == token and "SkyPilot" in result.text
+    assert team.memberships.count() == 1 and not Notification.objects.exists()
+    assert client.post(url, {"token": token, "game_role": "racer"}).status_code == 302
+    assert team.memberships.get(account__uuid=PROFILE.uuid).game_role == "racer"
+    lookup.assert_called_once()
+
+
+def test_preserve_role_on_search_and_retry(client: Client, team: Team, lookup: Mock) -> None:
+    url = add_url(team)
+    result = client.post(url, DATA)
+    assert result.context["form"]["game_role"].value() == "racer"
+    retry = client.post(
+        url,
+        {"retry": "1", "game_role": "pit_stopper", "token": result.context["token"]},
+        HTTP_HX_REQUEST="true",
+    )
+    assert 'name="nickname"' in retry.text and 'name="token"' not in retry.text
+    assert retry.context["form"]["game_role"].value() == "pit_stopper"
+    assert team.memberships.count() == 1
+    lookup.assert_called_once()

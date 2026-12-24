@@ -8,10 +8,18 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.services import SearchLimitExceeded
+from accounts.services import SearchLimitExceeded, preview_id
+from core.htmx import is_htmx
 from seasons.services import visible_seasons
-from teams.forms import InviteForm, ManualPlayerForm, RoleSwapForm, TeamCreationForm, TeamJoinForm
-from teams.models import TEAM_COLOR_HEX, GameRole, TeamColor
+from teams.forms import (
+    ConfirmPlayerForm,
+    InviteForm,
+    ManualPlayerForm,
+    RoleSwapForm,
+    TeamCreationForm,
+    TeamJoinForm,
+)
+from teams.models import TEAM_COLOR_HEX, TeamColor
 from teams.services import (
     active_invites,
     add_player,
@@ -24,6 +32,7 @@ from teams.services import (
     join_team,
     leave_team,
     manual_captain,
+    pending_player,
     preview_player,
     revoke_invite,
     swap_roles,
@@ -56,46 +65,51 @@ def team_create(request: HttpRequest, season_id: int) -> HttpResponse:
 @never_cache
 def team_add(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
     season = get_object_or_404(visible_seasons(), pk=season_id)
+    target = {"season_id": season_id, "team_id": team_id, "user": request.user}
     try:
-        captain = manual_captain(season_id=season_id, team_id=team_id, user=request.user)
+        captain = manual_captain(**target)
     except ValidationError as error:
         messages.error(request, error.messages[0])
+        if is_htmx(request):
+            return HttpResponse(headers={"HX-Redirect": reverse("season_detail", args=[season_id])})
         return redirect("season_detail", season_id=season_id)
     context = {"season": season, "team": captain.team}
-    if request.method == "POST" and "token" in request.POST:
+    status = 200
+    if "retry" in request.POST:
+        form = ManualPlayerForm(initial={"game_role": request.POST.get("game_role")})
+    elif "token" in request.POST:
+        token = request.POST["token"]
+        form = ConfirmPlayerForm(request.POST)
         try:
-            member = add_player(
-                season_id=season_id, team_id=team_id, user=request.user, token=request.POST["token"]
-            )
+            if form.is_valid():
+                member = add_player(**target, token=token, **form.cleaned_data)
+                messages.success(
+                    request,
+                    _("Player %(nickname)s added to the team.")
+                    % {"nickname": member.account.nickname},
+                )
+                return redirect("season_detail", season_id=season_id)
+            profile, _synced_at, _key = pending_player(**target, token=token)
+            context.update(found=profile.nickname, token=token, preview=preview_id(token))
         except ValidationError as error:
             messages.error(request, error.messages[0])
-        else:
-            messages.success(
-                request,
-                _("Player %(nickname)s added to the team.") % {"nickname": member.account.nickname},
-            )
-            return redirect("season_detail", season_id=season_id)
-        form = ManualPlayerForm()
+            form = ManualPlayerForm(initial={"game_role": request.POST.get("game_role")})
     else:
         form = ManualPlayerForm(request.POST if request.method == "POST" else None)
-    status = 200
-    if form.is_valid():
-        try:
-            found, token, preview = preview_player(
-                season_id=season_id, team_id=team_id, user=request.user, **form.cleaned_data
-            )
-        except ValidationError as error:
-            form.add_error(None, error)
-            if isinstance(error, SearchLimitExceeded):
-                status = 429
-        else:
-            context.update(
-                found=found,
-                token=token,
-                preview=preview,
-                role=GameRole(form.cleaned_data["game_role"]).label,
-            )
-    return render(request, "teams/add.html", {**context, "form": form}, status=status)
+        if form.is_valid():
+            try:
+                found, token, preview = preview_player(
+                    **target, nickname=form.cleaned_data["nickname"]
+                )
+            except ValidationError as error:
+                form.add_error(None, error)
+                if isinstance(error, SearchLimitExceeded):
+                    status = 429
+            else:
+                context.update(found=found, token=token, preview=preview)
+                form = ConfirmPlayerForm(initial={"game_role": form.cleaned_data["game_role"]})
+    template = "teams/add_form.html" if is_htmx(request) else "teams/add.html"
+    return render(request, template, {**context, "form": form}, status=status)
 
 
 @login_required

@@ -41,11 +41,21 @@ class TeamCreationForm(TeamAccessForm):
     )
 
 
-class ManualPlayerForm(forms.Form):
-    nickname = forms.CharField(label=_("Minecraft Java nickname"), max_length=16)
+class ConfirmPlayerForm(forms.Form):
     game_role = forms.ChoiceField(
-        label=_("Player role"), choices=GameRole.choices, widget=forms.RadioSelect
+        label=_("Player role"),
+        choices=GameRole.choices,
+        widget=forms.RadioSelect,
+        error_messages={"required": _("Choose a game role before adding the player.")},
     )
+
+
+class ManualPlayerForm(ConfirmPlayerForm):
+    nickname = forms.CharField(label=_("Minecraft Java nickname"), max_length=16)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["game_role"].required = False
 
 
 class TeamJoinForm(forms.Form):

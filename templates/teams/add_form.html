@@ -1,0 +1,33 @@
+{% load i18n %}
+<form method="post" class="profile-card team-form" id="manual-player"
+      {% if not found %}hx-post="{% url 'team_add' season.pk team.pk %}" hx-swap="outerHTML"
+      hx-on::before-swap="if (event.detail.xhr.status === 429) event.detail.shouldSwap = true"{% endif %}>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% if found %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <div aria-live="polite">
+      <p>{% translate "Minecraft Java account found" %}</p>
+      <div class="identity">
+        {% include "account/minecraft_head.html" with preview=preview only %}
+        <div>
+          <bdi>{{ found }}</bdi>
+          <div class="mc-controls">
+            <button type="submit" class="btn btn--ghost btn--sm" name="retry" value="1" formnovalidate
+                    hx-post="{% url 'team_add' season.pk team.pk %}" hx-target="#manual-player" hx-swap="outerHTML">
+              <span>{% translate "Search again" %}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div>{{ form.nickname.as_field_group }}</div>
+  {% endif %}
+  <fieldset>
+    <legend>{{ form.game_role.label }}</legend>
+    {{ form.game_role.errors }}
+    {{ form.game_role }}
+  </fieldset>
+  <button class="btn btn--primary btn--sm" type="submit"><span>{% if found %}{% translate "Add to team" %}{% else %}{% translate "Find account" %}{% endif %}</span></button>
+</form>

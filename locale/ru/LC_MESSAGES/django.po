@@ -1065,3 +1065,6 @@ msgstr "Поменять ролями"
 
 msgid "Search for the nickname again before adding the player."
 msgstr "Перед добавлением игрока найдите его ник заново."
+
+msgid "Choose a game role before adding the player."
+msgstr "Выберите игровую роль перед добавлением игрока."
