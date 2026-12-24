@@ -46,6 +46,24 @@ def eligible_account(season: Season, user: User, *, creating: bool = True) -> Mi
     return account
 
 
+def _validate_team_details(
+    season: Season, name: str, color: str, *, exclude_id: int | None = None
+) -> str:
+    """Вызывать внутри транзакции записи. SQLite не учитывает регистр кириллицы."""
+    name = name.strip()
+    if not name or len(name) > TEAM_NAME_MAX_LENGTH:
+        raise ValidationError(_("Enter a team name of up to 30 characters."))
+    if color not in TeamColor.values:
+        raise ValidationError(_("Choose a valid team color."))
+    others = season.teams.exclude(pk=exclude_id)
+    for existing, taken in others.values_list("name", "color"):
+        if existing.casefold() == name.casefold():
+            raise ValidationError(_("This team name is already taken."))
+        if taken == color:
+            raise ValidationError(_("This team color is already taken."))
+    return name
+
+
 @transaction.atomic
 def create_team(
     *,
@@ -59,17 +77,10 @@ def create_team(
     season = Season.objects.get(pk=season_id)
     user = User.objects.get(pk=user.pk)
     account = eligible_account(season, user)
-    name = name.strip()
-    if not name or len(name) > TEAM_NAME_MAX_LENGTH:
-        raise ValidationError(_("Enter a team name of up to 30 characters."))
-    if color not in TeamColor.values or game_role not in GameRole.values:
-        raise ValidationError(_("Choose a valid team color and game role."))
+    name = _validate_team_details(season, name, color)
+    if game_role not in GameRole.values:
+        raise ValidationError(_("Choose a valid game role."))
     validate_access_mode(access_mode)
-    for existing, taken in season.teams.values_list("name", "color"):
-        if existing.casefold() == name.casefold():
-            raise ValidationError(_("This team name is already taken."))
-        if taken == color:
-            raise ValidationError(_("This team color is already taken."))
     team = Team.objects.create(season=season, name=name, color=color, access_mode=access_mode)
     Membership.objects.create(
         season=season, team=team, user=user, account=account, game_role=game_role, is_captain=True
@@ -112,6 +123,40 @@ def _captain(*, season_id: int, team_id: int, user: User) -> Membership:
     if captain is None:
         raise ValidationError(_("Only the team captain can perform this action."))
     return captain
+
+
+def editing_captain(*, season_id: int, team_id: int, user: User) -> Membership:
+    captain = _captain(season_id=season_id, team_id=team_id, user=user)
+    if reason := registration_closed_reason(captain.season, captain.user):
+        raise ValidationError(reason)
+    return captain
+
+
+@transaction.atomic
+def edit_team(
+    *, season_id: int, team_id: int, user: User, name: str | None = None, color: str | None = None
+) -> None:
+    captain = editing_captain(season_id=season_id, team_id=team_id, user=user)
+    team = captain.team
+    color = team.color if color is None else color
+    name = _validate_team_details(
+        captain.season, team.name if name is None else name, color, exclude_id=team.pk
+    )
+    before = {"name": team.name, "color": team.color}
+    after = {"name": name, "color": color}
+    if before == after:
+        return
+    team.name, team.color = name, color
+    team.save(update_fields=["name", "color"])
+    if captain.user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=captain.user,
+            action="settings_change",
+            object_type="team",
+            object_id=team.pk,
+            before=before,
+            after=after,
+        )
 
 
 def team_captain(*, season_id: int, team_id: int, user: User) -> Membership:

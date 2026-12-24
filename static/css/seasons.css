@@ -1,7 +1,7 @@
 main { overflow-wrap: anywhere; }
 main a, .role b { color: var(--accent); }
 main h1 { margin: 20px 0; text-transform: none; }
-.season-link, .rosters li {
+.season-link, .rosters li, .team-access {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;

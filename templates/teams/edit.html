@@ -1,0 +1,15 @@
+{% extends "seasons/list.html" %}
+{% load i18n %}
+{% block title %}{% translate "Team name and color" %} · {{ season.name }} · ElytraRace{% endblock %}
+{% block content %}
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
+<h1>{% translate "Team name and color" %}</h1>
+<form method="post" class="profile-card team-form">
+  {% csrf_token %}
+  {% include "teams/details_fields.html" %}
+  <div class="mc-actions">
+    <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
+    <a class="btn btn--ghost btn--sm" href="{% url 'season_detail' season.pk %}"><span>{% translate "Cancel" %}</span></a>
+  </div>
+</form>
+{% endblock %}

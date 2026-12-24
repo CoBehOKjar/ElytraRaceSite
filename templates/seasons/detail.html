@@ -17,7 +17,12 @@
               aria-label="{{ team.get_color_display }}" title="{{ team.get_color_display }}"></span>
         <bdi>{{ team.name }}</bdi>
       </h2>
-      <p class="team-access">{{ team.get_access_mode_display }}</p>
+      <div class="team-access">
+        <span>{{ team.get_access_mode_display }}</span>
+        {% if team.pk == my_team_id and is_captain and not closed_reason %}
+          <a class="btn btn--ghost btn--sm" href="{% url 'team_edit' season.pk team.pk %}"><span>{% translate "Name and color" %}</span></a>
+        {% endif %}
+      </div>
       <ul>
         {% for member in team.memberships.all %}
           <li>

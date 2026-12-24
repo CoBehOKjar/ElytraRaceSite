@@ -1068,3 +1068,15 @@ msgstr "Перед добавлением игрока найдите его н�
 
 msgid "Choose a game role before adding the player."
 msgstr "Выберите игровую роль перед добавлением игрока."
+
+msgid "Choose a valid team color."
+msgstr "Выберите цвет команды из списка."
+
+msgid "Team details saved."
+msgstr "Название и цвет команды сохранены."
+
+msgid "Name and color"
+msgstr "Название и цвет"
+
+msgid "Team name and color"
+msgstr "Название и цвет команды"

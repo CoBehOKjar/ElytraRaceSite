@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.services import SearchLimitExceeded, preview_id
 from core.htmx import is_htmx
+from seasons.models import Season
 from seasons.services import visible_seasons
 from teams.forms import (
     ConfirmPlayerForm,
@@ -17,6 +18,7 @@ from teams.forms import (
     ManualPlayerForm,
     RoleSwapForm,
     TeamCreationForm,
+    TeamDetailsForm,
     TeamJoinForm,
 )
 from teams.models import TEAM_COLOR_HEX, TeamColor
@@ -26,6 +28,8 @@ from teams.services import (
     change_team_access,
     create_invite,
     create_team,
+    edit_team,
+    editing_captain,
     eligible_account,
     invite_captain,
     join_account,
@@ -37,6 +41,42 @@ from teams.services import (
     revoke_invite,
     swap_roles,
 )
+
+
+def _team_colors(
+    season: Season, *, exclude_id: int | None = None
+) -> list[tuple[TeamColor, str, bool]]:
+    taken = set(season.teams.exclude(pk=exclude_id).values_list("color", flat=True))
+    return [(color, TEAM_COLOR_HEX[color], color in taken) for color in TeamColor]
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def team_edit(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    try:
+        captain = editing_captain(season_id=season_id, team_id=team_id, user=request.user)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        return redirect("season_detail", season_id=season_id)
+    team = captain.team
+    initial = {"name": team.name, "color": team.color}
+    data = initial | request.POST.dict() if request.method == "POST" else None
+    form = TeamDetailsForm(data, initial=initial)
+    if form.is_valid():
+        changes = {key: value for key, value in form.cleaned_data.items() if key in request.POST}
+        try:
+            edit_team(season_id=season_id, team_id=team_id, user=request.user, **changes)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, _("Team details saved."))
+            return redirect("season_detail", season_id=season_id)
+    return render(
+        request,
+        "teams/edit.html",
+        {"season": season, "form": form, "colors": _team_colors(season, exclude_id=team.pk)},
+    )
 
 
 @login_required
@@ -55,8 +95,7 @@ def team_create(request: HttpRequest, season_id: int) -> HttpResponse:
         eligible_account(season, request.user)
     except ValidationError as error:
         return render(request, "teams/create.html", {"season": season, "reason": error.messages[0]})
-    taken = set(season.teams.values_list("color", flat=True))
-    colors = [(color, TEAM_COLOR_HEX[color], color in taken) for color in TeamColor]
+    colors = _team_colors(season)
     return render(request, "teams/create.html", {"season": season, "form": form, "colors": colors})
 
 

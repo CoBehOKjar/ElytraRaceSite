@@ -1,0 +1,15 @@
+{{ form.non_field_errors }}
+<div>{{ form.name.as_field_group }}</div>
+<fieldset>
+  <legend>{{ form.color.label }}</legend>
+  {{ form.color.errors }}
+  <div class="palette">
+    {% for color, hex, taken in colors %}
+      <label>
+        <input type="radio" name="color" value="{{ color }}" {% if taken %}disabled{% else %}required{% if form.color.value == color %} checked{% endif %}{% endif %}>
+        <span class="team-color" style="background-color: {{ hex }}"></span>
+        {{ color.label }}
+      </label>
+    {% endfor %}
+  </div>
+</fieldset>

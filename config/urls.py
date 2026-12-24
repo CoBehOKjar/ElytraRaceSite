@@ -21,6 +21,7 @@ from teams.views import (
     team_access,
     team_add,
     team_create,
+    team_edit,
     team_invites,
     team_join,
     team_leave,
@@ -36,6 +37,7 @@ urlpatterns = [
         "seasons/<int:season_id>/races/<int:race_id>/", season_views.race_detail, name="race_detail"
     ),
     path("seasons/<int:season_id>/teams/new/", team_create, name="team_create"),
+    path("seasons/<int:season_id>/teams/<int:team_id>/edit/", team_edit, name="team_edit"),
     path("seasons/<int:season_id>/teams/<int:team_id>/access/", team_access, name="team_access"),
     path("seasons/<int:season_id>/teams/<int:team_id>/add/", team_add, name="team_add"),
     path("seasons/<int:season_id>/teams/<int:team_id>/invites/", team_invites, name="team_invites"),
