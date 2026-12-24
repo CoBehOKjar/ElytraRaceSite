@@ -34,28 +34,40 @@
           <li>{% translate "No players yet." %}</li>
         {% endfor %}
       </ul>
-      {% if team.pk == my_team_id and access_form %}
-        {% if team.access_mode == "invite" %}
-          <a class="btn btn--outline btn--sm" href="{% url 'team_invites' season.pk team.pk %}"><span>{% translate "Invitations" %}</span></a>
+      {% if team.pk == my_team_id %}
+        {% if access_form or not closed_reason %}
+          <div class="team-actions">
+            {% if access_form %}
+              {% if team.access_mode == "invite" %}
+                <a class="btn btn--dark btn--sm" href="{% url 'team_invites' season.pk team.pk %}"><span>{% translate "Invitations" %}</span></a>
+              {% endif %}
+              <button type="button" class="btn btn--dark btn--sm access-toggle" popovertarget="access-menu"><span>{% translate "Access" %}</span></button>
+              <form id="access-menu" popover method="post" action="{% url 'team_access' season.pk team.pk %}" aria-label="{{ access_form.access_mode.label }}">
+                {% csrf_token %}
+                {% for value, label in access_form.access_mode.field.choices %}
+                  <button type="submit" name="access_mode" value="{{ value }}" aria-pressed="{% if team.access_mode == value %}true{% else %}false{% endif %}">{{ label }}</button>
+                {% endfor %}
+              </form>
+            {% endif %}
+            {% if not closed_reason %}
+              <details class="leave-team">
+                <summary class="btn btn--ghost btn--sm" title="{% translate 'Leave team' %}">
+                  <span>{% translate "Leave team" %}</span>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/>
+                  </svg>
+                </summary>
+                <div>
+                  <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>
+                  <form method="post" action="{% url 'team_leave' season.pk team.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn--danger" type="submit"><span>{% translate "Confirm departure" %}</span></button>
+                  </form>
+                </div>
+              </details>
+            {% endif %}
+          </div>
         {% endif %}
-        <details class="leave-team">
-          <summary class="btn btn--ghost btn--sm"><span>{% translate "Change access" %}</span></summary>
-          <form method="post" class="team-form" action="{% url 'team_access' season.pk team.pk %}">
-            {% csrf_token %}
-            {% include "teams/access.html" with field=access_form.access_mode only %}
-            <button type="submit" class="btn btn--outline btn--sm"><span>{% translate "Save" %}</span></button>
-          </form>
-        </details>
-      {% endif %}
-      {% if team.pk == my_team_id and not closed_reason %}
-        <details class="leave-team">
-          <summary class="btn btn--ghost btn--sm"><span>{% translate "Leave team" %}</span></summary>
-          <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>
-          <form method="post" action="{% url 'team_leave' season.pk team.pk %}">
-            {% csrf_token %}
-            <button class="btn btn--danger" type="submit"><span>{% translate "Confirm departure" %}</span></button>
-          </form>
-        </details>
       {% endif %}
       {% if not my_team_id and not closed_reason and team.access_mode != "manual" %}
         {% if team.memberships.all|length < season.max_team_size %}

@@ -929,8 +929,8 @@ msgstr "Игрок %(player)s исключён из команды «%(team_name
 msgid "Access mode"
 msgstr "Режим доступа"
 
-msgid "Change access"
-msgstr "Изменить доступ"
+msgid "Access"
+msgstr "Доступ"
 
 msgid "Save"
 msgstr "Сохранить"

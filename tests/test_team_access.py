@@ -37,10 +37,17 @@ def test_modes_during_race(client: Client, entry: tuple) -> None:
     team, captain, url, detail = entry
     page = client.get(detail).text
     assert url in page and reverse("team_leave", args=[team.season_id, team.pk]) not in page
+    assert 'popovertarget="access-menu"><span>Доступ</span>' in page
+    assert page.count('type="submit" name="access_mode"') == 3
     for mode in ("invite", "manual", "open"):
         assert client.post(url, {"access_mode": mode}).url == detail
         team.refresh_from_db()
         assert team.access_mode == mode
+        page = client.get(detail).text
+        assert f'name="access_mode" value="{mode}" aria-pressed="true"' in page
+        assert (reverse("team_invites", args=[team.season_id, team.pk]) in page) == (
+            mode == "invite"
+        )
         assert team.get_access_mode_display() in Client().get(detail).text
         assert team.memberships.get() == captain
     assert not AuditLog.objects.exists()

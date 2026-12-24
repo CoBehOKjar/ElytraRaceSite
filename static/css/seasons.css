@@ -57,10 +57,79 @@ main h1 { margin: 20px 0; text-transform: none; }
 .palette input:disabled + .team-color { filter: grayscale(50%) brightness(90%); }
 .team-form .errorlist { color: #ff9988; }
 .rosters .btn--primary { margin-top: 20px; }
-.leave-team { margin-top: 20px; }
+.rosters .profile-card { container-type: inline-size; }
+.team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 12px;
+  margin-top: 20px;
+}
+.team-actions .btn--sm { margin: 0; white-space: nowrap; }
+.btn--dark {
+  --btn-shadow: var(--deep);
+  --btn-hover: var(--border);
+  color: var(--text);
+  background: #323d47;
+}
+.btn--dark:hover { background: var(--btn-hover); }
+.access-toggle { gap: 10px; anchor-name: --team-access; }
+.access-toggle::after {
+  content: "";
+  border-inline: 5px solid transparent;
+  border-top: 6px solid currentColor;
+  transform: skewX(12deg);
+}
+.team-actions:has(:popover-open) .access-toggle::after { transform: skewX(12deg) rotate(180deg); }
+#access-menu {
+  width: min(240px, 100vw - 24px);
+  padding: 6px 0;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  box-shadow: 8px 8px #00000059;
+}
+@supports (top: anchor(bottom)) {
+  #access-menu {
+    position-anchor: --team-access;
+    margin: 0;
+    inset: calc(anchor(bottom) + 10px) auto auto clamp(12px, anchor(center) - 120px, 100vw - 252px);
+    position-try-fallbacks: flip-block;
+  }
+}
+#access-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 18px;
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  color: var(--text);
+  font: 15px/1.55 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+#access-menu button:hover { background: #323d47; border-left-color: var(--accent); }
+#access-menu [aria-pressed="true"] { color: var(--accent); }
+.leave-team { display: contents; }
+.leave-team[open]::details-content { display: contents; }
+.leave-team > div { flex-basis: 100%; }
+.leave-team svg { display: none; transform: skewX(12deg); }
+@container (max-width: 470px) {
+  .team-actions .btn--sm { padding-inline: 8px; }
+}
+@container (max-width: 420px) {
+  .team-actions:has(a) .leave-team summary span { position: absolute; clip-path: inset(50%); }
+  .team-actions:has(a) .leave-team svg { display: block; }
+}
+@container (max-width: 285px) {
+  .team-actions { column-gap: 9px; }
+  .team-actions .btn--sm { padding-inline: 6px; font-size: 12px; letter-spacing: normal; }
+  .access-toggle { gap: 5px; }
+  .leave-team summary span { position: absolute; clip-path: inset(50%); }
+  .leave-team svg { display: block; }
+}
 .leave-team summary { list-style: none; }
 .leave-team summary::-webkit-details-marker { display: none; }
-.leave-team[open] summary { margin-bottom: 12px; }
 .leave-team form { margin-top: 12px; }
 :is(#id_game_role, #id_access_mode, #id_hours) label { gap: 12px; }
 
