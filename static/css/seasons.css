@@ -114,18 +114,18 @@ main h1 { margin: 20px 0; text-transform: none; }
 .leave-team[open]::details-content { display: contents; }
 .leave-team > div { flex-basis: 100%; }
 .leave-team svg { display: none; transform: skewX(12deg); }
-@container (max-width: 470px) {
+@container (max-width: 500px) {
   .team-actions .btn--sm { padding-inline: 8px; }
 }
 @container (max-width: 420px) {
-  .team-actions:has(a) .leave-team summary span { position: absolute; clip-path: inset(50%); }
+  .team-actions:has(a) .leave-team summary span { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
   .team-actions:has(a) .leave-team svg { display: block; }
 }
 @container (max-width: 285px) {
   .team-actions { column-gap: 9px; }
   .team-actions .btn--sm { padding-inline: 6px; font-size: 12px; letter-spacing: normal; }
   .access-toggle { gap: 5px; }
-  .leave-team summary span { position: absolute; clip-path: inset(50%); }
+  .leave-team summary span { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
   .leave-team svg { display: block; }
 }
 .leave-team summary { list-style: none; }
@@ -177,8 +177,31 @@ main > .season-caption::before { display: none; }
 .invite-list time { white-space: nowrap; }
 .invite-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
-.role-swap { margin-top: 16px; }
+.role-swap, .role-swap[open]::details-content { display: contents; }
 .role-swap summary { list-style: none; }
 .role-swap summary::-webkit-details-marker { display: none; }
-.role-swap[open] summary { color: var(--accent); }
-.role-swap .team-form { padding: 16px; gap: 16px; background: var(--deep); }
+
+.role-swap .team-form {
+  order: 1;
+  flex-basis: 100%;
+  min-width: 0;
+  margin-top: 0;
+  padding: 16px;
+  gap: 16px;
+  background: var(--deep);
+}
+.team-actions > a svg { display: none; transform: skewX(12deg); }
+@container (max-width: 620px) {
+  .team-actions:has(.role-swap) .leave-team summary span { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+  .team-actions:has(.role-swap) .leave-team svg { display: block; }
+}
+@container (max-width: 430px) {
+  .team-actions:has(.role-swap) > a span { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+  .team-actions:has(.role-swap) > a svg { display: block; }
+}
+@container (max-width: 350px) {
+  .team-actions:has(.role-swap) { column-gap: 8px; }
+  .team-actions:has(.role-swap) .btn--sm { padding-inline: 5px; font-size: 12px; letter-spacing: normal; }
+  .team-actions:has(.role-swap) .access-toggle { gap: 5px; }
+  .team-actions .role-swap summary { white-space: normal; flex: 1 1 70px; max-width: 140px; }
+}

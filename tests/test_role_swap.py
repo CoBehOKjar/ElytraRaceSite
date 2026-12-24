@@ -51,6 +51,15 @@ def test_swap_during_race(client: Client, pair: tuple[Membership, Membership], m
     detail = reverse("season_detail", args=[team.season_id])
     page = client.get(detail).text
     assert swap_url(team) in page
+    if mode == Team.AccessMode.INVITE:
+        invites = reverse("team_invites", args=[team.season_id, team.pk])
+        assert page.index('popovertarget="access-menu"') < page.index(invites)
+    assert (
+        page.index('class="team-actions"')
+        < page.index('class="role-swap"')
+        < page.index('popovertarget="access-menu"')
+    )
+    assert '<summary class="btn btn--primary btn--sm"><span>Замена гонщика</span>' in page
     assert reverse("team_leave", args=[team.season_id, team.pk]) not in page
     snapshot = list(
         team.memberships.order_by("pk").values(

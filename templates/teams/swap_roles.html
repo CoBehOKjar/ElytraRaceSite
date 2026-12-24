@@ -1,6 +1,6 @@
 {% load i18n %}
 <details class="role-swap">
-  <summary class="btn btn--ghost btn--sm"><span>{% translate "Substitute racer" %}</span></summary>
+  <summary class="btn btn--primary btn--sm"><span>{% translate "Substitute racer" %}</span></summary>
   <form method="post" class="team-form" action="{% url 'team_swap_roles' season.pk team.pk %}">
     {% csrf_token %}
     <fieldset>
