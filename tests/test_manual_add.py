@@ -52,7 +52,8 @@ def add_url(team: Team) -> str:
 def test_only_captain(client: Client, team: Team, lookup: Mock) -> None:
     url = add_url(team)
     detail = reverse("season_detail", args=[team.season_id])
-    assert url in client.get(detail).text
+    page = client.get(detail).text
+    assert page.index('popovertarget="access-menu"') < page.index(url)
     assert Client().post(url, DATA).status_code == 302
     user = make_user()
     make_membership(team, user=user, account=make_account(user=user))

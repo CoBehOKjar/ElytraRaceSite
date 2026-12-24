@@ -40,12 +40,6 @@
             {% if racers and reserves %}
               {% include "teams/swap_roles.html" %}
             {% endif %}
-            {% if is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}
-              <a class="btn btn--dark btn--sm" href="{% url 'team_add' season.pk team.pk %}" title="{% translate 'Add' %}">
-                <span>{% translate "Add" %}</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
-              </a>
-            {% endif %}
             {% if access_form %}
               <button type="button" class="btn btn--dark btn--sm access-toggle" popovertarget="access-menu"><span>{% translate "Access" %}</span></button>
               <form id="access-menu" popover method="post" action="{% url 'team_access' season.pk team.pk %}" aria-label="{{ access_form.access_mode.label }}">
@@ -60,6 +54,12 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h20v14H2z M2 5l10 8L22 5"/></svg>
                 </a>
               {% endif %}
+            {% endif %}
+            {% if is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}
+              <a class="btn btn--dark btn--sm" href="{% url 'team_add' season.pk team.pk %}" title="{% translate 'Add' %}">
+                <span>{% translate "Add" %}</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+              </a>
             {% endif %}
             {% if not closed_reason %}
               <details class="leave-team">

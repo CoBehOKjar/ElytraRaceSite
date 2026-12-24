@@ -110,6 +110,7 @@ main h1 { margin: 20px 0; text-transform: none; }
 }
 #access-menu button:hover { background: #323d47; border-left-color: var(--accent); }
 #access-menu [aria-pressed="true"] { color: var(--accent); }
+.team-actions > details:not([open])::details-content { display: none; }
 .leave-team { display: contents; }
 .leave-team[open]::details-content { display: contents; }
 .leave-team > div { flex-basis: 100%; }
