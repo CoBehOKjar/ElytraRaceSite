@@ -1,0 +1,44 @@
+{% extends "seasons/list.html" %}
+{% load i18n static notifications %}
+{% block title %}{% translate "Invitations" %} · {{ team.name }} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <script defer src="{% static 'js/invites.js' %}"></script>
+{% endblock %}
+{% block content %}
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
+<h1>{% translate "Invitations" %} · <bdi>{{ team.name }}</bdi></h1>
+<div class="profile-grid invites">
+  <form method="post" class="profile-card team-form">
+    {% csrf_token %}
+    <fieldset>
+      <legend>{{ form.hours.label }}</legend>
+      {{ form.hours.errors }}
+      {{ form.hours }}
+    </fieldset>
+    <p>{% translate "Invitations are reusable. Changing the access mode permanently disables all invitations." %}</p>
+    <button class="btn btn--primary btn--sm" type="submit"><span>{% translate "Create invitation" %}</span></button>
+  </form>
+  <div class="invite-list">
+    {% for invite, link in links %}
+      <section class="profile-card team-form">
+        <div><h2>{% translate "Invitation code" %}</h2><code>{{ invite.code }}</code></div>
+        <p>{% translate "Valid until" %} {{ invite.expires_at|notification_date:user.timezone|date:"d.m.Y" }} · {% include "partials/event_time.html" with timestamp=invite.expires_at %}</p>
+        <div>
+          <label for="link-{{ invite.pk }}">{% translate "Invitation link" %}</label>
+          <input type="text" readonly id="link-{{ invite.pk }}" value="{{ link }}">
+        </div>
+        <div class="invite-actions">
+          <button type="button" class="btn btn--outline btn--sm" data-copy="link-{{ invite.pk }}" data-done="{% translate 'Copied' %}" data-manual="{% translate 'Copy the selected link' %}"><span aria-live="polite">{% translate "Copy link" %}</span></button>
+          <form method="post" action="{% url 'team_revoke_invite' season.pk team.pk invite.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--danger btn--sm"><span>{% translate "Disable" %}</span></button>
+          </form>
+        </div>
+      </section>
+    {% empty %}
+      <p>{% translate "No active invitations." %}</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

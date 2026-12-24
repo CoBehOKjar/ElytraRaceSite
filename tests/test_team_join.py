@@ -63,7 +63,9 @@ def test_mode_change_after_form_opened(client, entry, mode):
     assert 'name="game_role"' in client.get(join_url(team)).text
     team.access_mode = mode
     team.save()
-    assert join_url(team) not in client.get(reverse("season_detail", args=[team.season_id])).text
+    page = client.get(reverse("season_detail", args=[team.season_id])).text
+    assert f'href="{join_url(team)}"' not in page
+    assert ('name="code"' in page) == (mode == "invite")
     assert "вступление в эту команду закрыто" in client.post(join_url(team), DATA).text
     assert team.memberships.count() == 1
 

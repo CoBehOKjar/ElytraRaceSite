@@ -946,3 +946,63 @@ msgstr "Только капитан команды может менять ре�
 
 msgid "Team access can only be changed during a running season."
 msgstr "Менять режим доступа можно только в идущем сезоне."
+
+msgid "1 hour"
+msgstr "1 час"
+
+msgid "24 hours"
+msgstr "24 часа"
+
+msgid "7 days"
+msgstr "7 дней"
+
+msgid "This team does not accept invitations."
+msgstr "В этой команде отключён вход по приглашениям."
+
+msgid "Choose a valid invitation duration."
+msgstr "Выберите срок действия приглашения."
+
+msgid "This invitation is invalid or has expired."
+msgstr "Приглашение недействительно или срок его действия истёк."
+
+msgid "Invitation disabled."
+msgstr "Приглашение отключено."
+
+msgid "Invitation duration"
+msgstr "Срок действия приглашения"
+
+msgid "Invitations"
+msgstr "Приглашения"
+
+msgid "Invitation code"
+msgstr "Код приглашения"
+
+msgid "Continue"
+msgstr "Продолжить"
+
+msgid "Invitations are reusable. Changing the access mode permanently disables all invitations."
+msgstr "Приглашение можно использовать несколько раз. При смене режима доступа все приглашения отключатся навсегда."
+
+msgid "Create invitation"
+msgstr "Создать приглашение"
+
+msgid "Valid until"
+msgstr "Действует до"
+
+msgid "Invitation link"
+msgstr "Ссылка-приглашение"
+
+msgid "Copied"
+msgstr "Скопировано"
+
+msgid "Copy link"
+msgstr "Копировать ссылку"
+
+msgid "Copy the selected link"
+msgstr "Скопируйте ссылку"
+
+msgid "Disable"
+msgstr "Отключить"
+
+msgid "No active invitations."
+msgstr "Нет действующих приглашений."

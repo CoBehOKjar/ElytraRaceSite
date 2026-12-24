@@ -4,6 +4,17 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from teams.models import TEAM_NAME_MAX_LENGTH, GameRole, Team, TeamColor
+from teams.services import INVITE_HOURS
+
+
+class InviteForm(forms.Form):
+    hours = forms.TypedChoiceField(
+        label=_("Invitation duration"),
+        choices=INVITE_HOURS,
+        coerce=int,
+        initial=24,
+        widget=forms.RadioSelect,
+    )
 
 
 class TeamAccessForm(forms.Form):

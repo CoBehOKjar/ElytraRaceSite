@@ -3,19 +3,25 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from seasons.services import visible_seasons
-from teams.forms import TeamCreationForm, TeamJoinForm
+from teams.forms import InviteForm, TeamCreationForm, TeamJoinForm
 from teams.models import TEAM_COLOR_HEX, TeamColor
 from teams.services import (
+    active_invites,
     change_team_access,
+    create_invite,
     create_team,
     eligible_account,
+    invite_captain,
     join_account,
     join_team,
     leave_team,
+    revoke_invite,
 )
 
 
@@ -42,16 +48,71 @@ def team_create(request: HttpRequest, season_id: int) -> HttpResponse:
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@never_cache
+def team_invites(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    form = InviteForm(request.POST if request.method == "POST" else None)
+    try:
+        if form.is_valid():
+            create_invite(
+                season_id=season_id, team_id=team_id, user=request.user, **form.cleaned_data
+            )
+            return redirect("team_invites", season_id=season_id, team_id=team_id)
+        captain = invite_captain(season_id=season_id, team_id=team_id, user=request.user)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        return redirect("season_detail", season_id=season_id)
+    links = [
+        (
+            invite,
+            request.build_absolute_uri(
+                reverse("team_join", args=[season_id, team_id], query={"code": invite.code})
+            ),
+        )
+        for invite in active_invites(captain.team).order_by("-pk")
+    ]
+    return render(
+        request,
+        "teams/invites.html",
+        {"season": season, "team": captain.team, "form": form, "links": links},
+    )
+
+
+@login_required
+@require_POST
+def team_revoke_invite(
+    request: HttpRequest, season_id: int, team_id: int, invite_id: int
+) -> HttpResponse:
+    get_object_or_404(visible_seasons(), pk=season_id)
+    try:
+        revoke_invite(season_id=season_id, team_id=team_id, user=request.user, invite_id=invite_id)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        return redirect("season_detail", season_id=season_id)
+    messages.success(request, _("Invitation disabled."))
+    return redirect("team_invites", season_id=season_id, team_id=team_id)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
 def team_join(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
     season = get_object_or_404(visible_seasons(), pk=season_id)
     team = get_object_or_404(season.teams, pk=team_id)
     form = TeamJoinForm(request.POST if request.method == "POST" else None)
+    code = request.GET["code"].strip() if "code" in request.GET else None
     reason = None
     try:
         if form.is_valid():
-            join_team(season_id=season_id, team_id=team_id, user=request.user, **form.cleaned_data)
+            join_team(
+                season_id=season_id,
+                team_id=team_id,
+                user=request.user,
+                code=code,
+                **form.cleaned_data,
+            )
             return redirect("season_detail", season_id=season_id)
-        join_account(team, request.user)
+        join_account(team, request.user, code=code)
     except ValidationError as error:
         reason = error.messages[0]
     return render(

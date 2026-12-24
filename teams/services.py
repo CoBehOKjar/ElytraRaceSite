@@ -1,9 +1,10 @@
-from secrets import choice
+from secrets import choice, token_urlsafe
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, Q, QuerySet
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django_q.models import Schedule
 
 from accounts.models import MinecraftAccount, User
@@ -11,7 +12,7 @@ from core.models import AuditLog
 from core.time import now_ts
 from seasons.models import Race, Season
 from seasons.services import nearest_race, registration_closed_reason
-from teams.models import TEAM_NAME_MAX_LENGTH, Ban, GameRole, Membership, Team, TeamColor
+from teams.models import TEAM_NAME_MAX_LENGTH, Ban, GameRole, Invite, Membership, Team, TeamColor
 
 
 def has_active_ban(season: Season, user: User, account: MinecraftAccount) -> bool:
@@ -90,8 +91,7 @@ def validate_access_mode(access_mode: str) -> None:
         raise ValidationError(_("Choose a valid team access mode."))
 
 
-@transaction.atomic
-def change_team_access(*, season_id: int, team_id: int, user: User, access_mode: str) -> None:
+def team_captain(*, season_id: int, team_id: int, user: User) -> Membership:
     captain = (
         Membership.objects.select_related("team", "season", "user")
         .filter(
@@ -108,6 +108,12 @@ def change_team_access(*, season_id: int, team_id: int, user: User, access_mode:
         raise ValidationError(_("Only the team captain can change access."))
     if captain.season.status != Season.Status.RUNNING:
         raise ValidationError(_("Team access can only be changed during a running season."))
+    return captain
+
+
+@transaction.atomic
+def change_team_access(*, season_id: int, team_id: int, user: User, access_mode: str) -> None:
+    captain = team_captain(season_id=season_id, team_id=team_id, user=user)
     validate_access_mode(access_mode)
     team = captain.team
     previous = team.access_mode
@@ -115,6 +121,7 @@ def change_team_access(*, season_id: int, team_id: int, user: User, access_mode:
         return
     team.access_mode = access_mode
     team.save(update_fields=["access_mode"])
+    team.invites.filter(is_active=True).update(is_active=False)
     if captain.user.role != User.Role.PLAYER:
         AuditLog.objects.create(
             actor_user=captain.user,
@@ -126,8 +133,75 @@ def change_team_access(*, season_id: int, team_id: int, user: User, access_mode:
         )
 
 
-def join_account(team: Team, user: User) -> MinecraftAccount:
-    if team.season.archived_at is not None or team.access_mode != Team.AccessMode.OPEN:
+INVITE_HOURS = {
+    1: gettext_lazy("1 hour"),
+    24: gettext_lazy("24 hours"),
+    168: gettext_lazy("7 days"),
+}
+
+
+def invite_captain(*, season_id: int, team_id: int, user: User) -> Membership:
+    captain = team_captain(season_id=season_id, team_id=team_id, user=user)
+    if captain.team.access_mode != Team.AccessMode.INVITE:
+        raise ValidationError(_("This team does not accept invitations."))
+    return captain
+
+
+def active_invites(team: Team) -> QuerySet[Invite]:
+    return team.invites.filter(is_active=True, expires_at__gt=now_ts())
+
+
+@transaction.atomic
+def create_invite(*, season_id: int, team_id: int, user: User, hours: int) -> Invite:
+    captain = invite_captain(season_id=season_id, team_id=team_id, user=user)
+    if hours not in INVITE_HOURS:
+        raise ValidationError(_("Choose a valid invitation duration."))
+    created = now_ts()
+    invite = Invite.objects.create(
+        team=captain.team,
+        code=token_urlsafe(16),
+        created_by=user,
+        created_at=created,
+        expires_at=created + hours * 3600,
+    )
+    if captain.user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=captain.user,
+            action="create",
+            object_type="invite",
+            object_id=invite.pk,
+            after={"team_id": team_id, "expires_at": invite.expires_at, "is_active": True},
+        )
+    return invite
+
+
+@transaction.atomic
+def revoke_invite(*, season_id: int, team_id: int, user: User, invite_id: int) -> None:
+    captain = invite_captain(season_id=season_id, team_id=team_id, user=user)
+    if not active_invites(captain.team).filter(pk=invite_id).update(is_active=False):
+        raise ValidationError(_("This invitation is invalid or has expired."))
+    if captain.user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=captain.user,
+            action="revoke",
+            object_type="invite",
+            object_id=invite_id,
+            before={"is_active": True},
+            after={"is_active": False},
+        )
+
+
+def join_account(team: Team, user: User, *, code: str | None = None) -> MinecraftAccount:
+    if code is not None:
+        if (
+            team.access_mode != Team.AccessMode.INVITE
+            or not code
+            or not active_invites(team).filter(code=code).exists()
+        ):
+            raise ValidationError(_("This invitation is invalid or has expired."))
+    elif team.access_mode != Team.AccessMode.OPEN:
+        raise ValidationError(_("This team is not open for joining."))
+    if team.season.archived_at is not None:
         raise ValidationError(_("This team is not open for joining."))
     account = eligible_account(team.season, user, creating=False)
     if team.memberships.count() >= team.season.max_team_size:
@@ -136,13 +210,15 @@ def join_account(team: Team, user: User) -> MinecraftAccount:
 
 
 @transaction.atomic
-def join_team(*, season_id: int, team_id: int, user: User, game_role: str) -> Membership:
+def join_team(
+    *, season_id: int, team_id: int, user: User, game_role: str, code: str | None = None
+) -> Membership:
     try:
         team = Team.objects.select_related("season").get(pk=team_id, season_id=season_id)
     except Team.DoesNotExist as error:
         raise ValidationError(_("This team is no longer available.")) from error
     user = User.objects.get(pk=user.pk)
-    account = join_account(team, user)
+    account = join_account(team, user, code=code)
     if game_role not in GameRole.values:
         raise ValidationError(_("Choose a valid game role."))
     member = Membership.objects.create(
