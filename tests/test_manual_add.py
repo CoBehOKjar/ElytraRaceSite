@@ -2,6 +2,8 @@ from collections.abc import Iterator
 from unittest.mock import Mock, patch
 
 import pytest
+from django.core.cache import cache
+from django.http import HttpResponse
 from django.test import Client
 from django.urls import reverse
 
@@ -49,6 +51,11 @@ def add_url(team: Team) -> str:
     return reverse("team_add", args=[team.season_id, team.pk])
 
 
+def confirm(client: Client, team: Team, data: dict = DATA, *, follow: bool = False) -> HttpResponse:
+    result = client.post(add_url(team), data)
+    return client.post(add_url(team), {"token": result.context["token"]}, follow=follow)
+
+
 def test_only_captain(client: Client, team: Team, lookup: Mock) -> None:
     url = add_url(team)
     detail = reverse("season_detail", args=[team.season_id])
@@ -86,8 +93,9 @@ def test_unregistered(client: Client, team: Team, lookup: Mock) -> None:
     team.season.races.update(starts_at=now_ts() + 60)
     Ban.objects.create(account=make_account(), expires_at=now_ts() + 600)
     make_membership(team, account=make_account())
-    page = client.post(
-        add_url(team),
+    page = confirm(
+        client,
+        team,
         DATA | {"uuid": "f" * 32, "is_captain": "1", "user": team.memberships.first().user_id},
         follow=True,
     )
@@ -99,7 +107,7 @@ def test_unregistered(client: Client, team: Team, lookup: Mock) -> None:
     assert member.game_role == "racer" and member.rebind_deadline_at is None
     assert not Notification.objects.exists()
     assert 'title="Участник не зарегистрирован на сайте и добавлен вручную"' in page.text
-    assert "уже состоит" in client.post(add_url(team), DATA).text
+    assert "уже состоит" in confirm(client, team, DATA).text
 
 
 @pytest.mark.parametrize("channel", ["site", "dm"])
@@ -107,7 +115,7 @@ def test_registered(client: Client, team: Team, lookup: Mock, channel: str) -> N
     player = make_user(notify_channel=channel)
     account = make_account(uuid=PROFILE.uuid, user=player, verified=True, verified_at=123)
     with patch("accounts.services.async_task") as task:
-        response = client.post(add_url(team), DATA | {"game_role": "pit_stopper"})
+        response = confirm(client, team, DATA | {"game_role": "pit_stopper"})
     assert response.url == reverse("season_detail", args=[team.season_id])
     member = team.memberships.get(user=player)
     assert member.account == account and member.game_role == "pit_stopper"
@@ -116,7 +124,7 @@ def test_registered(client: Client, team: Team, lookup: Mock, channel: str) -> N
     event = Notification.objects.get(user=player, kind="team_added")
     assert event.payload == {"team_name": team.name} and event.is_read == (channel == "dm")
     assert task.call_count == int(channel == "dm")
-    assert "уже состоит" in client.post(add_url(team), DATA).text
+    assert "уже состоит" in confirm(client, team, DATA).text
     assert Notification.objects.count() == 1
 
 
@@ -128,14 +136,14 @@ def test_verification_boundary(client: Client, team: Team, lookup: Mock, seconds
     at = now_ts()
     team.season.races.update(starts_at=at + seconds)
     with patch("teams.services.now_ts", return_value=at):
-        response = client.post(add_url(team), DATA)
+        response = confirm(client, team, DATA)
     if seconds <= 10800:
         assert "Microsoft" in response.text and "трёх часов" in response.text
         assert not team.memberships.filter(user=player).exists()
         assert not Notification.objects.exists()
         account.verified = True
         account.save()
-        assert client.post(add_url(team), DATA).status_code == 302
+        assert confirm(client, team, DATA).status_code == 302
         assert team.memberships.get(user=player).rebind_deadline_at is None
     else:
         member = team.memberships.get(user=player)
@@ -152,7 +160,7 @@ def test_bans(client: Client, team: Team, lookup: Mock, target: str) -> None:
         Ban.objects.create(user=player, season=team.season, expires_at=now_ts() + 600)
     else:
         Ban.objects.create(account=account, expires_at=now_ts() + 600)
-    assert "запрещено" in client.post(add_url(team), DATA).text
+    assert "запрещено" in confirm(client, team, DATA).text
     assert team.memberships.count() == 1 and not Notification.objects.exists()
 
 
@@ -162,7 +170,7 @@ def test_other_team(client: Client, team: Team, lookup: Mock, by_user: bool) -> 
     account = make_account(uuid=PROFILE.uuid, user=player)
     other = make_team(team.season)
     make_membership(other, user=player if by_user else None, account=None if by_user else account)
-    assert "уже состоит" in client.post(add_url(team), DATA).text
+    assert "уже состоит" in confirm(client, team, DATA).text
     assert team.memberships.count() == 1
 
 
@@ -206,10 +214,90 @@ def test_audit_and_rollback(client: Client, team: Team, lookup: Mock) -> None:
         patch("teams.services.AuditLog.objects.create", side_effect=RuntimeError),
         pytest.raises(RuntimeError),
     ):
-        client.post(add_url(team), DATA)
+        confirm(client, team)
     assert not Notification.objects.exists()
     assert team.memberships.count() == 1
-    assert client.post(add_url(team), DATA).status_code == 302
+    assert confirm(client, team).status_code == 302
     member = team.memberships.get(user=player)
     log = AuditLog.objects.get(actor_user=captain, object_type="membership", object_id=member.pk)
     assert log.after["account_id"] == member.account_id
+
+
+def test_preview_is_read_only_and_private(client: Client, team: Team, lookup: Mock) -> None:
+    result = client.post(add_url(team), DATA)
+    preview = result.context["preview"]
+    url = reverse("minecraft_skin", query={"preview": preview})
+    assert url in result.text and "SkyPilot" in result.text and "Гонщик" in result.text
+    assert "Искать заново" in result.text and "Добавить в команду" in result.text
+    assert not MinecraftAccount.objects.filter(uuid=PROFILE.uuid).exists()
+    assert team.memberships.count() == 1 and not Notification.objects.exists()
+    other = Client()
+    other.force_login(make_user())
+    with patch("accounts.mojang.skin_url", return_value=None) as skin:
+        client.get(url)
+        other.get(url)
+        skin.assert_called_once_with(PROFILE.uuid)
+    assert "Найти аккаунт" in client.get(add_url(team)).text
+    assert team.memberships.count() == 1
+
+
+def test_confirm_once_and_ignore_forged_data(client: Client, team: Team, lookup: Mock) -> None:
+    user = make_user()
+    make_account(user=user, uuid=PROFILE.uuid)
+    result = client.post(add_url(team), DATA)
+    assert not Notification.objects.exists()
+    data = {
+        "token": result.context["token"],
+        "game_role": "pit_stopper",
+        "nickname": "Other",
+        "uuid": "f" * 32,
+    }
+    client.post(add_url(team), data)
+    assert team.memberships.get(user=user).game_role == "racer"
+    assert "найдите его ник заново" in client.post(add_url(team), data).text
+    assert user.notifications.count() == 1
+    lookup.assert_called_once()
+
+
+def test_expired_or_invalid_token(client: Client, team: Team, lookup: Mock) -> None:
+    result = client.post(add_url(team), DATA)
+    captain = team.memberships.get().user
+    cache.delete(f"minecraft:team-add:{captain.pk}:{result.context['preview']}")
+    for token in ("", "wrong", result.context["token"]):
+        assert "найдите его ник заново" in client.post(add_url(team), {"token": token}).text
+    assert team.memberships.count() == 1
+
+
+def test_preview_scoped_to_captain_and_team(client: Client, team: Team, lookup: Mock) -> None:
+    captain = team.memberships.get().user
+    result = client.post(add_url(team), DATA)
+    data = {"token": result.context["token"]}
+    season = make_season(status="running")
+    make_race(season, status="registration", starts_at=now_ts() + 600)
+    other = make_team(season, access_mode="manual")
+    make_membership(other, user=captain, account=captain.minecraft_account, is_captain=True)
+    assert "найдите его ник заново" in client.post(add_url(other), data).text
+    replacement = make_user()
+    team.memberships.update(is_captain=False)
+    make_membership(team, user=replacement, account=make_account(user=replacement), is_captain=True)
+    client.force_login(replacement)
+    assert "найдите его ник заново" in client.post(add_url(team), data).text
+    assert not MinecraftAccount.objects.filter(uuid=PROFILE.uuid).exists()
+
+
+def test_preview_cannot_link_to_profile(client: Client, team: Team, lookup: Mock) -> None:
+    captain = team.memberships.get()
+    captain.account.user = None
+    captain.account.save()
+    result = client.post(add_url(team), DATA)
+    client.post(reverse("link_minecraft"), {"token": result.context["token"]})
+    assert not MinecraftAccount.objects.filter(user=captain.user).exists()
+
+
+def test_registration_closes_before_confirmation(client: Client, team: Team, lookup: Mock) -> None:
+    result = client.post(add_url(team), DATA)
+    team.season.races.update(status="running", starts_at=now_ts())
+    assert client.post(add_url(team), {"token": result.context["token"]}).url == reverse(
+        "season_detail", args=[team.season_id]
+    )
+    assert team.memberships.count() == 1

@@ -4,6 +4,22 @@
 {% block content %}
 <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
 <h1>{% translate "Add player" %} · <bdi>{{ team.name }}</bdi></h1>
+{% if found %}
+<form method="post" class="profile-card mc-link">
+  {% csrf_token %}
+  <input type="hidden" name="token" value="{{ token }}">
+  <p>{% translate "Minecraft Java account found" %}</p>
+  <strong class="identity">
+    {% include "account/minecraft_head.html" with preview=preview only %}
+    <bdi>{{ found }}</bdi>
+  </strong>
+  <p>{% translate "Player role" %} · {{ role }}</p>
+  <div class="mc-actions">
+    <button class="btn btn--primary btn--sm" type="submit"><span>{% translate "Add to team" %}</span></button>
+    <a class="btn btn--ghost btn--sm" href="{% url 'team_add' season.pk team.pk %}"><span>{% translate "Search again" %}</span></a>
+  </div>
+</form>
+{% else %}
 <form method="post" class="profile-card team-form">
   {% csrf_token %}
   {{ form.non_field_errors }}
@@ -13,6 +29,7 @@
     {{ form.game_role.errors }}
     {{ form.game_role }}
   </fieldset>
-  <button class="btn btn--primary btn--sm" type="submit"><span>{% translate "Add to team" %}</span></button>
+  <button class="btn btn--primary btn--sm" type="submit"><span>{% translate "Find account" %}</span></button>
 </form>
+{% endif %}
 {% endblock %}

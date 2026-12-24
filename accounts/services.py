@@ -453,7 +453,9 @@ def minecraft_skin(user: User, preview: str | None) -> str | None:
         account = getattr(user, "minecraft_account", None)
         uuid = account.uuid if account else None
     elif re.fullmatch(r"[a-f0-9]{64}", preview):
-        pending = cache.get(f"minecraft:link:{user.pk}:{preview}")
+        pending = cache.get(f"minecraft:link:{user.pk}:{preview}") or cache.get(
+            f"minecraft:team-add:{user.pk}:{preview}"
+        )
         uuid = pending[0].uuid if pending else None
     else:
         return None

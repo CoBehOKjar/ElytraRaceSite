@@ -1062,3 +1062,6 @@ msgstr "Нет аккаунта Minecraft"
 
 msgid "Swap roles"
 msgstr "Поменять ролями"
+
+msgid "Search for the nickname again before adding the player."
+msgstr "Перед добавлением игрока найдите его ник заново."
