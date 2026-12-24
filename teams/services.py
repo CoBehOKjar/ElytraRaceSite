@@ -543,30 +543,57 @@ def finish_rebind_waits(race: Race) -> None:
         resume_rebind(race.pk, member_id)
 
 
+def _remove_manual_duplicate(entry: Membership, account: MinecraftAccount, user: User) -> None:
+    from accounts.services import create_notification
+
+    captain = entry.team.memberships.select_related("user").filter(is_captain=True).first()
+    if user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=user,
+            action="remove_duplicate",
+            object_type="membership",
+            object_id=entry.pk,
+            before={
+                "team_id": entry.team_id,
+                "account_id": account.pk,
+                "season_id": entry.season_id,
+            },
+        )
+    entry.delete()
+    if captain and captain.user_id:
+        create_notification(
+            captain.user,
+            "manual_entry_removed",
+            {
+                "team_name": entry.team.name,
+                "nickname": account.nickname,
+            },
+        )
+
+
 @transaction.atomic
 def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> None:
+    """Сначала восстанавливаем действующие места, затем связываем оставшиеся ручные записи."""
+    from accounts.services import create_notification
+
     for member in current_seats(user).filter(account=None).select_related("season", "team"):
         if _already_expired(member, at):
             continue
         if has_active_ban(member.season, user, account):
             raise ValidationError(_("You are banned from participating in this season."))
-        if member.season.memberships.filter(account=account).exists():
-            raise ValidationError(_("You already belong to a team in this season."))
+        duplicate = member.season.memberships.select_related("team").filter(account=account).first()
+        if duplicate:
+            if duplicate.user_id is not None:
+                raise ValidationError(_("You already belong to a team in this season."))
+            _remove_manual_duplicate(duplicate, account, user)
         _waiting_for_finish(member).delete()
         member.account = account
         member.rebind_deadline_at = None
         member.save(update_fields=["account", "rebind_deadline_at"])
 
-
-@transaction.atomic
-def start_manual_verifications(user: User, account: MinecraftAccount, *, at: int) -> None:
-    """Начинает срок при первой привязке вручную добавленного ника в обязательном сезоне."""
-    from accounts.services import create_notification
-
+    # Исключение по истёкшему сроку могло расформировать команду вместе с ручной записью.
     pending = (
-        account.memberships.filter(
-            user=None, season__require_verification=True, season__archived_at=None
-        )
+        account.memberships.filter(user=None, season__archived_at=None)
         .exclude(season__status=Season.Status.FINISHED)
         .select_related("season", "team")
     )
@@ -577,6 +604,17 @@ def start_manual_verifications(user: User, account: MinecraftAccount, *, at: int
             raise ValidationError(_("You already belong to a team in this season."))
         member.user = user
         member.save(update_fields=["user"])
-        start_verification_deadline(member.pk, linked_at=at)
-        if Membership.objects.filter(pk=member.pk).exists():
-            create_notification(user, "team_added", {"team_name": member.team.name})
+        if member.season.require_verification and not account.verified:
+            start_verification_deadline(member.pk, linked_at=at)
+            if not Membership.objects.filter(pk=member.pk).exists():
+                continue
+        if user.role != User.Role.PLAYER:
+            AuditLog.objects.create(
+                actor_user=user,
+                action="link",
+                object_type="membership",
+                object_id=member.pk,
+                before={"user_id": None},
+                after={"user_id": user.pk},
+            )
+        create_notification(user, "team_added", {"team_name": member.team.name})

@@ -1034,3 +1034,7 @@ msgstr "Игрок %(nickname)s добавлен в команду."
 
 msgid "Add"
 msgstr "Добавить"
+
+#, python-format
+msgid "Team “%(team_name)s”: the manual entry for %(nickname)s was removed because the player already has a place this season."
+msgstr "Команда «%(team_name)s». Ручная запись для ника %(nickname)s удалена, потому что у игрока уже есть место в этом сезоне."

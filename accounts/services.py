@@ -29,7 +29,6 @@ from teams.services import (
     current_seats,
     detach_memberships,
     restore_memberships,
-    start_manual_verifications,
 )
 
 DISCORD_CDN = "https://cdn.discordapp.com"
@@ -77,6 +76,13 @@ _NOTIFICATION_MESSAGES = {
             "there was no time left to link a new Minecraft account."
         ),
         {"team_name", "player"},
+    ),
+    "manual_entry_removed": (
+        gettext_noop(
+            "Team “%(team_name)s”: the manual entry for %(nickname)s was removed because "
+            "the player already has a place this season."
+        ),
+        {"team_name", "nickname"},
     ),
     "team_added": (gettext_noop("You were added to team “%(team_name)s”."), {"team_name"}),
     "minecraft_account_transferred": (
@@ -391,7 +397,6 @@ def _bind_account(
     account.verified = verified
     account.save()
     restore_memberships(user, account, at=at)
-    start_manual_verifications(user, account, at=at)
 
 
 @transaction.atomic
