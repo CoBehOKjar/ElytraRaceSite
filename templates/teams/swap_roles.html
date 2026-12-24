@@ -1,0 +1,30 @@
+{% load i18n %}
+<details class="role-swap">
+  <summary class="btn btn--ghost btn--sm"><span>{% translate "Substitute racer" %}</span></summary>
+  <form method="post" class="team-form" action="{% url 'team_swap_roles' season.pk team.pk %}">
+    {% csrf_token %}
+    <fieldset>
+      <legend>{% translate "Racer to replace" %}</legend>
+      {% for member in racers %}
+        <label>
+          <input type="radio" name="racer" value="{{ member.pk }}" required>
+          {% if member.account.nickname %}
+            <bdi>{{ member.account.nickname }}</bdi>
+          {% else %}
+            <bdi>{{ member.user }}</bdi> · {% translate "No Minecraft account" %}
+          {% endif %}
+        </label>
+      {% endfor %}
+    </fieldset>
+    <fieldset>
+      <legend>{% translate "Pit stopper taking over" %}</legend>
+      {% for member in reserves %}
+        <label>
+          <input type="radio" name="pit_stopper" value="{{ member.pk }}" required>
+          <bdi>{{ member.account.nickname }}</bdi>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button class="btn btn--primary btn--sm" type="submit"><span>{% translate "Swap roles" %}</span></button>
+  </form>
+</details>

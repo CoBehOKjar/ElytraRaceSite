@@ -10,6 +10,7 @@ from seasons.services import (
     visible_seasons,
 )
 from teams.forms import TeamAccessForm
+from teams.services import role_swap_candidates
 
 
 @require_safe
@@ -22,10 +23,17 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
     season = get_object_or_404(visible_seasons(), pk=season_id)
     member = None
     access_form = None
+    racers, reserves = [], []
     if request.user.is_authenticated:
-        member = season.memberships.select_related("team").filter(user=request.user).first()
-        if member and member.is_captain and season.status == Season.Status.RUNNING:
-            access_form = TeamAccessForm(initial={"access_mode": member.team.access_mode})
+        member = (
+            season.memberships.select_related("team", "season", "user")
+            .filter(user=request.user)
+            .first()
+        )
+        if member and member.is_captain:
+            racers, reserves = role_swap_candidates(member)
+            if season.status == Season.Status.RUNNING:
+                access_form = TeamAccessForm(initial={"access_mode": member.team.access_mode})
     return render(
         request,
         "seasons/detail.html",
@@ -35,6 +43,8 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             "teams": season_teams(season),
             "my_team_id": member.team_id if member else None,
             "access_form": access_form,
+            "racers": racers,
+            "reserves": reserves,
             "is_captain": member and member.is_captain,
             "closed_reason": registration_closed_reason(season, request.user),
         },

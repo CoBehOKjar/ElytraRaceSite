@@ -35,6 +35,9 @@
         {% endfor %}
       </ul>
       {% if team.pk == my_team_id %}
+        {% if racers and reserves %}
+          {% include "teams/swap_roles.html" %}
+        {% endif %}
         {% if access_form or not closed_reason %}
           <div class="team-actions">
             {% if is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}

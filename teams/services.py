@@ -618,3 +618,56 @@ def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> No
                 after={"user_id": user.pk},
             )
         create_notification(user, "team_added", {"team_name": member.team.name})
+
+
+def role_swap_candidates(captain: Membership) -> tuple[list[Membership], list[Membership]]:
+    """Замена внутри команды разрешена и во время гонки, независимо от записи."""
+    at = now_ts()
+    if (
+        not captain.is_captain
+        or captain.season.archived_at is not None
+        or (captain.rebind_deadline_at is not None and captain.rebind_deadline_at <= at)
+        or (
+            captain.season.status != Season.Status.RUNNING and captain.user.role == User.Role.PLAYER
+        )
+    ):
+        return [], []
+    members = (
+        captain.team.memberships.filter(
+            Q(rebind_deadline_at=None) | Q(rebind_deadline_at__gt=at),
+            season_id=captain.season_id,
+        )
+        .select_related("account", "user")
+        .order_by("-is_captain", "joined_at", "pk")
+    )
+    racers = [member for member in members if member.game_role == GameRole.RACER]
+    reserves = [
+        member
+        for member in members
+        if member.game_role == GameRole.PIT_STOPPER
+        and member.account_id
+        and member.account.nickname
+    ]
+    return racers, reserves
+
+
+@transaction.atomic
+def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stopper: int) -> None:
+    captain = _captain(season_id=season_id, team_id=team_id, user=user)
+    racers, reserves = role_swap_candidates(captain)
+    outgoing = next((member for member in racers if member.pk == racer), None)
+    incoming = next((member for member in reserves if member.pk == pit_stopper), None)
+    if outgoing is None or incoming is None:
+        raise ValidationError(_("This swap is no longer available. Check the current roster."))
+    outgoing.game_role = GameRole.PIT_STOPPER
+    incoming.game_role = GameRole.RACER
+    Membership.objects.bulk_update([outgoing, incoming], ["game_role"])
+    if captain.user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=captain.user,
+            action="swap_roles",
+            object_type="team",
+            object_id=team_id,
+            before={"racer_id": racer, "pit_stopper_id": pit_stopper},
+            after={"racer_id": pit_stopper, "pit_stopper_id": racer},
+        )

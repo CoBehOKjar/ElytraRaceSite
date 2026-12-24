@@ -1038,3 +1038,27 @@ msgstr "Добавить"
 #, python-format
 msgid "Team “%(team_name)s”: the manual entry for %(nickname)s was removed because the player already has a place this season."
 msgstr "Команда «%(team_name)s». Ручная запись для ника %(nickname)s удалена, потому что у игрока уже есть место в этом сезоне."
+
+msgid "Choose a racer and a pit stopper."
+msgstr "Выберите гонщика и питстопера."
+
+msgid "The players have swapped roles."
+msgstr "Игроки поменялись ролями."
+
+msgid "This swap is no longer available. Check the current roster."
+msgstr "Эта замена недоступна. Проверьте текущий состав команды."
+
+msgid "Substitute racer"
+msgstr "Замена гонщика"
+
+msgid "Racer to replace"
+msgstr "Кого заменить"
+
+msgid "Pit stopper taking over"
+msgstr "Кто станет гонщиком"
+
+msgid "No Minecraft account"
+msgstr "Нет аккаунта Minecraft"
+
+msgid "Swap roles"
+msgstr "Поменять ролями"

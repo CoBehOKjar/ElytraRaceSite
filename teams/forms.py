@@ -52,3 +52,8 @@ class TeamJoinForm(forms.Form):
     game_role = forms.ChoiceField(
         label=_("Your game role"), choices=GameRole.choices, widget=forms.RadioSelect
     )
+
+
+class RoleSwapForm(forms.Form):
+    racer = forms.IntegerField(min_value=1)
+    pit_stopper = forms.IntegerField(min_value=1)
