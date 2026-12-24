@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy
 from django_q.models import Schedule
 
 from accounts.models import MinecraftAccount, User
+from accounts.mojang import Profile
 from core.models import AuditLog
 from core.time import now_ts
 from seasons.models import Race, Season
@@ -15,10 +16,13 @@ from seasons.services import nearest_race, registration_closed_reason
 from teams.models import TEAM_NAME_MAX_LENGTH, Ban, GameRole, Invite, Membership, Team, TeamColor
 
 
-def has_active_ban(season: Season, user: User, account: MinecraftAccount) -> bool:
+def has_active_ban(season: Season, user: User | None, account: MinecraftAccount) -> bool:
+    target = Q(account=account)
+    if user is not None:
+        target |= Q(user=user)
     return Ban.objects.filter(
         Q(season=None) | Q(season=season),
-        Q(user=user) | Q(account=account),
+        target,
         revoked_at=None,
         expires_at__gt=now_ts(),
     ).exists()
@@ -91,7 +95,7 @@ def validate_access_mode(access_mode: str) -> None:
         raise ValidationError(_("Choose a valid team access mode."))
 
 
-def team_captain(*, season_id: int, team_id: int, user: User) -> Membership:
+def _captain(*, season_id: int, team_id: int, user: User) -> Membership:
     captain = (
         Membership.objects.select_related("team", "season", "user")
         .filter(
@@ -105,7 +109,12 @@ def team_captain(*, season_id: int, team_id: int, user: User) -> Membership:
         .first()
     )
     if captain is None:
-        raise ValidationError(_("Only the team captain can change access."))
+        raise ValidationError(_("Only the team captain can perform this action."))
+    return captain
+
+
+def team_captain(*, season_id: int, team_id: int, user: User) -> Membership:
+    captain = _captain(season_id=season_id, team_id=team_id, user=user)
     if captain.season.status != Season.Status.RUNNING:
         raise ValidationError(_("Team access can only be changed during a running season."))
     return captain
@@ -240,6 +249,67 @@ def join_team(
     return member
 
 
+def manual_captain(*, season_id: int, team_id: int, user: User) -> Membership:
+    captain = _captain(season_id=season_id, team_id=team_id, user=user)
+    if captain.team.access_mode != Team.AccessMode.MANUAL:
+        raise ValidationError(_("Manual additions are disabled for this team."))
+    if reason := registration_closed_reason(captain.season, captain.user):
+        raise ValidationError(reason)
+    if captain.team.memberships.count() >= captain.season.max_team_size:
+        raise ValidationError(_("This team is full."))
+    return captain
+
+
+@transaction.atomic
+def add_player(
+    *, season_id: int, team_id: int, user: User, profile: Profile, game_role: str
+) -> Membership:
+    from accounts.services import create_notification
+
+    captain = manual_captain(season_id=season_id, team_id=team_id, user=user)
+    if game_role not in GameRole.values:
+        raise ValidationError(_("Choose a valid game role."))
+    season = captain.season
+    at = now_ts()
+    account, _created = MinecraftAccount.objects.update_or_create(
+        uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": at}
+    )
+    player = account.user
+    if has_active_ban(season, player, account):
+        raise ValidationError(_("This player is banned from participating in this season."))
+    occupied = Q(account=account)
+    if player is not None:
+        occupied |= Q(user=player)
+    if season.memberships.filter(occupied).exists():
+        raise ValidationError(_("This player already belongs to a team in this season."))
+    member = Membership.objects.create(
+        team=captain.team,
+        season=season,
+        user=player,
+        account=account,
+        game_role=game_role,
+        joined_at=at,
+    )
+    if player is not None:
+        start_verification_deadline(member.pk, new_entry=True)
+        create_notification(player, "team_added", {"team_name": captain.team.name})
+    if captain.user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=captain.user,
+            action="add",
+            object_type="membership",
+            object_id=member.pk,
+            after={
+                "season_id": season_id,
+                "team_id": team_id,
+                "account_id": account.pk,
+                "user_id": member.user_id,
+                "game_role": game_role,
+            },
+        )
+    return member
+
+
 def remove_member(member: Membership) -> int | None:
     """Вызывать внутри транзакции. Возвращает ID нового капитана, если он сменился."""
     team = member.team
@@ -346,7 +416,7 @@ def _notify_deadline(member: Membership, kind: str) -> None:
         create_notification(captain.user, kind, data)
 
 
-def _start_deadline(member: Membership, *, at: int) -> None:
+def _start_deadline(member: Membership, *, at: int, new_entry: bool = False) -> None:
     race = nearest_race(member.season, at=at)
     prefix = "verification" if member.account_id else "rebind"
     if race and race.status == Race.Status.RUNNING:
@@ -363,6 +433,13 @@ def _start_deadline(member: Membership, *, at: int) -> None:
     else:
         deadline = deadline_before_start(race.starts_at, at=at) if race else at + 86400
         if deadline <= at:
+            if new_entry:
+                raise ValidationError(
+                    _(
+                        "The race starts in three hours or less. The player must verify their "
+                        "Minecraft account through Microsoft before you can add them."
+                    )
+                )
             member.rebind_deadline_at = None
             _notify_deadline(member, f"{prefix}_removed")
             remove_member(member)
@@ -374,11 +451,15 @@ def _start_deadline(member: Membership, *, at: int) -> None:
 
 
 @transaction.atomic
-def start_verification_deadline(member_id: int, *, linked_at: int | None = None) -> None:
+def start_verification_deadline(
+    member_id: int, *, linked_at: int | None = None, new_entry: bool = False
+) -> None:
     """Вызывать при ручном добавлении игрока или привязке ранее добавленного ника."""
     member = _awaiting_verification().filter(pk=member_id).first()
     if member and not _waiting_for_finish(member).exists():
-        _start_deadline(member, at=member.joined_at if linked_at is None else linked_at)
+        _start_deadline(
+            member, at=member.joined_at if linked_at is None else linked_at, new_entry=new_entry
+        )
 
 
 def _waiting_for_finish(member: Membership) -> QuerySet[Schedule]:

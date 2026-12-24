@@ -19,6 +19,7 @@ from seasons import views as season_views
 from seasons.admin import site
 from teams.views import (
     team_access,
+    team_add,
     team_create,
     team_invites,
     team_join,
@@ -35,6 +36,7 @@ urlpatterns = [
     ),
     path("seasons/<int:season_id>/teams/new/", team_create, name="team_create"),
     path("seasons/<int:season_id>/teams/<int:team_id>/access/", team_access, name="team_access"),
+    path("seasons/<int:season_id>/teams/<int:team_id>/add/", team_add, name="team_add"),
     path("seasons/<int:season_id>/teams/<int:team_id>/invites/", team_invites, name="team_invites"),
     path(
         "seasons/<int:season_id>/teams/<int:team_id>/invites/<int:invite_id>/revoke/",

@@ -35,6 +35,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             "teams": season_teams(season),
             "my_team_id": member.team_id if member else None,
             "access_form": access_form,
+            "is_captain": member and member.is_captain,
             "closed_reason": registration_closed_reason(season, request.user),
         },
     )

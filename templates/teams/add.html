@@ -1,0 +1,18 @@
+{% extends "seasons/list.html" %}
+{% load i18n %}
+{% block title %}{% translate "Add player" %} · {{ team.name }} · ElytraRace{% endblock %}
+{% block content %}
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
+<h1>{% translate "Add player" %} · <bdi>{{ team.name }}</bdi></h1>
+<form method="post" class="profile-card team-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div>{{ form.nickname.as_field_group }}</div>
+  <fieldset>
+    <legend>{{ form.game_role.label }}</legend>
+    {{ form.game_role.errors }}
+    {{ form.game_role }}
+  </fieldset>
+  <button class="btn btn--primary btn--sm" type="submit"><span>{% translate "Add to team" %}</span></button>
+</form>
+{% endblock %}

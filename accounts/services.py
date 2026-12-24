@@ -287,10 +287,7 @@ def unlink_minecraft(user: User, account_id: int) -> None:
     _release(user, account, replacement=None, at=now_ts())
 
 
-def search_minecraft(
-    user: User, nickname: str, *, replace_id: int | None = None
-) -> tuple[str, str, bool]:
-    source = _source_account(user, replace_id)
+def lookup_minecraft(user: User, nickname: str) -> mojang.Profile:
     _count_search(user.pk)
     result = mojang.by_nickname(nickname)
     if result == mojang.LookupFailure.INVALID:
@@ -300,6 +297,14 @@ def search_minecraft(
     if result == mojang.LookupFailure.UNAVAILABLE:
         raise ValidationError(_("Mojang is temporarily unavailable. Try again later."))
 
+    return result
+
+
+def search_minecraft(
+    user: User, nickname: str, *, replace_id: int | None = None
+) -> tuple[str, str, bool]:
+    source = _source_account(user, replace_id)
+    result = lookup_minecraft(user, nickname)
     if source and source.uuid == result.uuid:
         raise ValidationError(_("Choose a different Minecraft account."))
     account = MinecraftAccount.objects.filter(uuid=result.uuid, user__isnull=False).first()

@@ -41,6 +41,13 @@ class TeamCreationForm(TeamAccessForm):
     )
 
 
+class ManualPlayerForm(forms.Form):
+    nickname = forms.CharField(label=_("Minecraft Java nickname"), max_length=16)
+    game_role = forms.ChoiceField(
+        label=_("Player role"), choices=GameRole.choices, widget=forms.RadioSelect
+    )
+
+
 class TeamJoinForm(forms.Form):
     game_role = forms.ChoiceField(
         label=_("Your game role"), choices=GameRole.choices, widget=forms.RadioSelect

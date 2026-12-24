@@ -941,8 +941,8 @@ msgstr "Режим доступа команды сохранён."
 msgid "Choose a valid team access mode."
 msgstr "Выберите допустимый режим доступа команды."
 
-msgid "Only the team captain can change access."
-msgstr "Только капитан команды может менять режим доступа."
+msgid "Only the team captain can perform this action."
+msgstr "Только капитан команды может выполнить это действие."
 
 msgid "Team access can only be changed during a running season."
 msgstr "Менять режим доступа можно только в идущем сезоне."
@@ -1006,3 +1006,31 @@ msgstr "Отключить"
 
 msgid "No active invitations."
 msgstr "Нет действующих приглашений."
+
+msgid "Manual additions are disabled for this team."
+msgstr "В этой команде отключено ручное добавление игроков."
+
+msgid "This player is banned from participating in this season."
+msgstr "Этому игроку запрещено участвовать в сезоне."
+
+msgid "This player already belongs to a team in this season."
+msgstr "Игрок уже состоит в команде этого сезона."
+
+msgid "The race starts in three hours or less. The player must verify their Minecraft account through Microsoft before you can add them."
+msgstr "До старта осталось не больше трёх часов. Чтобы добавить игрока, попросите его сначала подтвердить владение Minecraft-аккаунтом через Microsoft."
+
+msgid "Player role"
+msgstr "Игровая роль"
+
+msgid "Add player"
+msgstr "Добавить игрока"
+
+msgid "Add to team"
+msgstr "Добавить в команду"
+
+#, python-format
+msgid "Player %(nickname)s added to the team."
+msgstr "Игрок %(nickname)s добавлен в команду."
+
+msgid "Add"
+msgstr "Добавить"

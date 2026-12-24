@@ -37,6 +37,9 @@
       {% if team.pk == my_team_id %}
         {% if access_form or not closed_reason %}
           <div class="team-actions">
+            {% if is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}
+              <a class="btn btn--dark btn--sm" href="{% url 'team_add' season.pk team.pk %}"><span>{% translate "Add" %}</span></a>
+            {% endif %}
             {% if access_form %}
               {% if team.access_mode == "invite" %}
                 <a class="btn btn--dark btn--sm" href="{% url 'team_invites' season.pk team.pk %}"><span>{% translate "Invitations" %}</span></a>

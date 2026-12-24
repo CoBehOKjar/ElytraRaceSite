@@ -8,11 +8,13 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.services import SearchLimitExceeded, lookup_minecraft
 from seasons.services import visible_seasons
-from teams.forms import InviteForm, TeamCreationForm, TeamJoinForm
+from teams.forms import InviteForm, ManualPlayerForm, TeamCreationForm, TeamJoinForm
 from teams.models import TEAM_COLOR_HEX, TeamColor
 from teams.services import (
     active_invites,
+    add_player,
     change_team_access,
     create_invite,
     create_team,
@@ -21,6 +23,7 @@ from teams.services import (
     join_account,
     join_team,
     leave_team,
+    manual_captain,
     revoke_invite,
 )
 
@@ -44,6 +47,45 @@ def team_create(request: HttpRequest, season_id: int) -> HttpResponse:
     taken = set(season.teams.values_list("color", flat=True))
     colors = [(color, TEAM_COLOR_HEX[color], color in taken) for color in TeamColor]
     return render(request, "teams/create.html", {"season": season, "form": form, "colors": colors})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def team_add(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    try:
+        captain = manual_captain(season_id=season_id, team_id=team_id, user=request.user)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        return redirect("season_detail", season_id=season_id)
+    form = ManualPlayerForm(request.POST if request.method == "POST" else None)
+    status = 200
+    if form.is_valid():
+        try:
+            profile = lookup_minecraft(request.user, form.cleaned_data["nickname"])
+            add_player(
+                season_id=season_id,
+                team_id=team_id,
+                user=request.user,
+                profile=profile,
+                game_role=form.cleaned_data["game_role"],
+            )
+        except ValidationError as error:
+            form.add_error(None, error)
+            if isinstance(error, SearchLimitExceeded):
+                status = 429
+        else:
+            messages.success(
+                request,
+                _("Player %(nickname)s added to the team.") % {"nickname": profile.nickname},
+            )
+            return redirect("season_detail", season_id=season_id)
+    return render(
+        request,
+        "teams/add.html",
+        {"season": season, "team": captain.team, "form": form},
+        status=status,
+    )
 
 
 @login_required
