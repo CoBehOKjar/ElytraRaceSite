@@ -233,3 +233,36 @@ main > .season-caption::before { display: none; }
   .team-actions:has(.role-swap) .access-toggle { gap: 5px; }
   .team-actions .role-swap summary { white-space: normal; flex: 1 1 70px; max-width: 140px; }
 }
+
+.team-editor { max-width: 860px; container-type: inline-size; }
+.team-editor .mc-actions { margin: 24px 0 0; }
+.team-delete { margin-left: auto; max-width: 100%; }
+.team-delete summary { list-style: none; }
+.team-delete svg { display: none; transform: skewX(calc(var(--skew) * -1)); }
+.team-delete summary::-webkit-details-marker,
+.team-delete:not([open]) .btn--ghost,
+.team-delete[open] summary .btn--danger { display: none; }
+.team-delete[open] {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: end;
+  gap: 16px;
+}
+.team-delete[open]::details-content, .team-delete form { display: contents; }
+.team-delete[open] summary { order: 1; }
+.team-delete p { grid-column: 1 / -1; justify-self: start; overflow-wrap: anywhere; }
+@container (max-width: 540px) {
+  .team-editor .mc-actions, .team-delete[open] { gap: 12px 4px; }
+  .team-editor .btn { padding-inline: 8px; font-size: 13px; }
+}
+@container (max-width: 390px) {
+  .team-delete summary .btn--danger { width: 46px; }
+  .team-delete summary .btn--danger span { position: absolute; clip-path: inset(50%); }
+  .team-delete svg { display: block; }
+}
+@container (max-width: 275px) {
+  .team-editor .mc-actions { column-gap: 0; }
+  .team-editor .mc-actions > .btn { margin-inline: 4px; padding-inline: 3px; font-size: 12px; }
+}

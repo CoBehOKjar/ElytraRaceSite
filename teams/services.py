@@ -389,13 +389,34 @@ def add_player(
     return member
 
 
+def _disband_team(team: Team) -> None:
+    waiting = [f"rebind:{pk}" for pk in team.memberships.values_list("pk", flat=True)]
+    Schedule.objects.filter(func=_WAIT_TASK, name__in=waiting).delete()
+    team.delete()
+
+
+@transaction.atomic
+def delete_team(*, season_id: int, team_id: int, user: User) -> None:
+    captain = editing_captain(season_id=season_id, team_id=team_id, user=user)
+    team = captain.team
+    _disband_team(team)
+    if captain.user.role != User.Role.PLAYER:
+        AuditLog.objects.create(
+            actor_user=captain.user,
+            action="delete",
+            object_type="team",
+            object_id=team_id,
+            before={"season_id": season_id, "name": team.name, "color": team.color},
+        )
+
+
 def remove_member(member: Membership) -> int | None:
     """Вызывать внутри транзакции. Возвращает ID нового капитана, если он сменился."""
     team = member.team
     member.delete()
     registered = list(team.memberships.filter(user_id__isnull=False).values_list("pk", flat=True))
     if not registered:
-        team.delete()
+        _disband_team(team)
     elif member.is_captain:
         successor = choice(registered)
         team.memberships.filter(pk=successor).update(is_captain=True)

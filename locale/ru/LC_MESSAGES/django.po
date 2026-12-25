@@ -1080,3 +1080,18 @@ msgstr "Изменить название и цвет команды"
 
 msgid "Team name and color"
 msgstr "Название и цвет команды"
+
+msgid "Delete team"
+msgstr "Удалить команду"
+
+msgid "Delete “%(name)s”? All members will lose their places and all invitations will stop working. This cannot be undone."
+msgstr "Удалить команду «%(name)s»? Все участники потеряют места, а приглашения перестанут действовать. Отменить удаление нельзя."
+
+msgid "Confirm deletion"
+msgstr "Подтвердить удаление"
+
+msgid "Confirm team deletion."
+msgstr "Подтвердите удаление команды."
+
+msgid "Team deleted."
+msgstr "Команда удалена."

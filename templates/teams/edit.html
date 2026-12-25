@@ -4,12 +4,30 @@
 {% block content %}
 <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
 <h1>{% translate "Team name and color" %}</h1>
-<form method="post" class="profile-card team-form">
-  {% csrf_token %}
-  {% include "teams/details_fields.html" %}
+<div class="profile-card team-editor">
+  <form method="post" class="team-form" id="team-details">
+    {% csrf_token %}
+    {% include "teams/details_fields.html" %}
+  </form>
   <div class="mc-actions">
-    <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
+    <button class="btn btn--primary" type="submit" form="team-details"><span>{% translate "Save" %}</span></button>
     <a class="btn btn--ghost btn--sm" href="{% url 'season_detail' season.pk %}"><span>{% translate "Cancel" %}</span></a>
+    <details class="team-delete">
+      <summary>
+        <span class="btn btn--danger">
+          <span>{% translate "Delete team" %}</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>
+          </svg>
+        </span>
+        <span class="btn btn--ghost btn--sm"><span>{% translate "Cancel" %}</span></span>
+      </summary>
+      <form method="post" action="{% url 'team_delete' season.pk team.pk %}">
+        {% csrf_token %}
+        <p>{% blocktranslate with name=team.name %}Delete “{{ name }}”? All members will lose their places and all invitations will stop working. This cannot be undone.{% endblocktranslate %}</p>
+        <button class="btn btn--danger" type="submit" name="confirm" value="yes"><span>{% translate "Confirm deletion" %}</span></button>
+      </form>
+    </details>
   </div>
-</form>
+</div>
 {% endblock %}

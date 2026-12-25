@@ -28,6 +28,7 @@ from teams.services import (
     change_team_access,
     create_invite,
     create_team,
+    delete_team,
     edit_team,
     editing_captain,
     eligible_account,
@@ -75,8 +76,29 @@ def team_edit(request: HttpRequest, season_id: int, team_id: int) -> HttpRespons
     return render(
         request,
         "teams/edit.html",
-        {"season": season, "form": form, "colors": _team_colors(season, exclude_id=team.pk)},
+        {
+            "season": season,
+            "team": team,
+            "form": form,
+            "colors": _team_colors(season, exclude_id=team.pk),
+        },
     )
+
+
+@login_required
+@require_POST
+def team_delete(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    if request.POST.get("confirm") != "yes":
+        messages.error(request, _("Confirm team deletion."))
+        return redirect("team_edit", season_id=season.pk, team_id=team_id)
+    try:
+        delete_team(season_id=season.pk, team_id=team_id, user=request.user)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(request, _("Team deleted."))
+    return redirect("season_detail", season_id=season.pk)
 
 
 @login_required
