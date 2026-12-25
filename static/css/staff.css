@@ -40,3 +40,62 @@
 @media (min-width: 640px) {
   .staff-tabs a { flex: 0 1 auto; }
 }
+
+.role-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+
+.role-form + .role-form, .role-divider {
+  margin: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+.role-form small { display: block; color: var(--muted); }
+.role-form label { display: grid; gap: 8px; min-width: 0; }
+.role-form label span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.role-form b { color: var(--accent); }
+.role-form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  font: 15px var(--font);
+  color: var(--text);
+  background-color: var(--deep);
+  border: 2px solid var(--border);
+  border-left-width: 4px;
+}
+.role-form :is(input, select):hover { border-color: #52606d; }
+.role-form :is(input, select):focus { border-color: var(--accent); background-color: #161b20; }
+.role-form input[aria-invalid] { border-color: #e5533d; }
+#search-error { color: #ff8877; }
+.role-form select {
+  appearance: none;
+  padding-right: 48px;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--bg) 50%),
+    linear-gradient(135deg, var(--bg) 50%, transparent 50%),
+    linear-gradient(var(--accent), var(--accent));
+  background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%, 100% 0;
+  background-size: 6px 6px, 6px 6px, 34px 100%;
+  background-repeat: no-repeat;
+}
+
+@media (min-width: 821px) {
+  .role-form { flex-direction: row; align-items: end; }
+  .role-form > div { flex: 2; min-width: 0; }
+  .role-form label { flex: 1 0 220px; }
+}

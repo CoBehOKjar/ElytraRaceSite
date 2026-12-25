@@ -13,6 +13,9 @@
   {% endfor %}
 </nav>
 <section class="staff-panel">
+  {% if current.name == "access" %}
+    {% include "core/roles.html" %}
+  {% endif %}
   <h2>{% translate "Your permissions" %} · {{ user.get_role_display }}</h2>
   <ul>
     {% if current.name == "moderation" %}

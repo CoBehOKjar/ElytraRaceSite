@@ -1141,3 +1141,43 @@ msgstr "Назначать роли пользователям сайта."
 
 msgid "Archive seasons and races."
 msgstr "Отправлять сезоны и гонки в архив."
+
+msgid "Site roles"
+msgstr "Роли на сайте"
+
+msgid "Discord name, Minecraft nickname or full Discord ID"
+msgstr "Имя в Discord, ник Minecraft или полный Discord ID"
+
+msgid "Find user"
+msgstr "Найти игрока"
+
+msgid "Discord ID"
+msgstr "Discord ID"
+
+msgid "You"
+msgstr "Вы"
+
+msgid "New role"
+msgstr "Новая роль"
+
+msgid "Choose a role"
+msgstr "Выберите роль"
+
+msgid "No users found."
+msgstr "Игроки не найдены."
+
+msgid "Choose a valid site role."
+msgstr "Выберите роль из списка."
+
+msgid "This user is no longer available."
+msgstr "Пользователь больше недоступен."
+
+msgid "This user already has that role."
+msgstr "У пользователя уже есть эта роль."
+
+msgid "Assign another administrator before changing your own role."
+msgstr "Сначала назначьте другого админа, затем измените свою роль."
+
+#, python-format
+msgid "New role for user #%(id)s: %(role)s."
+msgstr "Пользователю №%(id)s назначена роль «%(role)s»."

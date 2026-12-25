@@ -1,0 +1,39 @@
+{% load i18n %}
+<h2>{% translate "Site roles" %}</h2>
+<form class="role-form" method="post" action="{% url 'staff:search_users' %}">
+  {% csrf_token %}
+  <label>
+    <span>{% translate "Discord name, Minecraft nickname or full Discord ID" %} <b aria-hidden="true">*</b></span>
+    <input type="search" name="query" value="{{ query }}" required{% if search_error %} aria-invalid="true" aria-describedby="search-error"{% endif %}>
+  </label>
+  <button class="btn btn--primary" type="submit"><span>{% translate "Find user" %}</span></button>
+</form>
+{% if search_error %}
+  <p id="search-error" role="alert">{{ search_error }}</p>
+{% elif query %}
+  {% for player in results %}
+    <form class="role-form" method="post" action="{% url 'staff:change_role' player.pk %}">
+      {% csrf_token %}
+      <div>
+        <strong><bdi>{{ player.display_name|default:_("Player") }}</bdi> №{{ player.pk }}</strong>
+        {% if player.pk == user.pk %}({% translate "You" %}){% endif %}
+        {% if player.discord_id %}<small>{% translate "Discord ID" %} {{ player.discord_id }}</small>{% endif %}
+        {% if player.nickname %}<small>Minecraft · <bdi>{{ player.nickname }}</bdi></small>{% endif %}
+        <small>{{ player.get_role_display }}</small>
+      </div>
+      <label>
+        <span>{% translate "New role" %} <b aria-hidden="true">*</b></span>
+        <select name="role" required>
+          <option value="">{% translate "Choose a role" %}</option>
+          {% for value, label in roles %}
+            {% if value != player.role %}<option value="{{ value }}">{{ label }}</option>{% endif %}
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
+    </form>
+  {% empty %}
+    <p>{% translate "No users found." %}</p>
+  {% endfor %}
+{% endif %}
+<hr class="role-divider">

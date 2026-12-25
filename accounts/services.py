@@ -10,9 +10,9 @@ from zoneinfo import ZoneInfo
 
 from allauth.socialaccount.models import SocialAccount
 from django.core.cache import cache
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
-from django.db.models import Q
+from django.db.models import F, OuterRef, Q
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 from django_q.tasks import async_task
@@ -221,6 +221,60 @@ def set_first_admin(discord_id: str) -> User:
 
     user.role = User.Role.ADMIN
     user.save(update_fields=["role"])
+    return user
+
+
+def search_role_users(actor: User, query: str) -> list[User]:
+    if actor.role != User.Role.ADMIN or actor.is_anonymized:
+        raise PermissionDenied
+    query = query.strip().casefold()
+    if not query:
+        return []
+    _count_search(actor.pk)
+    discord = SocialAccount.objects.filter(provider="discord", user_id=OuterRef("pk"))
+    users = (
+        User.objects.filter(is_anonymized=False)
+        .only("display_name", "role")
+        .annotate(discord_id=discord.values("uid")[:1], nickname=F("minecraft_account__nickname"))
+        .order_by("display_name", "pk")
+    )
+    # SQLite не учитывает регистр кириллицы при поиске через icontains.
+    return [
+        user
+        for user in users.iterator()
+        if query == user.discord_id
+        or query in (user.display_name or "").casefold()
+        or query in (user.nickname or "").casefold()
+    ]
+
+
+@transaction.atomic
+def change_user_role(*, actor: User, user_id: int, role: str) -> User:
+    users = User.objects.filter(is_anonymized=False)
+    admins = users.filter(role=User.Role.ADMIN)
+    if not admins.filter(pk=actor.pk).exists():
+        raise PermissionDenied
+    if role not in User.Role.values:
+        raise ValidationError(_("Choose a valid site role."))
+    user = users.filter(pk=user_id).first()
+    if user is None:
+        raise ValidationError(_("This user is no longer available."))
+    if user.role == role:
+        raise ValidationError(_("This user already has that role."))
+    if actor.pk == user.pk and not admins.exclude(pk=actor.pk).exists():
+        raise ValidationError(_("Assign another administrator before changing your own role."))
+
+    previous = user.role
+    user.role = role
+    user.save(update_fields=["role"])
+    record_audit(
+        actor_user=actor,
+        action="role_change",
+        object_type="user",
+        object_id=user.pk,
+        before={"role": previous},
+        after={"role": role},
+    )
     return user
 
 
