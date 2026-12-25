@@ -66,5 +66,6 @@ urlpatterns = [
     path("profile/minecraft/microsoft/callback/", microsoft_callback, name="microsoft_callback"),
     path("profile/minecraft/skin/", minecraft_skin, name="minecraft_skin"),
     path("accounts/", include("allauth.urls")),
+    path("staff/", include("core.staff")),
     path("admin/", site.urls),
 ]

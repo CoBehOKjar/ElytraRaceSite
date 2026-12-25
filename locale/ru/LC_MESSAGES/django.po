@@ -1099,3 +1099,45 @@ msgstr "Команда удалена."
 #, python-format
 msgid "No places available for the role “%(role)s”. Team limit: %(limit)s."
 msgstr "Нет свободных мест для роли «%(role)s». Лимит на команду — %(limit)s."
+
+msgid "Management"
+msgstr "Управление"
+
+msgid "Moderation"
+msgstr "Модерация"
+
+msgid "Roles and archives"
+msgstr "Роли и архив"
+
+msgid "Your permissions"
+msgstr "Ваши права"
+
+msgid "Move players between teams, remove them or add them above the limit."
+msgstr "Перемещать игроков между командами, исключать их и добавлять сверх лимита."
+
+msgid "Review team captains’ requests to change the roster."
+msgstr "Рассматривать заявки капитанов на изменение состава."
+
+msgid "View bans, issue season or global bans and lift them."
+msgstr "Просматривать список банов, выдавать и снимать сезонные и глобальные баны."
+
+msgid "Read the audit log."
+msgstr "Читать журнал действий."
+
+msgid "Create seasons and races, edit settings and change statuses."
+msgstr "Создавать сезоны и гонки, менять их настройки и статусы."
+
+msgid "Set team and role limits and points for each place."
+msgstr "Задавать лимиты команд и ролей, настраивать очки за места."
+
+msgid "Edit the rules, record results and apply penalties."
+msgstr "Редактировать регламент, вносить результаты и штрафы."
+
+msgid "Create and revoke API keys."
+msgstr "Создавать и отзывать API-ключи."
+
+msgid "Assign roles to site users."
+msgstr "Назначать роли пользователям сайта."
+
+msgid "Archive seasons and races."
+msgstr "Отправлять сезоны и гонки в архив."

@@ -1,0 +1,42 @@
+.staff-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-right: 10px;
+  border-bottom: 4px solid var(--accent);
+}
+
+.staff-tabs a {
+  flex: 1 1 100%;
+  margin-right: -10px;
+  padding: 12px 26px;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  color: var(--muted);
+  background: var(--surface);
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+
+.staff-tabs a:hover { color: var(--text); background: #323d47; }
+.staff-tabs a[aria-current] { color: var(--bg); background: var(--accent); }
+.staff-tabs a:focus-visible { text-decoration: underline 3px; text-underline-offset: 4px; }
+
+.staff-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 0;
+  padding: 24px;
+}
+
+.staff-panel h2 { font-size: 20px; margin: 0 0 20px; }
+.staff-panel ul { margin: 0; padding-left: 20px; list-style: square; }
+.staff-panel li::marker { color: var(--accent); }
+.staff-panel li + li { margin-top: 12px; }
+
+@media (min-width: 640px) {
+  .staff-tabs a { flex: 0 1 auto; }
+}

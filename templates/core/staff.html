@@ -1,0 +1,34 @@
+{% extends "account/profile.html" %}
+{% load i18n static %}
+{% block title %}{{ current.label }} · {% translate "Management" %} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/staff.css' %}">
+{% endblock %}
+{% block content %}
+<h1>{% translate "Management" %}</h1>
+<nav class="staff-tabs" aria-label="{% translate 'Management' %}">
+  {% for tab in tabs %}
+    <a href="{% url 'staff:'|add:tab.name %}"{% if tab == current %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+  {% endfor %}
+</nav>
+<section class="staff-panel">
+  <h2>{% translate "Your permissions" %} · {{ user.get_role_display }}</h2>
+  <ul>
+    {% if current.name == "moderation" %}
+      <li>{% translate "Move players between teams, remove them or add them above the limit." %}</li>
+      <li>{% translate "Review team captains’ requests to change the roster." %}</li>
+      <li>{% translate "View bans, issue season or global bans and lift them." %}</li>
+      <li>{% translate "Read the audit log." %}</li>
+    {% elif current.name == "events" %}
+      <li>{% translate "Create seasons and races, edit settings and change statuses." %}</li>
+      <li>{% translate "Set team and role limits and points for each place." %}</li>
+      <li>{% translate "Edit the rules, record results and apply penalties." %}</li>
+      <li>{% translate "Create and revoke API keys." %}</li>
+    {% elif current.name == "access" %}
+      <li>{% translate "Assign roles to site users." %}</li>
+      <li>{% translate "Archive seasons and races." %}</li>
+    {% endif %}
+  </ul>
+</section>
+{% endblock %}

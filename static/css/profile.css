@@ -437,3 +437,9 @@ main > h1::before, #notifications h2::before {
 @media (max-width: 480px) {
   .mc-controls .btn { min-height: 44px; }
 }
+
+/* С третьим пунктом меню оставляем место для профиля и уведомлений. */
+@media (821px <= width < 960px) {
+  .site-header__inner:has(> .site-nav li:nth-child(3)) { gap: 12px; }
+  .site-header__inner > .site-nav:has(li:nth-child(3)) a { padding-inline: 8px; }
+}
