@@ -110,7 +110,7 @@ def test_status_and_staff_audit(client, entry):
     user.role = User.Role.HELPER
     user.save()
     with (
-        patch("teams.services.AuditLog.objects.create", side_effect=RuntimeError),
+        patch("core.services.AuditLog.objects.create", side_effect=RuntimeError),
         pytest.raises(RuntimeError),
     ):
         client.post(url)

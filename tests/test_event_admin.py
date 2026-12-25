@@ -106,7 +106,7 @@ def test_audit_failure_rolls_back_changes(client: Client, operator: User) -> Non
     season = make_season()
     url = reverse("admin:seasons_season_change", args=[season.pk])
     with (
-        patch("seasons.services.AuditLog.objects.create", side_effect=IntegrityError),
+        patch("core.services.AuditLog.objects.create", side_effect=IntegrityError),
         pytest.raises(IntegrityError),
     ):
         client.post(url, {**SEASON, "status": "running"})

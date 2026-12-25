@@ -202,7 +202,7 @@ def test_staff_captain_audit_and_rollback(
     racer.season.save()
     url = swap_url(racer.team)
     with (
-        patch("teams.services.AuditLog.objects.create", side_effect=RuntimeError),
+        patch("core.services.AuditLog.objects.create", side_effect=RuntimeError),
         pytest.raises(RuntimeError),
     ):
         client.post(url, selection(racer, pit))

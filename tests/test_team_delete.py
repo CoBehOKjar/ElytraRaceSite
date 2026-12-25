@@ -104,7 +104,7 @@ def test_helper_captain_audited_atomically(client: Client, team: Team) -> None:
     captain.save(update_fields=["role"])
     team.season.races.update(status="running")
     with (
-        patch("teams.services.AuditLog.objects.create", side_effect=RuntimeError),
+        patch("core.services.AuditLog.objects.create", side_effect=RuntimeError),
         pytest.raises(RuntimeError),
     ):
         client.post(delete_url(team), {"confirm": "yes"})

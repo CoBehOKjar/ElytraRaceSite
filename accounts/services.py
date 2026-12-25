@@ -20,7 +20,7 @@ from django_q.tasks import async_task
 from accounts import discord, mojang
 from accounts.microsoft import TransferClaim
 from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
-from core.models import AuditLog
+from core.services import record_audit
 from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
 from teams.services import (
@@ -277,7 +277,7 @@ def _release(
     account.verified_at = None
     account.save(update_fields=["user", "verified", "verified_at"])
     if user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=user,
             action="settings_change",
             object_type="minecraft_account",

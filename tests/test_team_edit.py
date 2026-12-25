@@ -140,7 +140,7 @@ def test_staff_captain_and_audit(client: Client, team: Team) -> None:
     url = edit_url(team)
     data = {"name": "Искра", "color": "green"}
     with (
-        patch("teams.services.AuditLog.objects.create", side_effect=RuntimeError),
+        patch("core.services.AuditLog.objects.create", side_effect=RuntimeError),
         pytest.raises(RuntimeError),
     ):
         client.post(url, data)

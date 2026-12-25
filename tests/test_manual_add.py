@@ -215,7 +215,7 @@ def test_audit_and_rollback(client: Client, team: Team, lookup: Mock) -> None:
     player = make_user()
     make_account(uuid=PROFILE.uuid, user=player)
     with (
-        patch("teams.services.AuditLog.objects.create", side_effect=RuntimeError),
+        patch("core.services.AuditLog.objects.create", side_effect=RuntimeError),
         pytest.raises(RuntimeError),
     ):
         confirm(client, team)

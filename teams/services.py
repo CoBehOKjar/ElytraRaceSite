@@ -11,7 +11,7 @@ from django_q.models import Schedule
 
 from accounts.models import MinecraftAccount, User
 from accounts.mojang import Profile
-from core.models import AuditLog
+from core.services import record_audit
 from core.time import now_ts
 from seasons.models import Race, Season
 from seasons.services import nearest_race, registration_closed_reason
@@ -112,7 +112,7 @@ def create_team(
         season=season, team=team, user=user, account=account, game_role=game_role, is_captain=True
     )
     if user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=user,
             action="create",
             object_type="team",
@@ -175,7 +175,7 @@ def edit_team(
     team.name, team.color = name, color
     team.save(update_fields=["name", "color"])
     if captain.user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=captain.user,
             action="settings_change",
             object_type="team",
@@ -204,7 +204,7 @@ def change_team_access(*, season_id: int, team_id: int, user: User, access_mode:
     team.save(update_fields=["access_mode"])
     team.invites.filter(is_active=True).update(is_active=False)
     if captain.user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=captain.user,
             action="settings_change",
             object_type="team",
@@ -246,7 +246,7 @@ def create_invite(*, season_id: int, team_id: int, user: User, hours: int) -> In
         expires_at=created + hours * 3600,
     )
     if captain.user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=captain.user,
             action="create",
             object_type="invite",
@@ -262,7 +262,7 @@ def revoke_invite(*, season_id: int, team_id: int, user: User, invite_id: int) -
     if not active_invites(captain.team).filter(pk=invite_id).update(is_active=False):
         raise ValidationError(_("This invitation is invalid or has expired."))
     if captain.user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=captain.user,
             action="revoke",
             object_type="invite",
@@ -304,7 +304,7 @@ def join_team(
         season=team.season, team=team, user=user, account=account, game_role=game_role
     )
     if user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=user,
             action="join",
             object_type="membership",
@@ -394,7 +394,7 @@ def add_player(
         start_verification_deadline(member.pk, new_entry=True)
         create_notification(player, "team_added", {"team_name": captain.team.name})
     if captain.user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=captain.user,
             action="add",
             object_type="membership",
@@ -423,7 +423,7 @@ def delete_team(*, season_id: int, team_id: int, user: User) -> None:
     team = captain.team
     _disband_team(team)
     if captain.user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=captain.user,
             action="delete",
             object_type="team",
@@ -467,7 +467,7 @@ def leave_team(*, season_id: int, team_id: int, user: User) -> None:
     member_id = member.pk
     successor = remove_member(member)
     if user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=user,
             action="leave",
             object_type="membership",
@@ -670,7 +670,7 @@ def _remove_manual_duplicate(entry: Membership, account: MinecraftAccount, user:
 
     captain = entry.team.memberships.select_related("user").filter(is_captain=True).first()
     if user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=user,
             action="remove_duplicate",
             object_type="membership",
@@ -731,7 +731,7 @@ def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> No
             if not Membership.objects.filter(pk=member.pk).exists():
                 continue
         if user.role != User.Role.PLAYER:
-            AuditLog.objects.create(
+            record_audit(
                 actor_user=user,
                 action="link",
                 object_type="membership",
@@ -791,7 +791,7 @@ def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stop
     )
     Membership.objects.bulk_update([outgoing, incoming], ["game_role"])
     if captain.user.role != User.Role.PLAYER:
-        AuditLog.objects.create(
+        record_audit(
             actor_user=captain.user,
             action="swap_roles",
             object_type="team",

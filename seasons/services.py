@@ -7,7 +7,7 @@ from django.db.models import Prefetch, QuerySet
 from django.utils.translation import gettext as _
 
 from accounts.models import User
-from core.models import AuditLog
+from core.services import record_audit
 from core.time import now_ts
 from seasons.models import Race, Season
 from teams.models import TEAM_COLOR_HEX, Membership, Team
@@ -38,7 +38,7 @@ def save_with_audit(obj: Season | Race, actor: User) -> None:
     if before == after:
         return
     action = "create" if before is None else "settings_change"
-    AuditLog.objects.create(
+    record_audit(
         actor_user=actor,
         action="status_change" if status_changed else action,
         object_type=obj._meta.model_name,
