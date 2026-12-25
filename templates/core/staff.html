@@ -13,6 +13,7 @@
   {% endfor %}
 </nav>
 <section class="staff-panel">
+  {% block staff_content %}
   {% if current.name == "access" %}
     {% include "core/roles.html" %}
   {% endif %}
@@ -33,5 +34,9 @@
       <li>{% translate "Archive seasons and races." %}</li>
     {% endif %}
   </ul>
+  {% if current.name == "moderation" %}
+    <a class="btn btn--primary audit-link" href="{% url 'staff:audit' %}"><span>{% translate "Audit log" %}</span></a>
+  {% endif %}
+  {% endblock %}
 </section>
 {% endblock %}

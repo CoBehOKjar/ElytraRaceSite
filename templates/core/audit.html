@@ -1,0 +1,75 @@
+{% extends "core/staff.html" %}
+{% load i18n static notifications audit event_time %}
+{% block title %}{% translate "Audit log" %} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/audit.css' %}">
+{% endblock %}
+{% block staff_content %}
+<h2>{% translate "Audit log" %}</h2>
+<form class="audit-filters" method="get">
+  {% for field in form %}
+    <div>
+      {{ field.label_tag }}
+      {{ field }}
+      {{ field.errors }}
+    </div>
+  {% endfor %}
+  {{ form.non_field_errors }}
+  <div class="audit-actions">
+    <button class="btn btn--primary" type="submit"><span>{% translate "Apply filters" %}</span></button>
+    <a class="btn btn--ghost btn--sm" href="{% url 'staff:audit' %}"><span>{% translate "Reset filters" %}</span></a>
+  </div>
+</form>
+{% if page %}
+  <div class="audit-scroll" tabindex="0" role="region" aria-label="{% translate 'Audit log' %}">
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th scope="col">{% translate "Date and time" %}</th>
+          <th scope="col">{% translate "Author" %}</th>
+          <th scope="col">{% translate "Action" %}</th>
+          <th scope="col">{% translate "Object" %}</th>
+          <th scope="col">{% translate "Changes" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in page %}
+          <tr>
+            <td>{{ entry.created_at|notification_date:user.timezone|date:"d.m.Y" }}<br>
+              {{ entry.created_at|player_time:user.timezone }}
+            </td>
+            <td><bdi>{{ entry.actor_user|audit_author }}</bdi></td>
+            <td>{{ entry.action|audit_action }}</td>
+            <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}</td>
+            <td>
+              <details>
+                <summary>{% translate "Details" %}</summary>
+                <strong>{% translate "Before" %}</strong>
+                <pre>{{ entry.before|audit_snapshot }}</pre>
+                <strong>{% translate "After" %}</strong>
+                <pre>{{ entry.after|audit_snapshot }}</pre>
+              </details>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+    <nav class="audit-pages" aria-label="{% translate 'Pages' %}">
+      {% for number in numbers %}
+        {% if number == page.number %}
+          <span aria-current="page">{{ number }}</span>
+        {% elif number == page.paginator.ELLIPSIS %}
+          <span>{{ number }}</span>
+        {% else %}
+          <a href="{% querystring page=number %}">{{ number }}</a>
+        {% endif %}
+      {% endfor %}
+    </nav>
+  {% endif %}
+{% elif not form.errors %}
+  <p>{% translate "No matching entries." %}</p>
+{% endif %}
+{% endblock %}

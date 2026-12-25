@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path
@@ -16,7 +17,8 @@ from django.views.decorators.http import require_POST, require_safe
 from accounts import services
 from accounts.models import User, UserRole
 from core.decorators import role_required
-from core.services import has_role
+from core.forms import AuditFilters
+from core.services import filter_audit, has_role, staff_audit_entries
 
 
 @dataclass(frozen=True)
@@ -27,21 +29,25 @@ class StaffTab:
     minimum: UserRole
 
 
+MODERATION = StaffTab("moderation", "", _("Moderation"), UserRole.HELPER)
 ACCESS = StaffTab("access", "access/", _("Roles and archives"), UserRole.ADMIN)
 TABS = (
-    StaffTab("moderation", "", _("Moderation"), UserRole.HELPER),
+    MODERATION,
     StaffTab("events", "events/", _("Seasons and races"), UserRole.ORGANIZER),
     ACCESS,
 )
 
 
 def _render_tab(
-    request: HttpRequest, tab: StaffTab, *, status: int = 200, **extra: object
+    request: HttpRequest,
+    tab: StaffTab,
+    *,
+    status: int = 200,
+    template: str = "core/staff.html",
+    **extra: object,
 ) -> HttpResponse:
     tabs = [item for item in TABS if has_role(request.user, item.minimum)]
-    return render(
-        request, "core/staff.html", {"tabs": tabs, "current": tab, **extra}, status=status
-    )
+    return render(request, template, {"tabs": tabs, "current": tab, **extra}, status=status)
 
 
 @require_safe
@@ -92,8 +98,26 @@ def change_role(request: HttpRequest, user_id: int) -> HttpResponse:
     return redirect("staff:access")
 
 
+@role_required(UserRole.HELPER)
+@require_safe
+@never_cache
+def audit_log(request: HttpRequest) -> HttpResponse:
+    entries = staff_audit_entries()
+    form = AuditFilters(request.GET, entries)
+    page = numbers = None
+    if form.is_valid():
+        filtered = filter_audit(entries, zone=request.user.timezone, **form.cleaned_data)
+        paginator = Paginator(filtered, 25)
+        page = paginator.get_page(request.GET.get("page"))
+        numbers = paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1)
+    return _render_tab(
+        request, MODERATION, template="core/audit.html", form=form, page=page, numbers=numbers
+    )
+
+
 app_name = "staff"
 urlpatterns = [
+    path("audit/", audit_log, name="audit"),
     path("access/search/", search_users, name="search_users"),
     path("access/users/<int:user_id>/skin/", player_skin, name="player_skin"),
     path("access/users/<int:user_id>/role/", change_role, name="change_role"),

@@ -1,0 +1,146 @@
+from datetime import UTC, datetime
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from accounts.models import User
+from core.models import AuditLog
+from tests.factories import make_user
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def viewer(client: Client) -> User:
+    user = make_user(role="helper", timezone="Asia/Tokyo")
+    client.force_login(user)
+    return user
+
+
+@pytest.mark.parametrize("role", [None, "player", "helper", "organizer", "admin"])
+def test_audit_access(client: Client, role: str | None) -> None:
+    if role:
+        client.force_login(make_user(role=role))
+    url = reverse("staff:audit")
+    response = client.get(url)
+    if not role:
+        assert response.url == f"{reverse('account_login')}?next={url}"
+    elif role == "player":
+        assert response.status_code == 403
+    else:
+        assert url in client.get(reverse("staff:moderation")).content.decode()
+        assert response.status_code == 200
+        assert "Записей не найдено" in response.content.decode()
+        assert client.post(url).status_code == 405
+
+
+def test_scope_and_escaping(client: Client, viewer: User) -> None:
+    admin = make_user(role="admin", display_name="HiddenAdmin")
+    former = make_user(role="player", display_name="<Pilot>")
+    for action, kind in [
+        ("create", "team"),
+        ("join", "membership"),
+        ("settings_change", "minecraft_account"),
+    ]:
+        AuditLog.objects.create(actor_user=admin, action=action, object_type=kind)
+    for action, kind in [
+        ("role_change", "user"),
+        ("kick", "membership"),
+        ("score_change", "score_entry"),
+    ]:
+        AuditLog.objects.create(
+            actor_user=former,
+            action=action,
+            object_type=kind,
+            object_id=42,
+            before={"name": "<script>bad()</script>"},
+            after={"name": "Ракета"},
+        )
+    response = client.get(reverse("staff:audit"))
+    html = response.content.decode()
+    assert len(response.context["page"]) == 3
+    assert "HiddenAdmin" not in html and 'value="join"' not in html
+    assert "&lt;Pilot&gt;" in html and "<Pilot>" not in html
+    assert "Пользователь | №42" in html and "Смена роли" in html
+    assert "Изменение счёта" in html and "Исключение из команды" in html
+    assert "&lt;script&gt;bad()" in html and "<script>bad()" not in html
+    assert "Ракета" in html
+
+
+def test_combined_filters_and_local_day(client: Client, viewer: User) -> None:
+    start = int(datetime(2027, 1, 1, 15, tzinfo=UTC).timestamp())
+    actor = make_user(display_name="First")
+    base = dict(
+        actor_user=actor, object_type="race", action="create", object_id=5, created_at=start
+    )
+    first = AuditLog.objects.create(**base)
+    last = AuditLog.objects.create(**{**base, "created_at": start + 86399})
+    for change in [
+        {"object_id": 6},
+        {"object_type": "season"},
+        {"action": "status_change"},
+        {"actor_user": viewer},
+        {"created_at": start - 1},
+        {"created_at": start + 86400},
+    ]:
+        AuditLog.objects.create(**{**base, **change})
+    response = client.get(
+        reverse("staff:audit"),
+        {
+            "action": "create",
+            "actor": actor.pk,
+            "object_type": "race",
+            "object_id": 5,
+            "start": "2027-01-02",
+            "end": "2027-01-02",
+        },
+    )
+    assert list(response.context["page"]) == [last, first]
+    html = response.content.decode()
+    assert "02.01.2027" in html and "00:00 (18:00 МСК)" in html
+
+
+def test_missing_and_anonymous_authors(client: Client, viewer: User) -> None:
+    anon = make_user(display_name="Private", is_anonymized=True)
+    AuditLog.objects.create(action="create", object_type="season", actor_user=anon)
+    unknown = AuditLog.objects.create(action="create", object_type="race")
+    url = reverse("staff:audit")
+    html = client.get(url).content.decode()
+    assert "Анонимный игрок" in html and "Private" not in html
+    assert "Автор неизвестен" in html
+    assert list(client.get(url, {"actor": "unknown"}).context["page"]) == [unknown]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"action": "join"},
+        {"object_id": "-1"},
+        {"actor": "invalid"},
+        {"start": "2027-01-02", "end": "2027-01-01"},
+        {"end": "2027-02-31"},
+    ],
+)
+def test_bad_filters_do_not_show_unfiltered_data(
+    client: Client, viewer: User, params: dict
+) -> None:
+    AuditLog.objects.create(action="create", object_type="season")
+    response = client.get(reverse("staff:audit"), params)
+    assert response.context["form"].errors
+    assert response.context["page"] is None
+
+
+def test_pagination_keeps_filters_and_stable_order(client: Client, viewer: User) -> None:
+    AuditLog.objects.bulk_create(
+        [
+            AuditLog(action="create", object_type="season", object_id=i, created_at=1)
+            for i in range(1, 27)
+        ]
+    )
+    url = reverse("staff:audit")
+    response = client.get(url, {"object_type": "season"})
+    assert 'href="?object_type=season&amp;page=2"' in response.content.decode()
+    assert response.context["page"][0].object_id == 26
+    second = client.get(url, {"object_type": "season", "page": 2})
+    assert [row.object_id for row in second.context["page"]] == [1]

@@ -1181,3 +1181,111 @@ msgstr "Сначала назначьте другого админа, зате�
 #, python-format
 msgid "New role for user #%(id)s: %(role)s."
 msgstr "Пользователю №%(id)s назначена роль «%(role)s»."
+
+msgid "Audit log"
+msgstr "Журнал действий"
+
+msgid "Apply filters"
+msgstr "Применить"
+
+msgid "Reset filters"
+msgstr "Сбросить"
+
+msgid "Date and time"
+msgstr "Дата и время"
+
+msgid "Author"
+msgstr "Автор"
+
+msgid "Action"
+msgstr "Действие"
+
+msgid "Object"
+msgstr "Объект"
+
+msgid "Changes"
+msgstr "Изменения"
+
+msgid "Details"
+msgstr "Подробнее"
+
+msgid "Before"
+msgstr "До"
+
+msgid "After"
+msgstr "После"
+
+msgid "Pages"
+msgstr "Страницы"
+
+msgid "No matching entries."
+msgstr "Записей не найдено."
+
+msgid "Object type"
+msgstr "Тип объекта"
+
+msgid "Object number"
+msgstr "Номер объекта"
+
+msgid "From date"
+msgstr "Дата с"
+
+msgid "To date"
+msgstr "Дата по"
+
+msgid "All"
+msgstr "Все"
+
+msgid "The end date must not precede the start date."
+msgstr "Конечная дата не может быть раньше начальной."
+
+msgid "Unknown author"
+msgstr "Автор неизвестен"
+
+msgid "Creation"
+msgstr "Создание"
+
+msgid "Settings change"
+msgstr "Изменение настроек"
+
+msgid "Status change"
+msgstr "Смена статуса"
+
+msgid "Role change"
+msgstr "Смена роли"
+
+msgid "Archive"
+msgstr "Архивация"
+
+msgid "Ban"
+msgstr "Бан"
+
+msgid "Unban"
+msgstr "Снятие бана"
+
+msgid "Kick"
+msgstr "Исключение из команды"
+
+msgid "Move"
+msgstr "Перемещение"
+
+msgid "Score change"
+msgstr "Изменение счёта"
+
+msgid "User"
+msgstr "Пользователь"
+
+msgid "Season"
+msgstr "Сезон"
+
+msgid "Race"
+msgstr "Гонка"
+
+msgid "Team"
+msgstr "Команда"
+
+msgid "Team member"
+msgstr "Участник команды"
+
+msgid "Score"
+msgstr "Результат"
