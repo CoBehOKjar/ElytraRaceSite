@@ -44,7 +44,12 @@ def team(client: Client) -> Team:
 def test_edit_form(client: Client, team: Team) -> None:
     make_team(team.season, color="blue")
     detail = reverse("season_detail", args=[team.season_id])
-    assert edit_url(team) in client.get(detail).text
+    card = client.get(detail).text
+    assert f'class="btn btn--primary btn--icon team-edit" href="{edit_url(team)}"' in card
+    assert 'aria-label="Изменить название и цвет команды · Красный"' in card
+    assert 'data-color="red"' in card
+    assert card.count('class="btn btn--primary btn--icon team-edit"') == 1
+    assert 'class="btn btn--primary btn--icon team-edit"' not in Client().get(detail).text
     page = client.get(edit_url(team)).text
     assert 'value="Ветер"' in page and 'maxlength="30"' in page
     assert page.count('name="color"') == 16

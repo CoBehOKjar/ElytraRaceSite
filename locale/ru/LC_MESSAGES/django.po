@@ -1075,8 +1075,8 @@ msgstr "Выберите цвет команды из списка."
 msgid "Team details saved."
 msgstr "Название и цвет команды сохранены."
 
-msgid "Name and color"
-msgstr "Название и цвет"
+msgid "Edit team name and color"
+msgstr "Изменить название и цвет команды"
 
 msgid "Team name and color"
 msgstr "Название и цвет команды"

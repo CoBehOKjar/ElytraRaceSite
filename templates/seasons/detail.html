@@ -13,16 +13,20 @@
   {% for team, color in teams %}
     <section class="profile-card">
       <h2>
-        <span class="team-color" style="background-color: {{ color }}" role="img"
-              aria-label="{{ team.get_color_display }}" title="{{ team.get_color_display }}"></span>
+        {% if team.pk == my_team_id and is_captain and not closed_reason %}
+          {% translate "Edit team name and color" as edit_label %}
+          <a class="btn btn--primary btn--icon team-edit" href="{% url 'team_edit' season.pk team.pk %}"
+             style="--team-color: {{ color }}"
+             aria-label="{{ edit_label }} · {{ team.get_color_display }}" title="{{ edit_label }} · {{ team.get_color_display }}">
+            <span data-color="{{ team.color }}" aria-hidden="true"></span>
+          </a>
+        {% else %}
+          <span class="team-color" style="background-color: {{ color }}" role="img"
+                aria-label="{{ team.get_color_display }}" title="{{ team.get_color_display }}"></span>
+        {% endif %}
         <bdi>{{ team.name }}</bdi>
       </h2>
-      <div class="team-access">
-        <span>{{ team.get_access_mode_display }}</span>
-        {% if team.pk == my_team_id and is_captain and not closed_reason %}
-          <a class="btn btn--ghost btn--sm" href="{% url 'team_edit' season.pk team.pk %}"><span>{% translate "Name and color" %}</span></a>
-        {% endif %}
-      </div>
+      <p class="team-access">{{ team.get_access_mode_display }}</p>
       <ul>
         {% for member in team.memberships.all %}
           <li>

@@ -1,7 +1,7 @@
 main { overflow-wrap: anywhere; }
 main a, .role b { color: var(--accent); }
 main h1 { margin: 20px 0; text-transform: none; }
-.season-link, .rosters li, .team-access {
+.season-link, .rosters li {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -20,6 +20,33 @@ main h1 { margin: 20px 0; text-transform: none; }
   height: 28px;
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
+.team-edit {
+  /* Наклон на 12° добавляет к видимой ширине 6px, как у плашки 34 × 28. */
+  flex: 0 0 28px;
+  min-height: 28px;
+  margin-inline: 3px;
+  padding: 0;
+  --btn-shadow: color-mix(in srgb, var(--team-color) 72%, black);
+  --btn-hover: color-mix(in srgb, var(--team-color) 88%, white);
+  background: var(--team-color);
+  color: #000;
+}
+.team-edit::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  transform: skewX(calc(var(--skew) * -1));
+}
+.team-edit :is([data-color="gray"], [data-color="purple"], [data-color="blue"],
+               [data-color="brown"], [data-color="green"], [data-color="red"],
+               [data-color="black"]) { color: #fff; }
+.team-edit span {
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url("../img/edit.svg") center / contain no-repeat;
+}
+.team-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .rosters ul { margin: 0; padding: 0; list-style: none; }
 .rosters li { padding: 12px 0; border-top: 1px solid var(--border); }
 .rosters li:last-child { padding-bottom: 0; }
@@ -56,7 +83,7 @@ main h1 { margin: 20px 0; text-transform: none; }
 }
 .palette input:disabled + .team-color { filter: grayscale(50%) brightness(90%); }
 .team-form .errorlist { color: #ff9988; }
-.rosters .btn--primary { margin-top: 20px; }
+.rosters .profile-card > .btn--primary { margin-top: 20px; }
 .rosters .profile-card { container-type: inline-size; }
 .team-actions {
   display: flex;
