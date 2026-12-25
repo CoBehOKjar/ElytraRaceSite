@@ -23,6 +23,7 @@ from teams.forms import (
 )
 from teams.models import TEAM_COLOR_HEX, TeamColor
 from teams.services import (
+    RoleLimitExceeded,
     active_invites,
     add_player,
     change_team_access,
@@ -143,13 +144,17 @@ def team_add(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse
         form = ConfirmPlayerForm(request.POST)
         try:
             if form.is_valid():
-                member = add_player(**target, token=token, **form.cleaned_data)
-                messages.success(
-                    request,
-                    _("Player %(nickname)s added to the team.")
-                    % {"nickname": member.account.nickname},
-                )
-                return redirect("season_detail", season_id=season_id)
+                try:
+                    member = add_player(**target, token=token, **form.cleaned_data)
+                except RoleLimitExceeded as error:
+                    form.add_error("game_role", error)
+                else:
+                    messages.success(
+                        request,
+                        _("Player %(nickname)s added to the team.")
+                        % {"nickname": member.account.nickname},
+                    )
+                    return redirect("season_detail", season_id=season_id)
             profile, _synced_at, _key = pending_player(**target, token=token)
             context.update(found=profile.nickname, token=token, preview=preview_id(token))
         except ValidationError as error:
@@ -240,6 +245,8 @@ def team_join(request: HttpRequest, season_id: int, team_id: int) -> HttpRespons
             )
             return redirect("season_detail", season_id=season_id)
         join_account(team, request.user, code=code)
+    except RoleLimitExceeded as error:
+        form.add_error("game_role", error)
     except ValidationError as error:
         reason = error.messages[0]
     return render(

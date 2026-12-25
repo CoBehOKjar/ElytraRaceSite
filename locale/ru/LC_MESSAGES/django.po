@@ -1095,3 +1095,7 @@ msgstr "Подтвердите удаление команды."
 
 msgid "Team deleted."
 msgstr "Команда удалена."
+
+#, python-format
+msgid "No places available for the role “%(role)s”. Team limit: %(limit)s."
+msgstr "Нет свободных мест для роли «%(role)s». Лимит на команду — %(limit)s."

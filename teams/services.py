@@ -1,3 +1,4 @@
+from collections import Counter
 from secrets import choice, token_urlsafe
 
 from django.core.cache import cache
@@ -46,6 +47,32 @@ def eligible_account(season: Season, user: User, *, creating: bool = True) -> Mi
     return account
 
 
+class RoleLimitExceeded(ValidationError):
+    """Можно повторить заявку с другой ролью."""
+
+
+def _check_team_size(team: Team) -> None:
+    if team.memberships.count() >= team.season.max_team_size:
+        raise ValidationError(_("This team is full."))
+
+
+def _check_role_limits(
+    season: Season, *, team: Team | None, added: tuple[str, ...], removed: tuple[str, ...] = ()
+) -> None:
+    if any(role not in GameRole.values for role in added):
+        raise ValidationError(_("Choose a valid game role."))
+    # При обмене проверяем только роли, для которых нужно дополнительное место.
+    increases = Counter(added) - Counter(removed)
+    for limit in season.role_limits.filter(game_role__in=increases.keys()):
+        role = limit.game_role
+        occupied = team.memberships.filter(game_role=role).count() if team else 0
+        if occupied + increases[role] > limit.max_per_team:
+            raise RoleLimitExceeded(
+                _("No places available for the role “%(role)s”. Team limit: %(limit)s.")
+                % {"role": GameRole(role).label, "limit": limit.max_per_team}
+            )
+
+
 def _validate_team_details(
     season: Season, name: str, color: str, *, exclude_id: int | None = None
 ) -> str:
@@ -78,8 +105,7 @@ def create_team(
     user = User.objects.get(pk=user.pk)
     account = eligible_account(season, user)
     name = _validate_team_details(season, name, color)
-    if game_role not in GameRole.values:
-        raise ValidationError(_("Choose a valid game role."))
+    _check_role_limits(season, team=None, added=(game_role,))
     validate_access_mode(access_mode)
     team = Team.objects.create(season=season, name=name, color=color, access_mode=access_mode)
     Membership.objects.create(
@@ -259,8 +285,7 @@ def join_account(team: Team, user: User, *, code: str | None = None) -> Minecraf
     if team.season.archived_at is not None:
         raise ValidationError(_("This team is not open for joining."))
     account = eligible_account(team.season, user, creating=False)
-    if team.memberships.count() >= team.season.max_team_size:
-        raise ValidationError(_("This team is full."))
+    _check_team_size(team)
     return account
 
 
@@ -274,8 +299,7 @@ def join_team(
         raise ValidationError(_("This team is no longer available.")) from error
     user = User.objects.get(pk=user.pk)
     account = join_account(team, user, code=code)
-    if game_role not in GameRole.values:
-        raise ValidationError(_("Choose a valid game role."))
+    _check_role_limits(team.season, team=team, added=(game_role,))
     member = Membership.objects.create(
         season=team.season, team=team, user=user, account=account, game_role=game_role
     )
@@ -301,8 +325,7 @@ def manual_captain(*, season_id: int, team_id: int, user: User) -> Membership:
         raise ValidationError(_("Manual additions are disabled for this team."))
     if reason := registration_closed_reason(captain.season, captain.user):
         raise ValidationError(reason)
-    if captain.team.memberships.count() >= captain.season.max_team_size:
-        raise ValidationError(_("This team is full."))
+    _check_team_size(captain.team)
     return captain
 
 
@@ -345,9 +368,8 @@ def add_player(
     profile, synced_at, key = pending_player(
         season_id=season_id, team_id=team_id, user=user, token=token
     )
-    if game_role not in GameRole.values:
-        raise ValidationError(_("Choose a valid game role."))
     season = captain.season
+    _check_role_limits(season, team=captain.team, added=(game_role,))
     at = now_ts()
     account, _created = MinecraftAccount.objects.update_or_create(
         uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": synced_at}
@@ -759,8 +781,14 @@ def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stop
     incoming = next((member for member in reserves if member.pk == pit_stopper), None)
     if outgoing is None or incoming is None:
         raise ValidationError(_("This swap is no longer available. Check the current roster."))
-    outgoing.game_role = GameRole.PIT_STOPPER
-    incoming.game_role = GameRole.RACER
+    previous = (outgoing.game_role, incoming.game_role)
+    outgoing.game_role, incoming.game_role = incoming.game_role, outgoing.game_role
+    _check_role_limits(
+        captain.season,
+        team=captain.team,
+        added=(outgoing.game_role, incoming.game_role),
+        removed=previous,
+    )
     Membership.objects.bulk_update([outgoing, incoming], ["game_role"])
     if captain.user.role != User.Role.PLAYER:
         AuditLog.objects.create(
