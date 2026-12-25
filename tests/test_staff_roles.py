@@ -130,3 +130,48 @@ def test_audit_failure_rolls_back_role(admin: User) -> None:
         change_user_role(actor=admin, user_id=target.pk, role="admin")
     target.refresh_from_db()
     assert target.role == "player"
+
+
+@pytest.mark.parametrize("role", User.Role.values)
+def test_current_role_selected(client: Client, admin: User, role: str) -> None:
+    player = make_user(display_name="Pilot", role=role)
+    response = client.post(reverse("staff:search_users"), {"query": "Pilot"})
+    html = response.content.decode()
+    assert f"</bdi> | №{player.pk}" in html
+    assert f"<span data-selection>{player.get_role_display()}</span>" in html
+    assert f'name="role" value="{role}" checked' in html
+    assert html.count('type="radio" name="role"') == 4
+    assert html.count(" checked") == 1
+    assert f"<small>{player.get_role_display()}</small>" not in html
+
+
+@pytest.mark.parametrize("avatar", [True, False])
+@pytest.mark.parametrize("linked", [True, False])
+def test_role_images(client: Client, admin: User, avatar: bool, linked: bool) -> None:
+    url = "https://cdn.discordapp.com/avatars/123/avatar.png"
+    player = make_user(display_name="Pilot", avatar_url=url if avatar else None)
+    if linked:
+        make_account(user=player)
+    skin = reverse("staff:player_skin", args=[player.pk])
+    html = client.post(reverse("staff:search_users"), {"query": "Pilot"}).content.decode()
+    identity = html.split('class="role-identity"')[1].split("<strong>")[0]
+    assert (url in identity) == avatar
+    assert (skin in identity) == linked
+    assert ("role-images" in identity) == (avatar or linked)
+    if avatar and linked:
+        assert identity.index(url) < identity.index(skin)
+
+
+def test_staff_skin_uses_target_and_requires_admin(client: Client, admin: User) -> None:
+    make_account(user=admin)
+    player = make_user()
+    account = make_account(user=player)
+    url = reverse("staff:player_skin", args=[player.pk])
+    texture = "https://textures.minecraft.net/texture/" + "a" * 64
+    with patch("accounts.mojang.skin_url", return_value=texture) as skin:
+        assert client.get(url).url == texture
+        hidden = make_user(is_anonymized=True)
+        assert client.get(reverse("staff:player_skin", args=[hidden.pk])).status_code == 404
+        client.force_login(make_user(role="organizer"))
+        assert client.get(url).status_code == 403
+        skin.assert_called_once_with(account.uuid)

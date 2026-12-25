@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path
 from django.utils.functional import Promise
 from django.utils.translation import gettext
@@ -14,7 +14,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
 from accounts import services
-from accounts.models import UserRole
+from accounts.models import User, UserRole
 from core.decorators import role_required
 from core.services import has_role
 
@@ -62,6 +62,17 @@ def search_users(request: HttpRequest) -> HttpResponse:
 
 
 @role_required(UserRole.ADMIN)
+@require_safe
+@never_cache
+def player_skin(request: HttpRequest, user_id: int) -> HttpResponse:
+    player = get_object_or_404(
+        User.objects.select_related("minecraft_account"), pk=user_id, is_anonymized=False
+    )
+    url = services.minecraft_skin(player, preview=None)
+    return redirect(url) if url else HttpResponse(status=204)
+
+
+@role_required(UserRole.ADMIN)
 @require_POST
 def change_role(request: HttpRequest, user_id: int) -> HttpResponse:
     try:
@@ -84,6 +95,7 @@ def change_role(request: HttpRequest, user_id: int) -> HttpResponse:
 app_name = "staff"
 urlpatterns = [
     path("access/search/", search_users, name="search_users"),
+    path("access/users/<int:user_id>/skin/", player_skin, name="player_skin"),
     path("access/users/<int:user_id>/role/", change_role, name="change_role"),
 ] + [
     path(tab.route, role_required(tab.minimum)(overview), {"tab": tab}, name=tab.name)

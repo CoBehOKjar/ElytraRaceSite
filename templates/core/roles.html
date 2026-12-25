@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n static %}
 <h2>{% translate "Site roles" %}</h2>
 <form class="role-form" method="post" action="{% url 'staff:search_users' %}">
   {% csrf_token %}
@@ -11,25 +11,40 @@
 {% if search_error %}
   <p id="search-error" role="alert">{{ search_error }}</p>
 {% elif query %}
+  <script defer src="{% static 'js/role-picker.js' %}"></script>
   {% for player in results %}
     <form class="role-form" method="post" action="{% url 'staff:change_role' player.pk %}">
       {% csrf_token %}
-      <div>
-        <strong><bdi>{{ player.display_name|default:_("Player") }}</bdi> №{{ player.pk }}</strong>
-        {% if player.pk == user.pk %}({% translate "You" %}){% endif %}
-        {% if player.discord_id %}<small>{% translate "Discord ID" %} {{ player.discord_id }}</small>{% endif %}
-        {% if player.nickname %}<small>Minecraft · <bdi>{{ player.nickname }}</bdi></small>{% endif %}
-        <small>{{ player.get_role_display }}</small>
+      <div class="role-identity">
+        {% if player.avatar_url or player.nickname %}
+          <div class="role-images">
+            {% if player.avatar_url %}
+              <img src="{{ player.avatar_url }}" width="48" height="48" loading="lazy" alt="">
+            {% endif %}
+            {% if player.nickname %}
+              <span class="mc-head" aria-hidden="true"
+                    style="--skin: url('{% url 'staff:player_skin' player.pk %}')"></span>
+            {% endif %}
+          </div>
+        {% endif %}
+        <div>
+          <strong><bdi>{{ player.display_name|default:_("Player") }}</bdi> | №{{ player.pk }}</strong>
+          {% if player.pk == user.pk %}({% translate "You" %}){% endif %}
+          {% if player.discord_id %}<small>{% translate "Discord ID" %} {{ player.discord_id }}</small>{% endif %}
+          {% if player.nickname %}<small>Minecraft · <bdi>{{ player.nickname }}</bdi></small>{% endif %}
+        </div>
       </div>
-      <label>
-        <span>{% translate "New role" %} <b aria-hidden="true">*</b></span>
-        <select name="role" required>
-          <option value="">{% translate "Choose a role" %}</option>
+      <details class="role-picker" name="role-picker">
+        <summary class="btn btn--outline"><span>{% translate "role" %}: <span data-selection>{{ player.get_role_display }}</span></span></summary>
+        <div class="role-options">
           {% for value, label in roles %}
-            {% if value != player.role %}<option value="{{ value }}">{{ label }}</option>{% endif %}
+            <label>
+              <input type="radio" name="role" value="{{ value }}"{% if value == player.role %} checked{% endif %}>
+              <span>{{ label }}</span>
+            </label>
           {% endfor %}
-        </select>
-      </label>
+        </div>
+      </details>
       <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
     </form>
   {% empty %}

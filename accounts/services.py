@@ -234,7 +234,7 @@ def search_role_users(actor: User, query: str) -> list[User]:
     discord = SocialAccount.objects.filter(provider="discord", user_id=OuterRef("pk"))
     users = (
         User.objects.filter(is_anonymized=False)
-        .only("display_name", "role")
+        .only("display_name", "role", "avatar_url")
         .annotate(discord_id=discord.values("uid")[:1], nickname=F("minecraft_account__nickname"))
         .order_by("display_name", "pk")
     )
