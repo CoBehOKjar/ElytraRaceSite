@@ -37,7 +37,7 @@ def audit_author(user: User | None) -> str:
         return _("Unknown author")
     if user.is_anonymized:
         return _("Anonymous player")
-    return f"{user.display_name or _('Player')} | №{user.pk}"
+    return user.display_name or _("Player")
 
 
 @register.filter

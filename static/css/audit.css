@@ -99,3 +99,5 @@
 @media (min-width: 821px) {
   .audit-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.audit-permissions { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px; }

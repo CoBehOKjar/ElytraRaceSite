@@ -3,12 +3,16 @@ from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import AnonymousUser
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import Case, CharField, OuterRef, Q, QuerySet, Value, When
+from django.db.models.functions import Coalesce, NullIf
 from django.db.transaction import TransactionManagementError
+from django.utils.translation import gettext as _
 
 from accounts.models import User, UserRole
 from core.models import AuditLog
 from core.time import valid_timezone
+from seasons.models import Race, Season
+from teams.models import Ban, Membership, Team
 
 _ROLE_LEVEL = {
     UserRole.PLAYER: 0,
@@ -61,6 +65,30 @@ def staff_audit_entries() -> QuerySet[AuditLog]:
     )
 
 
+def _audit_object_name() -> Case:
+    """Читаем актуальные имена без копирования персональных данных в журнал."""
+    pk = OuterRef("object_id")
+    users = User.objects.filter(pk=pk).annotate(
+        label=Case(
+            When(is_anonymized=True, then=Value(_("Anonymous player"))),
+            default=Coalesce(NullIf("display_name", Value("")), "minecraft_account__nickname"),
+        )
+    )
+    player = Case(
+        When(user__is_anonymized=True, then=Value(_("Anonymous player"))),
+        default=Coalesce("account__nickname", "user__display_name"),
+    )
+    return Case(
+        When(object_type="user", then=users.values("label")),
+        When(object_type="season", then=Season.objects.filter(pk=pk).values("name")),
+        When(object_type="race", then=Race.objects.filter(pk=pk).values("name")),
+        When(object_type="team", then=Team.objects.filter(pk=pk).values("name")),
+        When(object_type="membership", then=Membership.objects.filter(pk=pk).values(label=player)),
+        When(object_type="ban", then=Ban.objects.filter(pk=pk).values(label=player)),
+        output_field=CharField(),
+    )
+
+
 def filter_audit(
     entries: QuerySet[AuditLog],
     *,
@@ -89,4 +117,8 @@ def filter_audit(
         entries = entries.filter(
             created_at__lt=datetime.combine(tomorrow, time.min, tz).timestamp()
         )
-    return entries.select_related("actor_user").order_by("-created_at", "-pk")
+    return (
+        entries.select_related("actor_user")
+        .annotate(object_name=_audit_object_name())
+        .order_by("-created_at", "-pk")
+    )

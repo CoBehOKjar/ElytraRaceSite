@@ -6,7 +6,15 @@ from django.urls import reverse
 
 from accounts.models import User
 from core.models import AuditLog
-from tests.factories import make_user
+from teams.models import Ban
+from tests.factories import (
+    make_account,
+    make_membership,
+    make_race,
+    make_season,
+    make_team,
+    make_user,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -22,14 +30,15 @@ def viewer(client: Client) -> User:
 def test_audit_access(client: Client, role: str | None) -> None:
     if role:
         client.force_login(make_user(role=role))
-    url = reverse("staff:audit")
+    url = reverse("staff:moderation")
     response = client.get(url)
     if not role:
         assert response.url == f"{reverse('account_login')}?next={url}"
     elif role == "player":
         assert response.status_code == 403
     else:
-        assert url in client.get(reverse("staff:moderation")).content.decode()
+        assert "Журнал действий" in response.content.decode()
+        assert "audit-filters" in response.content.decode()
         assert response.status_code == 200
         assert "Записей не найдено" in response.content.decode()
         assert client.post(url).status_code == 405
@@ -57,7 +66,7 @@ def test_scope_and_escaping(client: Client, viewer: User) -> None:
             before={"name": "<script>bad()</script>"},
             after={"name": "Ракета"},
         )
-    response = client.get(reverse("staff:audit"))
+    response = client.get(reverse("staff:moderation"))
     html = response.content.decode()
     assert len(response.context["page"]) == 3
     assert "HiddenAdmin" not in html and 'value="join"' not in html
@@ -86,7 +95,7 @@ def test_combined_filters_and_local_day(client: Client, viewer: User) -> None:
     ]:
         AuditLog.objects.create(**{**base, **change})
     response = client.get(
-        reverse("staff:audit"),
+        reverse("staff:moderation"),
         {
             "action": "create",
             "actor": actor.pk,
@@ -105,7 +114,7 @@ def test_missing_and_anonymous_authors(client: Client, viewer: User) -> None:
     anon = make_user(display_name="Private", is_anonymized=True)
     AuditLog.objects.create(action="create", object_type="season", actor_user=anon)
     unknown = AuditLog.objects.create(action="create", object_type="race")
-    url = reverse("staff:audit")
+    url = reverse("staff:moderation")
     html = client.get(url).content.decode()
     assert "Анонимный игрок" in html and "Private" not in html
     assert "Автор неизвестен" in html
@@ -126,7 +135,7 @@ def test_bad_filters_do_not_show_unfiltered_data(
     client: Client, viewer: User, params: dict
 ) -> None:
     AuditLog.objects.create(action="create", object_type="season")
-    response = client.get(reverse("staff:audit"), params)
+    response = client.get(reverse("staff:moderation"), params)
     assert response.context["form"].errors
     assert response.context["page"] is None
 
@@ -138,9 +147,72 @@ def test_pagination_keeps_filters_and_stable_order(client: Client, viewer: User)
             for i in range(1, 27)
         ]
     )
-    url = reverse("staff:audit")
+    url = reverse("staff:moderation")
     response = client.get(url, {"object_type": "season"})
     assert 'href="?object_type=season&amp;page=2"' in response.content.decode()
     assert response.context["page"][0].object_id == 26
     second = client.get(url, {"object_type": "season", "page": 2})
     assert [row.object_id for row in second.context["page"]] == [1]
+
+
+def test_mixed_direction_author_name(client: Client, viewer: User) -> None:
+    name = "Совёнок 🌸ܓ"
+    author = make_user(display_name=name)
+    AuditLog.objects.create(actor_user=author, action="create", object_type="season")
+    html = client.get(reverse("staff:moderation"), {"actor": author.pk}).content.decode()
+    assert f"<bdi>{name}</bdi> | №{author.pk}" in html
+    assert f"\u2068{name}\u2069 | №{author.pk}</option>" in html
+
+
+def test_old_audit_url_preserves_filters(client: Client, viewer: User) -> None:
+    query = {"object_type": "season", "page": "2"}
+    response = client.get(reverse("staff:audit"), query)
+    assert response.status_code == 302
+    assert response.url == reverse("staff:moderation", query=query)
+
+
+def test_object_names_by_type(client: Client, viewer: User) -> None:
+    player = make_user(display_name="Совёнок 🌸ܓ")
+    account = make_account(user=player, nickname="NightOwl")
+    season = make_season(name="Winter")
+    race = make_race(season, name="Sky")
+    team = make_team(season, name="Rocket")
+    member = make_membership(team, user=player, account=account)
+    ban = Ban.objects.create(user=player, account=account, reason="test", expires_at=100)
+    for action, kind, obj in [
+        ("role_change", "user", player),
+        ("create", "season", season),
+        ("create", "race", race),
+        ("move", "team", team),
+        ("kick", "membership", member),
+        ("ban", "ban", ban),
+    ]:
+        AuditLog.objects.create(action=action, object_type=kind, object_id=obj.pk)
+    response = client.get(reverse("staff:moderation"))
+    assert {row.object_type: row.object_name for row in response.context["page"]} == {
+        "user": player.display_name,
+        "season": season.name,
+        "race": race.name,
+        "team": team.name,
+        "membership": account.nickname,
+        "ban": account.nickname,
+    }
+    assert (
+        f"Пользователь | №{player.pk}<br><bdi>{player.display_name}</bdi>"
+        in response.content.decode()
+    )
+
+
+def test_object_name_fallback_and_anonymization(client: Client, viewer: User) -> None:
+    player = make_user()
+    make_account(user=player, nickname="Owl")
+    AuditLog.objects.create(action="role_change", object_type="user", object_id=player.pk)
+    url = reverse("staff:moderation")
+    assert "<bdi>Owl</bdi>" in client.get(url).content.decode()
+    player.display_name = "<Pilot>"
+    player.save(update_fields=["display_name"])
+    assert "<bdi>&lt;Pilot&gt;</bdi>" in client.get(url).content.decode()
+    player.is_anonymized = True
+    player.save(update_fields=["is_anonymized"])
+    html = client.get(url).content.decode()
+    assert "Анонимный игрок" in html and "Pilot" not in html and "Owl" not in html

@@ -18,7 +18,7 @@
   {{ form.non_field_errors }}
   <div class="audit-actions">
     <button class="btn btn--primary" type="submit"><span>{% translate "Apply filters" %}</span></button>
-    <a class="btn btn--ghost btn--sm" href="{% url 'staff:audit' %}"><span>{% translate "Reset filters" %}</span></a>
+    <a class="btn btn--ghost btn--sm" href="{% url 'staff:moderation' %}"><span>{% translate "Reset filters" %}</span></a>
   </div>
 </form>
 {% if page %}
@@ -39,9 +39,9 @@
             <td>{{ entry.created_at|notification_date:user.timezone|date:"d.m.Y" }}<br>
               {{ entry.created_at|player_time:user.timezone }}
             </td>
-            <td><bdi>{{ entry.actor_user|audit_author }}</bdi></td>
+            <td><bdi>{{ entry.actor_user|audit_author }}</bdi>{% if entry.actor_user and not entry.actor_user.is_anonymized %} | №{{ entry.actor_user_id }}{% endif %}</td>
             <td>{{ entry.action|audit_action }}</td>
-            <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}</td>
+            <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}{% if entry.object_name %}<br><bdi>{{ entry.object_name }}</bdi>{% endif %}</td>
             <td>
               <details>
                 <summary>{% translate "Details" %}</summary>
@@ -72,4 +72,5 @@
 {% elif not form.errors %}
   <p>{% translate "No matching entries." %}</p>
 {% endif %}
+<div class="audit-permissions">{{ block.super }}</div>
 {% endblock %}

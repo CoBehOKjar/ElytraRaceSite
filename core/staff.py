@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import path
+from django.urls import path, reverse
 from django.utils.functional import Promise
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
@@ -52,6 +52,8 @@ def _render_tab(
 
 @require_safe
 def overview(request: HttpRequest, tab: StaffTab) -> HttpResponse:
+    if tab == MODERATION:
+        return audit_log(request)
     return _render_tab(request, tab)
 
 
@@ -98,8 +100,13 @@ def change_role(request: HttpRequest, user_id: int) -> HttpResponse:
     return redirect("staff:access")
 
 
-@role_required(UserRole.HELPER)
+@role_required(MODERATION.minimum)
 @require_safe
+@never_cache
+def redirect_audit(request: HttpRequest) -> HttpResponse:
+    return redirect(reverse("staff:moderation", query=request.GET))
+
+
 @never_cache
 def audit_log(request: HttpRequest) -> HttpResponse:
     entries = staff_audit_entries()
@@ -117,7 +124,7 @@ def audit_log(request: HttpRequest) -> HttpResponse:
 
 app_name = "staff"
 urlpatterns = [
-    path("audit/", audit_log, name="audit"),
+    path("audit/", redirect_audit, name="audit"),
     path("access/search/", search_users, name="search_users"),
     path("access/users/<int:user_id>/skin/", player_skin, name="player_skin"),
     path("access/users/<int:user_id>/role/", change_role, name="change_role"),

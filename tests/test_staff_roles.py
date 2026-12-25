@@ -175,3 +175,18 @@ def test_staff_skin_uses_target_and_requires_admin(client: Client, admin: User) 
         client.force_login(make_user(role="organizer"))
         assert client.get(url).status_code == 403
         skin.assert_called_once_with(account.uuid)
+
+
+def test_search_by_site_number(client: Client, admin: User) -> None:
+    target = make_user(display_name="Pilot")
+    other = make_user(display_name=f"Player{target.pk}")
+    discord = make_user()
+    SocialAccount.objects.create(user=discord, provider="discord", uid=str(target.pk))
+    hidden = make_user(is_anonymized=True)
+    url = reverse("staff:search_users")
+    for query in (f"№{target.pk}", f" № {target.pk} "):
+        assert client.post(url, {"query": query}).context["results"] == [target]
+    matches = client.post(url, {"query": str(target.pk)}).context["results"]
+    assert set(matches) == {target, other, discord}
+    assert not client.post(url, {"query": f"№{hidden.pk}"}).context["results"]
+    assert not client.post(url, {"query": "№" + "9" * 100}).context["results"]

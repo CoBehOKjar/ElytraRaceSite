@@ -1145,8 +1145,8 @@ msgstr "Отправлять сезоны и гонки в архив."
 msgid "Site roles"
 msgstr "Роли на сайте"
 
-msgid "Discord name, Minecraft nickname or full Discord ID"
-msgstr "Имя в Discord, ник Minecraft или полный Discord ID"
+msgid "User number, Discord name, Minecraft nickname or full Discord ID"
+msgstr "Номер игрока (№42), имя в Discord, ник Minecraft или полный Discord ID"
 
 msgid "Find user"
 msgstr "Найти игрока"

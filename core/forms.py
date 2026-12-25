@@ -35,7 +35,13 @@ class AuditFilters(forms.Form):
         actors = User.objects.filter(pk__in=entries.values("actor_user_id")).order_by(
             "display_name", "pk"
         )
-        choices = [("", _("All")), *((str(u.pk), audit_author(u)) for u in actors)]
+        choices = [("", _("All"))]
+        for user in actors:
+            label = audit_author(user)
+            if not user.is_anonymized:
+                # В option нельзя вставить bdi. Изолируем направление имени символами FSI и PDI.
+                label = f"\u2068{label}\u2069 | №{user.pk}"
+            choices.append((str(user.pk), label))
         if entries.filter(actor_user=None).exists():
             choices.append(("unknown", audit_author(None)))
         self.fields["actor"].choices = choices

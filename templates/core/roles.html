@@ -3,7 +3,7 @@
 <form class="role-form" method="post" action="{% url 'staff:search_users' %}">
   {% csrf_token %}
   <label>
-    <span>{% translate "Discord name, Minecraft nickname or full Discord ID" %} <b aria-hidden="true">*</b></span>
+    <span>{% translate "User number, Discord name, Minecraft nickname or full Discord ID" %} <b aria-hidden="true">*</b></span>
     <input type="search" name="query" value="{{ query }}" required{% if search_error %} aria-invalid="true" aria-describedby="search-error"{% endif %}>
   </label>
   <button class="btn btn--primary" type="submit"><span>{% translate "Find user" %}</span></button>
