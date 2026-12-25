@@ -1,8 +1,26 @@
+from django.contrib.auth.models import AnonymousUser
 from django.db import transaction
 from django.db.transaction import TransactionManagementError
 
-from accounts.models import User
+from accounts.models import User, UserRole
 from core.models import AuditLog
+
+_ROLE_LEVEL = {
+    UserRole.PLAYER: 0,
+    UserRole.HELPER: 1,
+    UserRole.ORGANIZER: 2,
+    UserRole.ADMIN: 3,
+}
+
+
+def has_role(user: User | AnonymousUser, minimum: UserRole) -> bool:
+    """Роль даёт доступ к действиям своего уровня и всех уровней ниже."""
+    return (
+        user.is_authenticated
+        and user.is_active
+        and minimum in _ROLE_LEVEL
+        and _ROLE_LEVEL.get(user.role, -1) >= _ROLE_LEVEL[minimum]
+    )
 
 
 def record_audit(

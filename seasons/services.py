@@ -7,7 +7,7 @@ from django.db.models import Prefetch, QuerySet
 from django.utils.translation import gettext as _
 
 from accounts.models import User
-from core.services import record_audit
+from core.services import has_role, record_audit
 from core.time import now_ts
 from seasons.models import Race, Season
 from teams.models import TEAM_COLOR_HEX, Membership, Team
@@ -70,11 +70,7 @@ def registration_closed_reason(
     season: Season, user: User | AnonymousUser, *, at: int | None = None
 ) -> str | None:
     """Пустой результат означает, что статусы не ограничивают действия игрока."""
-    if user.is_authenticated and user.role in (
-        User.Role.HELPER,
-        User.Role.ORGANIZER,
-        User.Role.ADMIN,
-    ):
+    if has_role(user, User.Role.HELPER):
         return None
     if season.status != Season.Status.RUNNING or season.archived_at is not None:
         return _("Registration is closed. The season is not running.")
