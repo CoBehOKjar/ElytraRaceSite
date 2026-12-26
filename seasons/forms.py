@@ -56,5 +56,5 @@ class BasePointsFormSet(forms.BaseFormSet):
 
 
 PointsFormSet = forms.formset_factory(
-    PointsForm, formset=BasePointsFormSet, extra=1, can_delete=True
+    PointsForm, formset=BasePointsFormSet, extra=0, can_delete=True
 )

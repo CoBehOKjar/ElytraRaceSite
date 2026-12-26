@@ -139,6 +139,8 @@ def season_settings(request: HttpRequest, season_id: int | None = None) -> HttpR
         list(season.points_rules.order_by("place").values("place", "points")) if season else []
     )
     points = PointsFormSet(data, prefix="points", initial=initial)
+    if season is None:
+        points.extra = 1
     if data is not None and form.is_valid() and points.is_valid():
         try:
             save_season(

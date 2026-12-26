@@ -1,6 +1,11 @@
 {% load i18n %}
+{% if row.DELETE.value %}
+  {{ row.DELETE.as_hidden }}
+{% else %}
 <div class="points-row">
   {% include "seasons/setting_field.html" with field=row.place %}
   {% include "seasons/setting_field.html" with field=row.points %}
-  <label class="season-check">{{ row.DELETE }}<span></span>{% translate "Remove" %}</label>
+  {{ row.DELETE.as_hidden }}
+  <button class="btn btn--danger btn--sm" type="button" data-remove-place><span>{% translate "Remove" %}</span></button>
 </div>
+{% endif %}

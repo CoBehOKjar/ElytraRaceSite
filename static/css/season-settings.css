@@ -85,12 +85,11 @@
 }
 .season-check input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .season-check:has(:disabled) { opacity: .45; cursor: not-allowed; }
-.points-row:has(:checked) .setting-field { opacity: .45; }
-.points-row .season-check { grid-column: 1 / -1; }
+.points-row [data-remove-place] { grid-column: 1 / -1; justify-self: start; }
 
 @media (min-width: 580px) {
   .points-row { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
-  .points-row .season-check { grid-column: auto; align-self: start; margin-top: 36px; }
+  .points-row [data-remove-place] { grid-column: auto; align-self: start; margin-top: 34px; }
 }
 @media (min-width: 821px) {
   .season-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }

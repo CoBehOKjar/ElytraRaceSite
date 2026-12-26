@@ -199,3 +199,43 @@ def test_points_constraints() -> None:
     for place, points in [(1, 3), (0, 4), (2, -1)]:
         with pytest.raises(IntegrityError), transaction.atomic():
             PointsRule.objects.create(season=season, place=place, points=points)
+
+
+def test_edit_shows_only_saved_places(client: Client, organizer: User) -> None:
+    assert len(client.get(reverse("staff:season_create")).context["points"]) == 1
+    season = make_season()
+    url = edit_url(season)
+    assert len(client.get(url).context["points"]) == 0
+    PointsRule.objects.create(season=season, place=1, points=25)
+    PointsRule.objects.create(season=season, place=3, points=8)
+    page = client.get(url)
+    assert len(page.context["points"]) == 2
+    rows = page.content.decode().split('<template id="points-template">')[0]
+    assert rows.count("data-remove-place") == 2
+    assert 'type="hidden" name="points-0-DELETE"' in rows
+    assert 'type="checkbox" name="points-0-DELETE"' not in rows
+
+    data = {**DATA, "points-INITIAL_FORMS": 2, "points-0-DELETE": "on"}
+    del data["points-0-place"], data["points-0-points"]
+    invalid = client.post(url, {**data, "name": ""})
+    html = invalid.content.decode()
+    assert 'name="points-0-place"' not in html
+    assert 'name="points-0-DELETE" value="True"' in html
+    assert season.points_rules.count() == 2
+    assert client.post(url, data).status_code == 302
+    page = client.get(url)
+    assert len(page.context["points"]) == 1
+    assert page.context["points"].initial == [{"place": 3, "points": 8}]
+    assert 'name="points-1-place"' not in page.content.decode()
+    assert (
+        client.post(
+            url,
+            {
+                **data,
+                "points-TOTAL_FORMS": 1,
+                "points-INITIAL_FORMS": 1,
+            },
+        ).status_code
+        == 302
+    )
+    assert len(client.get(url).context["points"]) == 0
