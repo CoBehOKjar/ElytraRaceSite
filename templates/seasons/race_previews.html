@@ -1,0 +1,17 @@
+{% load i18n %}
+{% if races %}
+  <div class="btn-group race-previews" role="group" aria-label="{% translate 'Season races' %}">
+    {% for race in races %}
+      <details name="season-race">
+        <summary class="btn btn--dark"><span><bdi>{{ race.name }}</bdi></span></summary>
+        <section class="profile-card race-details">
+          <h2><bdi>{{ race.name }}</bdi></h2>
+          {% include "seasons/race_info.html" %}
+          <a class="btn btn--primary btn--sm" href="{% url 'race_detail' season.pk race.pk %}"><span>{% translate "Details" %}</span></a>
+        </section>
+      </details>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>{% translate "No races yet." %}</p>
+{% endif %}

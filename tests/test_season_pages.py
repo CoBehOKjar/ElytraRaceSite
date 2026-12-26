@@ -85,11 +85,20 @@ def test_public_race_switcher(client: Client) -> None:
     first_url = reverse("race_detail", args=[season.pk, first.pk])
     second_url = reverse("race_detail", args=[season.pk, late.pk])
     assert first_url in page and second_url in page
+    assert page.count('<details name="season-race">') == 2
+    assert page.count("<summary ") == 2
+    for link in (first_url, second_url):
+        assert page.count(f'href="{link}"') == 1
+        assert f'href="{link}"><span>Подробнее</span>' in page
+    assert "01.01.2024" in page and "03:00" in page and "Запись" in page
+    assert "Число кругов" in page and f"<dd>{first.laps}</dd>" in page
     html = client.get(first_url).text
     assert f'href="{first_url}" aria-current="page"' in html
     assert second_url in html and f'data-back href="{url}"' in html
     assert "01.01.2024" in html and "03:00" in html and "Запись" in html
     client.force_login(make_user(timezone="America/New_York"))
+    preview = client.get(url).text
+    assert "31.12.2023" in preview and "19:00 (03:00 МСК)" in preview
     local = client.get(first_url).text
     assert "31.12.2023" in local and "19:00 (03:00 МСК)" in local
     assert client.post(first_url).status_code == 405

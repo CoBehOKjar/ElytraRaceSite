@@ -3,7 +3,7 @@
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block content %}
 <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
-{% include "seasons/race_buttons.html" %}
+{% include "seasons/race_previews.html" %}
 <h1 class="season-caption"><bdi>{{ season.name }}</bdi> · {{ season.get_status_display }}</h1>
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
 {% if not closed_reason and not my_team_id %}

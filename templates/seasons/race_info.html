@@ -1,0 +1,15 @@
+{% load i18n notifications l10n %}
+  <dl>
+    <div>
+      <dt>{% translate "Race start" %}</dt>
+      <dd>{% with zone=user.timezone|default:"" %}<span data-event-date="{{ race.starts_at|unlocalize }}">{{ race.starts_at|notification_date:zone|date:"d.m.Y" }}</span>{% endwith %} · {% include "partials/event_time.html" with timestamp=race.starts_at %}</dd>
+    </div>
+    <div>
+      <dt>{% translate "Race status" %}</dt>
+      <dd>{{ race.get_status_display }}</dd>
+    </div>
+    <div>
+      <dt>{% translate "Number of laps" %}</dt>
+      <dd>{{ race.laps }}</dd>
+    </div>
+  </dl>

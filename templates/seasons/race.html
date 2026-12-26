@@ -1,20 +1,11 @@
 {% extends "seasons/list.html" %}
-{% load i18n notifications l10n %}
+{% load i18n %}
 {% block title %}{{ race.name }} · {{ season.name }} · ElytraRace{% endblock %}
 {% block content %}
 <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
 {% include "seasons/race_buttons.html" %}
 <section class="profile-card race-details">
   <h1><bdi>{{ race.name }}</bdi></h1>
-  <dl>
-    <div>
-      <dt>{% translate "Race start" %}</dt>
-      <dd>{% with zone=user.timezone|default:"" %}<span data-event-date="{{ race.starts_at|unlocalize }}">{{ race.starts_at|notification_date:zone|date:"d.m.Y" }}</span>{% endwith %} · {% include "partials/event_time.html" with timestamp=race.starts_at %}</dd>
-    </div>
-    <div>
-      <dt>{% translate "Race status" %}</dt>
-      <dd>{{ race.get_status_display }}</dd>
-    </div>
-  </dl>
+  {% include "seasons/race_info.html" %}
 </section>
 {% endblock %}

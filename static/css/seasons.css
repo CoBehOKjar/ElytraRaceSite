@@ -167,7 +167,7 @@ main h1 { margin: 20px 0; text-transform: none; }
   margin: 20px 8px;
   gap: 6px 0;
 }
-.btn-group .btn {
+.btn-group .btn--dark {
   max-width: 100%;
   margin: 0;
   background: #323d47;
@@ -176,10 +176,10 @@ main h1 { margin: 20px 0; text-transform: none; }
   border-right: 2px solid var(--deep);
   transform: skewX(var(--skew));
 }
-.btn-group .btn:last-child { border-right: 0; }
-.btn-group .btn:hover { background: var(--border); }
-.btn-group .btn[aria-current] { background: var(--accent); color: var(--bg); }
-.btn-group .btn:focus-visible { position: relative; z-index: 1; }
+.btn-group .btn--dark:last-child { border-right: 0; }
+.btn-group .btn--dark:hover { background: var(--border); }
+.btn-group .btn--dark[aria-current] { background: var(--accent); color: var(--bg); }
+.btn-group .btn--dark:focus-visible { position: relative; z-index: 1; }
 main > .season-caption {
   padding: 0;
   color: var(--muted);
@@ -191,7 +191,7 @@ main > .season-caption::before { display: none; }
 .race-details dt { font-size: 14px; color: var(--muted); }
 .race-details dd { margin: 0; font-size: 18px; }
 @media (max-width: 480px) {
-  .btn-group .btn { flex: 1 1 100%; border-right: 0; }
+  .btn-group .btn--dark { flex: 1 1 100%; border-right: 0; }
 }
 .rosters .team-form { margin-top: 16px; gap: 8px; }
 .team-access { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
@@ -265,4 +265,29 @@ main > .season-caption::before { display: none; }
 @container (max-width: 275px) {
   .team-editor .mc-actions { column-gap: 0; }
   .team-editor .mc-actions > .btn { margin-inline: 4px; padding-inline: 3px; font-size: 12px; }
+}
+
+.race-previews details { min-width: 0; width: 100%; }
+.race-previews summary { width: 100%; list-style: none; }
+.race-previews summary::-webkit-details-marker { display: none; }
+.race-previews details[open] .btn--dark { background: var(--accent); color: var(--bg); }
+.race-previews .race-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  margin: 14px -8px;
+  overflow-wrap: anywhere;
+}
+.race-previews .race-details h2 { flex-basis: 100%; margin: 0; }
+.race-previews .race-details a { margin-left: auto; }
+
+@media (min-width: 481px) {
+  @supports selector(details::details-content) {
+    .race-previews details { display: contents; }
+    .race-previews summary { width: auto; }
+    .race-previews details:last-child summary { border-right: 0; }
+    .race-previews details::details-content { order: 1; flex: 0 0 100%; min-width: 0; }
+    .race-previews details:not([open])::details-content { display: none; }
+  }
 }
