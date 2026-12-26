@@ -1,6 +1,7 @@
 from collections import Counter
 from secrets import choice, token_urlsafe
 
+from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -436,10 +437,14 @@ def remove_member(member: Membership) -> int | None:
     """Вызывать внутри транзакции. Возвращает ID нового капитана, если он сменился."""
     team = member.team
     member.delete()
+    return _after_departure(team, was_captain=member.is_captain)
+
+
+def _after_departure(team: Team, *, was_captain: bool) -> int | None:
     registered = list(team.memberships.filter(user_id__isnull=False).values_list("pk", flat=True))
     if not registered:
         _disband_team(team)
-    elif member.is_captain:
+    elif was_captain:
         successor = choice(registered)
         team.memberships.filter(pk=successor).update(is_captain=True)
         return successor
@@ -801,13 +806,14 @@ def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stop
         )
 
 
-@transaction.atomic
-def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) -> None:
+def _moderation_target(
+    actor: User, season_id: int, team_id: int, member_id: int
+) -> tuple[User, Membership]:
     moderator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
     if not moderator or not has_role(moderator, User.Role.HELPER):
         raise PermissionDenied
     member = (
-        Membership.objects.select_related("team")
+        Membership.objects.select_related("team", "account", "user")
         .filter(
             pk=member_id,
             season_id=season_id,
@@ -819,14 +825,24 @@ def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) ->
     )
     if not member:
         raise ValidationError(_("This player is no longer on the team."))
-    before = {
-        "season_id": season_id,
-        "team_id": team_id,
+    return moderator, member
+
+
+def _member_snapshot(member: Membership) -> dict[str, int | str | None]:
+    return {
+        "season_id": member.season_id,
+        "team_id": member.team_id,
         "user_id": member.user_id,
         "account_id": member.account_id,
         "game_role": member.game_role,
         "is_captain": member.is_captain,
     }
+
+
+@transaction.atomic
+def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) -> None:
+    moderator, member = _moderation_target(actor, season_id, team_id, member_id)
+    before = _member_snapshot(member)
     _waiting_for_finish(member).delete()
     successor = remove_member(member)
     record_audit(
@@ -836,4 +852,95 @@ def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) ->
         object_id=member_id,
         before=before,
         after={"new_captain_membership_id": successor, "disbanded": member.team.pk is None},
+    )
+
+
+class MoveConfirmationRequired(ValidationError):
+    def __init__(
+        self, member: Membership, destination: Team, warnings: list[str], token: str
+    ) -> None:
+        super().__init__(warnings)
+        self.member = member
+        self.destination = destination
+        self.token = token
+
+
+def _move_limits(
+    member: Membership, destination: Team, actor: User, confirmation: str
+) -> list[str]:
+    warnings = []
+    exceeded = []
+    try:
+        _check_team_size(destination)
+    except ValidationError as error:
+        warnings.extend(error.messages)
+        exceeded.append("team")
+    try:
+        _check_role_limits(destination.season, team=destination, added=(member.game_role,))
+    except RoleLimitExceeded as error:
+        warnings.extend(error.messages)
+        exceeded.append("role")
+    if not exceeded:
+        return []
+
+    # Нельзя подтвердить превышение для другой команды или после изменения ограничений.
+    state = [
+        actor.pk,
+        member.pk,
+        member.team_id,
+        destination.pk,
+        member.game_role,
+        destination.season.max_team_size,
+        warnings,
+    ]
+    signer = signing.Signer(salt="teams.move_limits")
+    if confirmation:
+        try:
+            if signer.unsign_object(confirmation) == state:
+                return exceeded
+        except signing.BadSignature:
+            pass
+    raise MoveConfirmationRequired(member, destination, warnings, signer.sign_object(state))
+
+
+@transaction.atomic
+def move_member(
+    *,
+    actor: User,
+    season_id: int,
+    team_id: int,
+    member_id: int,
+    destination_id: int,
+    confirmation: str = "",
+) -> None:
+    moderator, member = _moderation_target(actor, season_id, team_id, member_id)
+    if member.rebind_deadline_at is not None and member.rebind_deadline_at <= now_ts():
+        raise ValidationError(_("This player's place has expired."))
+    destination = (
+        Team.objects.select_related("season")
+        .filter(pk=destination_id, season_id=season_id)
+        .exclude(pk=team_id)
+        .first()
+    )
+    if not destination:
+        raise ValidationError(_("Choose another team in this season."))
+    exceeded = _move_limits(member, destination, moderator, confirmation)
+    before = _member_snapshot(member)
+    source = member.team
+    # Меняем команду и капитанство одним UPDATE, сохраняя ID для задач перепривязки.
+    Membership.objects.filter(pk=member_id).update(team=destination, is_captain=False)
+    successor = _after_departure(source, was_captain=member.is_captain)
+    record_audit(
+        actor_user=moderator,
+        action="move",
+        object_type="membership",
+        object_id=member_id,
+        before=before,
+        after={
+            "team_id": destination.pk,
+            "is_captain": False,
+            "new_captain_membership_id": successor,
+            "disbanded": source.pk is None,
+            "exceeded_limits": exceeded,
+        },
     )

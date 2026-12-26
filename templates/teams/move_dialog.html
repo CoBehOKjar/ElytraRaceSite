@@ -1,0 +1,20 @@
+{% load i18n %}
+<dialog class="move-dialog" aria-labelledby="move-title">
+  <form method="post">
+    {% csrf_token %}
+    <h2 id="move-title">{% translate "Move player" %} · <bdi data-player></bdi></h2>
+    <label>
+      {% translate "Destination team" %}
+      <select name="destination_id" required>
+        <option value="">{% translate "Choose a team" %}</option>
+        {% for team, color in teams %}<option value="{{ team.pk }}">{{ team.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <p data-question hidden>{% blocktranslate %}Move <bdi data-player></bdi> from <bdi data-source></bdi> to <bdi data-destination></bdi>?{% endblocktranslate %}</p>
+    <p data-captain-warning hidden>{% translate "A random registered teammate will become captain. If none remain, the original team will be disbanded." %}</p>
+    <div class="mc-actions">
+      <button type="submit" class="btn btn--primary"><span>{% translate "Move player" %}</span></button>
+      <button type="button" class="btn btn--ghost" data-cancel><span>{% translate "Cancel" %}</span></button>
+    </div>
+  </form>
+</dialog>

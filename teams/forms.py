@@ -74,3 +74,8 @@ class TeamJoinForm(forms.Form):
 class RoleSwapForm(forms.Form):
     racer = forms.IntegerField(min_value=1)
     pit_stopper = forms.IntegerField(min_value=1)
+
+
+class MoveMemberForm(forms.Form):
+    destination_id = forms.IntegerField(min_value=1, max_value=2**63 - 1)
+    confirmation = forms.CharField(required=False)

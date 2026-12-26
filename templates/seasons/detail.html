@@ -1,5 +1,5 @@
 {% extends "seasons/list.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block content %}
 {% if season_statuses %}<div class="event-actions">{% endif %}
@@ -16,7 +16,7 @@
 {% endif %}
 <div class="profile-grid rosters">
   {% for team, color in teams %}
-    <section class="profile-card">
+    <section class="profile-card"{% if can_moderate %} data-team-id="{{ team.pk }}"{% endif %}>
       <h2>
         {% if team.pk == my_team_id and is_captain and not closed_reason %}
           {% translate "Edit team name and color" as edit_label %}
@@ -34,7 +34,7 @@
       <p class="team-access">{{ team.get_access_mode_display }}</p>
       <ul>
         {% for member in team.memberships.all %}
-          <li>
+          <li{% if can_moderate and teams|length > 1 %}{% if member.rebind_deadline_at == None or member.rebind_deadline_at > roster_time %} draggable="true"{% endif %}{% endif %}>
             <strong class="player-nickname">
               {% if not member.user_id %}
                 {% translate "This player was added manually and is not registered on the site" as manual %}
@@ -118,4 +118,8 @@
     <p>{% translate "No teams yet." %}</p>
   {% endfor %}
 </div>
+{% if can_moderate and teams|length > 1 %}
+  {% include "teams/move_dialog.html" %}
+  <script defer src="{% static 'js/team-move.js' %}"></script>
+{% endif %}
 {% endblock %}

@@ -1547,3 +1547,36 @@ msgstr "Исключить <bdi>%(name)s</bdi> из команды «<bdi>%(team
 
 msgid "You are removing the captain. A random registered teammate will take over. If none remain, the team will be disbanded."
 msgstr "Вы исключаете капитана. Капитанство перейдёт случайному зарегистрированному участнику. Если таких участников не останется, команда будет расформирована."
+
+msgid "Move player"
+msgstr "Переместить"
+
+msgid "Destination team"
+msgstr "Новая команда"
+
+msgid "Choose a team"
+msgstr "Выберите команду"
+
+msgid "Choose another team in this season."
+msgstr "Выберите другую команду этого сезона."
+
+msgid "This player's place has expired."
+msgstr "Срок привязки или подтверждения аккаунта этого игрока уже истёк."
+
+msgid "Move <bdi data-player></bdi> from <bdi data-source></bdi> to <bdi data-destination></bdi>?"
+msgstr "Переместить <bdi data-player></bdi> из <bdi data-source></bdi> в <bdi data-destination></bdi>?"
+
+msgid "A random registered teammate will become captain. If none remain, the original team will be disbanded."
+msgstr "Капитанство перейдёт случайному зарегистрированному участнику прежней команды. Если таких участников не останется, команда будет расформирована."
+
+msgid "Team limit exceeded"
+msgstr "Превышение лимита команды"
+
+msgid "Move <bdi>%(player)s</bdi> from <bdi>%(source)s</bdi> to <bdi>%(destination)s</bdi> despite the limits?"
+msgstr "Переместить <bdi>%(player)s</bdi> из <bdi>%(source)s</bdi> в <bdi>%(destination)s</bdi> сверх лимита?"
+
+msgid "Move above limit"
+msgstr "Переместить сверх лимита"
+
+msgid "Player moved to the new team."
+msgstr "Игрок перемещён в новую команду."

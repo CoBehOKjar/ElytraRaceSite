@@ -6,6 +6,13 @@
   </button>
   <div popover class="member-actions" id="member-actions-{{ member.pk }}">
     <strong><bdi>{{ name }}</bdi>{% if member.user_id %} | №{{ member.user_id }}{% endif %}</strong>
+    {% if teams|length > 1 %}
+      {% if member.rebind_deadline_at == None or member.rebind_deadline_at > roster_time %}
+        <button type="button" class="move-player" data-url="{% url 'team_move' season.pk team.pk member.pk %}"
+                data-name="{{ name }}" data-captain="{{ member.is_captain|yesno:'1,0' }}"
+                aria-haspopup="dialog">{% translate "Move player" %}</button>
+      {% endif %}
+    {% endif %}
     <button type="button" popovertarget="kick-{{ member.pk }}">{% translate "Kick player" %}</button>
   </div>
   <form popover id="kick-{{ member.pk }}" class="kick-confirm" method="post"

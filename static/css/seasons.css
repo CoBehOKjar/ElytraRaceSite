@@ -353,3 +353,49 @@ main > .season-caption::before { display: none; }
 .kick-confirm::backdrop { background: #0008; }
 .kick-confirm p { display: block; margin: 0 0 16px; color: var(--text); }
 .kick-confirm .btn { margin: 4px; white-space: normal; }
+
+.member-actions .move-player { color: var(--text); }
+.rosters li[draggable="true"] { cursor: grab; user-select: none; }
+.rosters li[draggable="true"] > :is(.player-nickname, .role) { pointer-events: none; }
+.rosters li[draggable="true"]:active { cursor: grabbing; }
+.rosters .move-target {
+  outline: 3px dashed var(--accent);
+  outline-offset: -3px;
+  background: var(--success-bg);
+}
+.move-dialog {
+  width: min(460px, 100vw - 24px);
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 28px);
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  box-shadow: 8px 8px #00000059;
+  overflow-wrap: anywhere;
+}
+.move-dialog::backdrop { background: #0008; }
+.move-dialog h2 { font-size: 20px; margin: 0 0 20px; }
+.move-dialog bdi { text-transform: none; }
+.move-dialog label { font-size: 13px; font-weight: 700; }
+.move-dialog select {
+  display: block;
+  appearance: none;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 46px;
+  padding: 10px 48px 10px 14px;
+  font: 15px var(--font);
+  cursor: pointer;
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-left-width: 4px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--bg) 50%) calc(100% - 20px) 50% / 6px 6px no-repeat,
+    linear-gradient(135deg, var(--bg) 50%, transparent 50%) calc(100% - 14px) 50% / 6px 6px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right / 34px 100% no-repeat var(--deep);
+}
+.move-dialog select:hover { border-color: #52606d; }
+.move-dialog select:focus { border-color: var(--accent); background-color: #161b20; }
+.move-dialog .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.move-dialog .mc-actions { margin-top: 20px; }
+.move-limit p { display: block; color: var(--text); }

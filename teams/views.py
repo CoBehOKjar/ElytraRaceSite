@@ -18,6 +18,7 @@ from teams.forms import (
     ConfirmPlayerForm,
     InviteForm,
     ManualPlayerForm,
+    MoveMemberForm,
     RoleSwapForm,
     TeamCreationForm,
     TeamDetailsForm,
@@ -25,6 +26,7 @@ from teams.forms import (
 )
 from teams.models import TEAM_COLOR_HEX, TeamColor
 from teams.services import (
+    MoveConfirmationRequired,
     RoleLimitExceeded,
     active_invites,
     add_player,
@@ -41,6 +43,7 @@ from teams.services import (
     kick_member,
     leave_team,
     manual_captain,
+    move_member,
     pending_player,
     preview_player,
     revoke_invite,
@@ -315,4 +318,29 @@ def team_swap_roles(request: HttpRequest, season_id: int, team_id: int) -> HttpR
             messages.error(request, error.messages[0])
         else:
             messages.success(request, _("The players have swapped roles."))
+    return redirect("season_detail", season_id=season.pk)
+
+
+@role_required(UserRole.HELPER)
+@require_POST
+def team_move(request: HttpRequest, season_id: int, team_id: int, member_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    form = MoveMemberForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("Choose another team in this season."))
+    else:
+        try:
+            move_member(
+                actor=request.user,
+                season_id=season.pk,
+                team_id=team_id,
+                member_id=member_id,
+                **form.cleaned_data,
+            )
+        except MoveConfirmationRequired as warning:
+            return render(request, "teams/move_limit.html", {"season": season, "warning": warning})
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, _("Player moved to the new team."))
     return redirect("season_detail", season_id=season.pk)
