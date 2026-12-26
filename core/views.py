@@ -1,17 +1,18 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts.models import UserRole
+from accounts.services import SearchLimitExceeded, search_rule_mentions
 from core.decorators import role_required
 from core.forms import RulesForm
 from core.models import RulesVersion
-from core.services import has_role, publish_rules, rules_diff
+from core.services import has_role, publish_rules, rule_mention_names, rules_diff
 from core.time import now_ts
 from seasons.services import registration_notices
 
@@ -47,7 +48,10 @@ def rules_history(request: HttpRequest) -> HttpResponse:
         (version, rules_diff(previous, version))
         for version, previous in zip(items, [*items[1:], older], strict=False)
     ]
-    return render(request, "core/rules_history.html", {"changes": changes, "page": page})
+    names = rule_mention_names(line for _, lines in changes for line in lines)
+    return render(
+        request, "core/rules_history.html", {"changes": changes, "page": page, "names": names}
+    )
 
 
 @role_required(UserRole.ORGANIZER)
@@ -77,3 +81,14 @@ def rules_edit(request: HttpRequest) -> HttpResponse:
             messages.success(request, _("Rules saved."))
             return redirect("rules")
     return render(request, "core/rules_edit.html", {"form": form})
+
+
+@role_required(UserRole.ORGANIZER)
+@require_safe
+@never_cache
+def rules_mentions(request: HttpRequest) -> JsonResponse:
+    try:
+        results = search_rule_mentions(request.user, request.GET.get("q", ""))
+    except SearchLimitExceeded as exc:
+        return JsonResponse({"error": exc.message}, status=429)
+    return JsonResponse({"results": results})

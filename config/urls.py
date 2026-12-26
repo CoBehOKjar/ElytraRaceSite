@@ -35,6 +35,7 @@ urlpatterns = [
     path("rules/", views.rules, name="rules"),
     path("rules/history/", views.rules_history, name="rules_history"),
     path("rules/edit/", views.rules_edit, name="rules_edit"),
+    path("rules/mentions/", views.rules_mentions, name="rules_mentions"),
     path("seasons/", season_views.season_list, name="season_list"),
     path("seasons/<int:season_id>/", season_views.season_detail, name="season_detail"),
     path(

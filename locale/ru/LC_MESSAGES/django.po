@@ -1517,3 +1517,15 @@ msgstr "Новые версии"
 
 msgid "Older versions"
 msgstr "Старые версии"
+
+msgid "Users"
+msgstr "Пользователи"
+
+msgid "User search failed."
+msgstr "Не удалось найти пользователей. Попробуйте ещё раз."
+
+msgid "Type @ and a Discord name, Minecraft nickname or player number to mention a user."
+msgstr "Чтобы упомянуть игрока, введите @ и часть имени Discord, ника Minecraft или номер игрока на сайте."
+
+msgid "Tab indents, Shift+Tab outdents. Press Esc then Tab to leave the editor."
+msgstr "Tab добавляет отступ, Shift+Tab убирает его. Чтобы выйти из поля, нажмите Esc, затем Tab."

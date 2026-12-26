@@ -10,7 +10,14 @@
   {{ form.non_field_errors }}
   {% if form.non_field_errors %}<a href="{% url 'rules_edit' %}" target="_blank" rel="noopener">{% translate "Edit rules" %}</a>{% endif %}
   <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
-  {{ form.body }}
+  <div class="mention-editor">
+    {{ form.body }}
+    <div id="mention-menu" hidden data-url="{% url 'rules_mentions' %}"
+         data-empty="{% translate 'No users found.' %}" data-error="{% translate 'User search failed.' %}"
+         role="listbox" aria-label="{% translate 'Users' %}"></div>
+  </div>
+  <p>{% translate "Tab indents, Shift+Tab outdents. Press Esc then Tab to leave the editor." %}</p>
+  <p>{% translate "Type @ and a Discord name, Minecraft nickname or player number to mention a user." %}</p>
   {{ form.body.errors }}
   <p>{% translate "Use Markdown for headings, lists, quotes, links and code. HTML is not supported" %}</p>
   <div class="rules-hints"><code>**{% translate "Bold" %}**</code><code>*{% translate "Italic" %}*</code><code>__{% translate "Underline" %}__</code><code>~~{% translate "Strikethrough" %}~~</code><code>||{% translate "Spoiler" %}||</code></div>

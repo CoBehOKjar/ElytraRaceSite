@@ -1,3 +1,5 @@
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from unittest.mock import patch
 
 import pytest
@@ -9,7 +11,7 @@ from accounts.models import User
 from core.models import AuditLog, RulesVersion
 from core.services import publish_rules
 from core.templatetags.rules_markup import rules_markdown
-from tests.factories import make_user
+from tests.factories import make_account, make_user
 
 pytestmark = pytest.mark.django_db
 
@@ -134,3 +136,64 @@ def test_publish_permissions_and_rollback() -> None:
     with pytest.raises(PermissionDenied):
         publish_rules(actor=author, body="text", base_version=0)
     assert not RulesVersion.objects.exists()
+
+
+@pytest.mark.parametrize("role", [None, "player", "helper", "organizer", "admin"])
+def test_mention_search(client: Client, role: str | None) -> None:
+    url = reverse("rules_mentions")
+    if role:
+        client.force_login(make_user(role=role))
+    if role not in ("organizer", "admin"):
+        assert client.get(url, {"q": "owl"}).status_code == (403 if role else 302)
+        return
+    assert url in client.get(reverse("rules_edit")).text
+    first = make_user(display_name="Совёнок 🌸ܓ")
+    second = make_user(display_name=first.display_name)
+    make_user(display_name=first.display_name, is_anonymized=True)
+    make_account(user=first, nickname="NightOwl")
+    results = client.get(url, {"q": "ВЁН"}).json()["results"]
+    assert [row["id"] for row in results] == [str(first.pk), str(second.pk)]
+    expected = [{"id": str(first.pk), "name": first.display_name, "nickname": "NightOwl"}]
+    for query in ("owl", str(first.pk), f"№{first.pk}"):
+        assert client.get(url, {"q": query}).json()["results"] == expected
+    assert client.get(url, {"q": ""}).json()["results"] == []
+
+
+def test_mention_rate_limit(client: Client) -> None:
+    client.force_login(make_user(role="organizer"))
+    for number in range(11):
+        response = client.get(reverse("rules_mentions"), {"q": "test"})
+        assert response.status_code == (429 if number == 10 else 200)
+
+
+def test_mentions_follow_player_including_history(client: Client) -> None:
+    author = make_user(role="organizer")
+    target = make_user(display_name="Совёнок 🌸ܓ")
+    marker = f"@{{{target.pk}}}"
+    client.force_login(author)
+    data = {"body": f"**{marker}** ||{marker}||", "base_version": 0}
+    edit = reverse("rules_edit")
+    preview = client.post(edit, {**data, "preview": ""}).text
+    assert preview.count('<bdi class="rules-mention">@Совёнок 🌸ܓ</bdi>') == 2
+    assert client.post(edit, data).status_code == 302
+    assert RulesVersion.objects.get().body == data["body"]
+    client.logout()
+    for name in ("<script>**nick**</script>", None):
+        User.objects.filter(pk=target.pk).update(display_name=name, is_anonymized=name is None)
+        for page in ("rules", "rules_history"):
+            text = client.get(reverse(page)).text
+            label = "@&lt;script&gt;**nick**&lt;/script&gt;" if name else "@Анонимный игрок"
+            assert text.count(f'<bdi class="rules-mention">{label}</bdi>') == 2
+            assert "Совёнок" not in text and "<script>**nick**" not in text
+
+
+def test_mention_markdown_literals(
+    django_assert_num_queries: Callable[[int], AbstractContextManager],
+) -> None:
+    target = make_user(display_name="owl")
+    marker = f"@{{{target.pk}}}"
+    with django_assert_num_queries(1):
+        html = rules_markdown(f"{marker} {marker} `{marker}` \\{marker} @{{9999999999999999999}}")
+    assert html.count("@owl") == 2
+    assert f"<code>{marker}</code> {marker}" in html
+    assert "@{9999999999999999999}" in html

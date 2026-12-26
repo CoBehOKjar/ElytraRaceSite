@@ -527,3 +527,28 @@ def mark_notification_read(user: User, notification_id: int) -> Notification:
         notification.is_read = True
         notification.save(update_fields=["is_read"])
     return notification
+
+
+def search_rule_mentions(actor: User, query: str) -> list[dict[str, str]]:
+    if actor.role not in (User.Role.ADMIN, User.Role.ORGANIZER) or actor.is_anonymized:
+        raise PermissionDenied
+    query = query.strip().casefold()
+    if not query:
+        return []
+    _count_search(actor.pk)
+    users = (
+        User.objects.filter(is_anonymized=False)
+        .order_by("display_name", "pk")
+        .values_list("pk", "display_name", "minecraft_account__nickname")
+    )
+    matches = []
+    for pk, name, nickname in users:
+        if str(pk) == query.removeprefix("№").strip():
+            matches.insert(
+                0, {"id": str(pk), "name": name or _("Player"), "nickname": nickname or ""}
+            )
+        elif len(matches) < 10 and (
+            query in (name or "").casefold() or query in (nickname or "").casefold()
+        ):
+            matches.append({"id": str(pk), "name": name or _("Player"), "nickname": nickname or ""})
+    return matches[:10]

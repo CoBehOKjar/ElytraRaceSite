@@ -1,3 +1,5 @@
+import re
+from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from difflib import unified_diff
 from zoneinfo import ZoneInfo
@@ -154,6 +156,22 @@ def publish_rules(*, actor: User, body: str, base_version: int) -> RulesVersion:
         after={"version": version.pk},
     )
     return version
+
+
+RULE_MENTION = re.compile(r"@\{([1-9][0-9]{0,18})\}")
+
+
+def rule_mention_names(texts: Iterable[str]) -> dict[str, str]:
+    ids = {int(number) for text in texts for number in RULE_MENTION.findall(text)}
+    users = User.objects.filter(pk__in=[pk for pk in ids if pk < 2**63]).only(
+        "display_name", "is_anonymized"
+    )
+    return {
+        str(user.pk): _("Anonymous player")
+        if user.is_anonymized
+        else user.display_name or _("Player")
+        for user in users
+    }
 
 
 def rules_diff(previous: RulesVersion | None, version: RulesVersion) -> list[str]:
