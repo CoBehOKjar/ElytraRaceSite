@@ -21,6 +21,7 @@ class NavItem:
 NAV_ITEMS: tuple[NavItem, ...] = (
     NavItem("home", _("Home")),
     NavItem("season_list", _("Seasons")),
+    NavItem("rules", _("Rules")),
     NavItem("staff:moderation", _("Management"), UserRole.HELPER),
 )
 
@@ -31,6 +32,8 @@ def navigation(request: HttpRequest) -> dict[str, list[dict[str, object]]]:
     current = match.url_name if match else None
     if current in ("season_detail", "race_detail", "team_create", "team_join"):
         current = "season_list"
+    if current in ("rules_history", "rules_edit"):
+        current = "rules"
     if match and match.namespace == "staff":
         current = "staff:moderation"
     return {

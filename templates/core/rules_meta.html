@@ -1,0 +1,9 @@
+{% load i18n audit notifications l10n %}
+{% with zone=user.timezone|default:"" %}
+<span class="rules-meta">
+  <strong>{% translate "Version" %} {{ version.pk }}</strong>
+  · <bdi>{{ version.author|audit_author }}</bdi> ·
+  <span data-event-date="{{ version.created_at|unlocalize }}">{{ version.created_at|notification_date:zone|date:"d.m.Y" }}</span>
+  {% include "partials/event_time.html" with timestamp=version.created_at %}
+</span>
+{% endwith %}

@@ -1,0 +1,27 @@
+{% extends "core/rules.html" %}
+{% load i18n %}
+{% block title %}{% translate "Revision history" %} · ElytraRace{% endblock %}
+{% block content %}
+<h1>{% translate "Revision history" %}</h1>
+<div class="rules-actions">
+  <a class="btn btn--ghost btn--sm" data-back href="{% url 'rules' %}"><span>{% translate "Rules" %}</span></a>
+</div>
+{% for version, lines in changes %}
+  <details class="rules-change"{% if forloop.first %} open{% endif %}>
+    <summary>{% include "core/rules_meta.html" %}</summary>
+    <div class="rules-diff">
+      {% for line in lines %}
+        <div{% if line.0 == "+" %} class="added"{% elif line.0 == "-" %} class="removed"{% elif line.0 == "@" %} class="hunk"{% endif %}>{{ line }}</div>
+      {% endfor %}
+    </div>
+  </details>
+{% empty %}
+  <p>{% translate "The rules have not been published yet." %}</p>
+{% endfor %}
+{% if page.has_other_pages %}
+  <nav class="rules-actions" aria-label="{% translate 'Pages' %}">
+    {% if page.has_previous %}<a class="btn btn--ghost btn--sm" href="?page={{ page.previous_page_number }}"><span>{% translate "Newer versions" %}</span></a>{% endif %}
+    {% if page.has_next %}<a class="btn btn--ghost btn--sm" href="?page={{ page.next_page_number }}"><span>{% translate "Older versions" %}</span></a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "account/profile.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Rules" %} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/rules.css' %}">
+  <script defer src="{% static 'js/rules.js' %}"></script>
+{% endblock %}
+{% block content %}
+<h1>{% translate "Rules" %}</h1>
+<div class="rules-actions">
+  <a class="btn btn--ghost btn--sm" href="{% url 'rules_history' %}"><span>{% translate "Revision history" %}</span></a>
+  {% if can_edit %}
+    <a class="btn btn--primary btn--sm" href="{% url 'rules_edit' %}"><span>{% translate "Edit rules" %}</span></a>
+  {% endif %}
+</div>
+{% if version %}
+  {% include "core/rules_meta.html" %}
+  {% include "core/rules_body.html" with body=version.body %}
+{% else %}
+  <p>{% translate "The rules have not been published yet." %}</p>
+{% endif %}
+{% endblock %}

@@ -1448,3 +1448,72 @@ msgstr "Гонка отправлена в архив."
 
 msgid "Season archived."
 msgstr "Сезон отправлен в архив."
+
+msgid "Rules"
+msgstr "Регламент"
+
+msgid "Rules version"
+msgstr "Версия регламента"
+
+msgid "Rules publication"
+msgstr "Публикация регламента"
+
+msgid "Enter the rules text."
+msgstr "Введите текст регламента."
+
+msgid "The rules have changed. Compare your draft with the latest version before publishing."
+msgstr "Регламент уже изменился. Откройте редактор в новой вкладке и перенесите свои правки в актуальную версию."
+
+msgid "Rules saved."
+msgstr "Регламент сохранён."
+
+msgid "Rules text"
+msgstr "Текст регламента"
+
+msgid "Revision history"
+msgstr "История изменений"
+
+msgid "Edit rules"
+msgstr "Редактировать регламент"
+
+msgid "The rules have not been published yet."
+msgstr "Регламент ещё не опубликован."
+
+msgid "Show spoiler"
+msgstr "Показать спойлер"
+
+msgid "Hide spoiler"
+msgstr "Скрыть спойлер"
+
+msgid "Version"
+msgstr "Версия"
+
+msgid "Use Markdown for headings, lists, quotes, links and code. HTML is not supported"
+msgstr "Используйте Markdown для заголовков, списков, цитат, ссылок и кода. HTML не поддерживается"
+
+msgid "Bold"
+msgstr "Жирный"
+
+msgid "Italic"
+msgstr "Курсив"
+
+msgid "Underline"
+msgstr "Подчёркнутый"
+
+msgid "Strikethrough"
+msgstr "Зачёркнутый"
+
+msgid "Spoiler"
+msgstr "Спойлер"
+
+msgid "Publish"
+msgstr "Опубликовать"
+
+msgid "Preview"
+msgstr "Предпросмотр"
+
+msgid "Newer versions"
+msgstr "Новые версии"
+
+msgid "Older versions"
+msgstr "Старые версии"

@@ -32,6 +32,9 @@ from teams.views import (
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("rules/", views.rules, name="rules"),
+    path("rules/history/", views.rules_history, name="rules_history"),
+    path("rules/edit/", views.rules_edit, name="rules_edit"),
     path("seasons/", season_views.season_list, name="season_list"),
     path("seasons/<int:season_id>/", season_views.season_detail, name="season_detail"),
     path(

@@ -1,0 +1,4 @@
+{% load i18n rules_markup %}
+<article class="rules-body" data-show="{% translate 'Show spoiler' %}" data-hide="{% translate 'Hide spoiler' %}">
+  {{ body|rules_markdown }}
+</article>

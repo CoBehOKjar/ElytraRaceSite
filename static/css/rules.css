@@ -1,0 +1,77 @@
+.rules-actions, .rules-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block: 20px;
+}
+
+.rules-meta, .rules-editor p { color: var(--muted); font-size: 14px; }
+.rules-meta strong { color: var(--text); }
+.rules-body, .rules-change, .rules-editor {
+  margin-block: 16px;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.rules-body > :first-child { margin-top: 0; }
+.rules-body > :last-child { margin-bottom: 0; }
+.rules-body :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1.4em 0.5em;
+  text-transform: none;
+  line-height: 1.2;
+}
+.rules-body h1 { font-size: 1.75rem; }
+.rules-body h2 { font-size: 1.4rem; }
+.rules-body a { color: var(--accent); }
+.rules-body blockquote {
+  margin-inline: 0;
+  border-left: 4px solid var(--border);
+  padding-left: 16px;
+}
+.rules-body :is(ul, ol) { padding-left: 1.5em; }
+.rules-body code, .rules-hints code, .rules-body pre {
+  padding: 2px 6px;
+  background: var(--deep);
+}
+.rules-body pre { padding: 12px; overflow-x: auto; }
+.rules-body pre code { padding: 0; }
+.spoiler-toggle {
+  background: var(--deep);
+  color: var(--accent);
+  font: inherit;
+  border: 0;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.spoiler-toggle:hover { text-decoration: underline; }
+.rules-spoiler { margin-inline-start: 6px; }
+
+.rules-editor label { font-size: 13px; font-weight: 700; }
+.rules-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  font: 15px/1.55 var(--font);
+  color: var(--text);
+  background: var(--deep);
+  border: 2px solid var(--border);
+  border-left-width: 4px;
+  resize: vertical;
+}
+.rules-editor textarea:focus { border-color: var(--accent); }
+.rules-editor .rules-actions { margin-bottom: 0; }
+#preview { scroll-margin-top: 96px; }
+
+.rules-change { padding: 0; }
+.rules-change summary { cursor: pointer; padding: 16px; }
+.rules-change summary:hover, .rules-change summary::marker { color: var(--accent); }
+.rules-diff { background: var(--deep); font: 14px/1.6 monospace; }
+.rules-diff div { white-space: pre-wrap; padding-inline: 12px; }
+.rules-diff .added { background: var(--success-bg); }
+.rules-diff .removed { background: var(--error-bg); }
+.rules-diff .hunk { color: var(--muted); padding-block: 6px; }

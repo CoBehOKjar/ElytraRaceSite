@@ -1,0 +1,27 @@
+{% extends "core/rules.html" %}
+{% load i18n %}
+{% block title %}{% translate "Edit rules" %} · ElytraRace{% endblock %}
+{% block content %}
+<h1>{% translate "Edit rules" %}</h1>
+<form class="rules-editor" method="post">
+  {% csrf_token %}
+  {{ form.base_version }}
+  {{ form.base_version.errors }}
+  {{ form.non_field_errors }}
+  {% if form.non_field_errors %}<a href="{% url 'rules_edit' %}" target="_blank" rel="noopener">{% translate "Edit rules" %}</a>{% endif %}
+  <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
+  {{ form.body }}
+  {{ form.body.errors }}
+  <p>{% translate "Use Markdown for headings, lists, quotes, links and code. HTML is not supported" %}</p>
+  <div class="rules-hints"><code>**{% translate "Bold" %}**</code><code>*{% translate "Italic" %}*</code><code>__{% translate "Underline" %}__</code><code>~~{% translate "Strikethrough" %}~~</code><code>||{% translate "Spoiler" %}||</code></div>
+  <div class="rules-actions">
+    <button class="btn btn--primary" type="submit"><span>{% translate "Publish" %}</span></button>
+    <button class="btn btn--ghost" name="preview" type="submit" formaction="#preview"><span>{% translate "Preview" %}</span></button>
+    <a class="btn btn--ghost btn--sm" href="{% url 'rules' %}"><span>{% translate "Cancel" %}</span></a>
+  </div>
+</form>
+{% if preview %}
+  <h2 id="preview">{% translate "Preview" %}</h2>
+  {% include "core/rules_body.html" with body=preview %}
+{% endif %}
+{% endblock %}

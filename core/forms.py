@@ -51,3 +51,10 @@ class AuditFilters(forms.Form):
         if data.get("start") and data.get("end") and data["start"] > data["end"]:
             self.add_error("end", _("The end date must not precede the start date."))
         return data
+
+
+class RulesForm(forms.Form):
+    base_version = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+    body = forms.CharField(
+        label=_("Rules text"), strip=False, widget=forms.Textarea(attrs={"rows": 18})
+    )

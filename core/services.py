@@ -1,7 +1,9 @@
 from datetime import date, datetime, time, timedelta
+from difflib import unified_diff
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Case, CharField, OuterRef, Q, QuerySet, Value, When
 from django.db.models.functions import Coalesce, NullIf
@@ -9,7 +11,7 @@ from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
 
 from accounts.models import User, UserRole
-from core.models import AuditLog
+from core.models import AuditLog, RulesVersion
 from core.time import valid_timezone
 from seasons.models import Race, Season
 from teams.models import Ban, Membership, Team
@@ -58,7 +60,7 @@ def record_audit(
 def staff_audit_entries() -> QuerySet[AuditLog]:
     """Роль автора могла измениться. Личные действия не относятся к модерации."""
     return AuditLog.objects.filter(
-        Q(object_type__in=("season", "race"))
+        Q(object_type__in=("season", "race", "rules_version"))
         | Q(object_type="user", action="role_change")
         | Q(action__in=("ban", "unban", "kick", "move", "score_change"))
         | Q(object_type__in=("ban", "score_entry"))
@@ -122,3 +124,39 @@ def filter_audit(
         .annotate(object_name=_audit_object_name())
         .order_by("-created_at", "-pk")
     )
+
+
+@transaction.atomic
+def publish_rules(*, actor: User, body: str, base_version: int) -> RulesVersion:
+    author = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
+    if not author or not has_role(author, UserRole.ORGANIZER):
+        raise PermissionDenied
+    current = RulesVersion.objects.first()
+    body = body.replace("\r\n", "\n").replace("\r", "\n")
+    if not body.strip():
+        raise ValidationError(_("Enter the rules text."))
+    if current and current.body == body:
+        return current
+    if base_version != (current.pk if current else 0):
+        raise ValidationError(
+            _(
+                "The rules have changed. "
+                "Compare your draft with the latest version before publishing."
+            )
+        )
+    version = RulesVersion.objects.create(body=body, author=author)
+    record_audit(
+        actor_user=author,
+        action="publish_rules",
+        object_type="rules_version",
+        object_id=version.pk,
+        before={"version": current.pk} if current else None,
+        after={"version": version.pk},
+    )
+    return version
+
+
+def rules_diff(previous: RulesVersion | None, version: RulesVersion) -> list[str]:
+    before = previous.body.split("\n") if previous else []
+    # Имена файлов заменяет заголовок с номерами версий.
+    return list(unified_diff(before, version.body.split("\n"), lineterm=""))[2:]

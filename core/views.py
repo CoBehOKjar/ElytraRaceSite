@@ -1,6 +1,17 @@
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_safe
 
+from accounts.models import UserRole
+from core.decorators import role_required
+from core.forms import RulesForm
+from core.models import RulesVersion
+from core.services import has_role, publish_rules, rules_diff
 from core.time import now_ts
 from seasons.services import registration_notices
 
@@ -12,3 +23,57 @@ def home(request: HttpRequest) -> HttpResponse:
         "core/home.html",
         {"current_ts": now, "notices": registration_notices(request.user, at=now)},
     )
+
+
+@require_safe
+def rules(request: HttpRequest) -> HttpResponse:
+    return render(
+        request,
+        "core/rules.html",
+        {
+            "version": RulesVersion.objects.select_related("author").first(),
+            "can_edit": has_role(request.user, UserRole.ORGANIZER),
+        },
+    )
+
+
+@require_safe
+def rules_history(request: HttpRequest) -> HttpResponse:
+    versions = RulesVersion.objects.select_related("author")
+    page = Paginator(versions, 10).get_page(request.GET.get("page"))
+    items = list(page)
+    older = versions.filter(pk__lt=items[-1].pk).first() if page.has_next() else None
+    changes = [
+        (version, rules_diff(previous, version))
+        for version, previous in zip(items, [*items[1:], older], strict=False)
+    ]
+    return render(request, "core/rules_history.html", {"changes": changes, "page": page})
+
+
+@role_required(UserRole.ORGANIZER)
+@require_http_methods(["GET", "POST"])
+@never_cache
+def rules_edit(request: HttpRequest) -> HttpResponse:
+    current = RulesVersion.objects.first()
+    form = RulesForm(
+        request.POST if request.method == "POST" else None,
+        initial={
+            "body": current.body if current else "",
+            "base_version": current.pk if current else 0,
+        },
+    )
+    if form.is_valid():
+        if "preview" in request.POST:
+            return render(
+                request,
+                "core/rules_edit.html",
+                {"form": form, "preview": form.cleaned_data["body"]},
+            )
+        try:
+            publish_rules(actor=request.user, **form.cleaned_data)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, _("Rules saved."))
+            return redirect("rules")
+    return render(request, "core/rules_edit.html", {"form": form})

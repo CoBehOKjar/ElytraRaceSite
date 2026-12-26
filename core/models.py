@@ -26,3 +26,16 @@ class AuditLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.action} {self.object_type} #{self.object_id}"
+
+
+class RulesVersion(models.Model):
+    body = models.TextField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    created_at = models.BigIntegerField(default=now_ts)
+
+    class Meta:
+        db_table = "rules_version"
+        ordering = ("-pk",)
+
+    def __str__(self) -> str:
+        return f"rules_version #{self.pk}"
