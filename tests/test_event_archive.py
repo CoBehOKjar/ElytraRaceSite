@@ -84,7 +84,6 @@ def test_archive_race_keeps_data_and_advances_schedule(
     for page in [
         reverse("staff:events"),
         reverse("season_detail", args=[season.pk]),
-        "/admin/seasons/race/",
     ]:
         assert race.name not in client.get(page).text
     assert client.post(url, CONFIRM).status_code == 404
@@ -121,9 +120,6 @@ def test_archive_season_preserves_related_records(client: Client, admin: User) -
         reverse("season_list"),
         reverse("staff:access"),
         reverse("staff:events"),
-        "/admin/seasons/season/",
-        "/admin/seasons/race/",
-        "/admin/seasons/race/add/",
     ]:
         result = client.get(page)
         assert result.status_code == 200

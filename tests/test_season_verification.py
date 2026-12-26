@@ -56,8 +56,14 @@ def test_season_requires_verified_account_for_self_signup(client: Client, create
 def test_season_admin_cannot_flip_verification(client: Client, required: bool) -> None:
     client.force_login(make_user(role="admin"))
     season = make_season(require_verification=required)
-    url = reverse("admin:seasons_season_change", args=[season.pk])
-    data = {"status": "running", "name": "New", "max_teams": 4, "max_team_size": 5}
+    url = reverse("staff:season_edit", args=[season.pk])
+    data = {
+        "name": "New",
+        "max_teams": 4,
+        "max_team_size": 5,
+        "points-TOTAL_FORMS": 0,
+        "points-INITIAL_FORMS": 0,
+    }
     if not required:
         data["require_verification"] = "on"
     assert client.post(url, data).status_code == 302

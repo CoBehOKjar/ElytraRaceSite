@@ -211,10 +211,6 @@ msgstr "Сезоны"
 msgid "MSK"
 msgstr "МСК"
 
-#: seasons/admin.py:55 seasons/admin.py:83
-msgid "Start (Moscow time)"
-msgstr "Старт (МСК)"
-
 #: seasons/apps.py:7
 msgid "Seasons and races"
 msgstr "Сезоны и гонки"
