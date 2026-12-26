@@ -1674,3 +1674,23 @@ msgstr "Срок бана"
 
 msgid "The player will be removed from the selected season or all non-archived seasons. Lifting a ban does not restore team membership."
 msgstr "Игрок будет исключён из команды выбранного сезона или из команд всех неархивных сезонов. После снятия бана место в команде не восстанавливается."
+
+#, python-format
+msgid "You were removed from team “%(team_name)s”."
+msgstr "Вас исключили из команды «%(team_name)s»."
+
+msgid "You have been banned. See your profile for the duration and reason."
+msgstr "Вам выдан бан. Срок и причину можно посмотреть в профиле."
+
+#, python-format
+msgid "You have been banned and removed from the following teams: %(teams)s. See your profile for the duration and reason."
+msgstr "Вам выдан бан. Вас исключили из состава команд: %(teams)s. Срок и причину можно посмотреть в профиле."
+
+msgid "Ban ends in"
+msgstr "До разбана"
+
+msgid "Active bans"
+msgstr "Активные баны"
+
+msgid "Ends"
+msgstr "Окончание"

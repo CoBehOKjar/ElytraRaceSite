@@ -35,6 +35,18 @@ DISCORD_CDN = "https://cdn.discordapp.com"
 AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
 
 _NOTIFICATION_MESSAGES = {
+    "team_kicked": (gettext_noop("You were removed from team “%(team_name)s”."), {"team_name"}),
+    "ban_issued": (
+        gettext_noop("You have been banned. See your profile for the duration and reason."),
+        set(),
+    ),
+    "ban_removed_from_teams": (
+        gettext_noop(
+            "You have been banned and removed from the following teams: %(teams)s. "
+            "See your profile for the duration and reason."
+        ),
+        {"teams"},
+    ),
     "player_banned": (
         gettext_noop("Team “%(team_name)s”: %(player)s was removed because of a ban."),
         {"team_name", "player"},

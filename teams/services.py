@@ -860,10 +860,14 @@ def _member_snapshot(member: Membership) -> dict[str, int | str | None]:
 
 @transaction.atomic
 def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) -> None:
+    from accounts.services import create_notification
+
     moderator, member = _moderation_target(actor, season_id, team_id, member_id)
     before = _member_snapshot(member)
     _waiting_for_finish(member).delete()
     successor = remove_member(member)
+    if member.user_id:
+        create_notification(member.user, "team_kicked", {"team_name": member.team.name})
     record_audit(
         actor_user=moderator,
         action="kick",
@@ -1027,9 +1031,11 @@ def _remove_banned_members(ban: Ban) -> list[dict[str, object]]:
     if ban.season_id:
         members = members.filter(season_id=ban.season_id)
     removed = []
+    team_names = []
     # При совпадении двух мест в команде убираем капитана последним.
     for member in members.select_related("team", "account", "user").order_by("is_captain", "pk"):
         team = member.team
+        team_names.append(team.name)
         player = str(member.account or member.user)
         snapshot = {"membership_id": member.pk, **_member_snapshot(member)}
         _waiting_for_finish(member).delete()
@@ -1041,10 +1047,17 @@ def _remove_banned_members(ban: Ban) -> list[dict[str, object]]:
             captain = member.user
         else:
             captain = team.memberships.select_related("user").get(is_captain=True).user
-        if captain:
+        if captain and captain.pk != ban.user_id:
             create_notification(
                 captain, "player_banned", {"team_name": team.name, "player": player}
             )
+    if ban.user_id:
+        if team_names:
+            create_notification(
+                ban.user, "ban_removed_from_teams", {"teams": ", ".join(team_names)}
+            )
+        else:
+            create_notification(ban.user, "ban_issued")
     return removed
 
 
@@ -1127,4 +1140,16 @@ def revoke_ban(*, actor: User, ban_id: int) -> None:
         object_id=ban_id,
         before={"revoked_at": None},
         after={"revoked_at": at},
+    )
+
+
+def profile_bans(user: User) -> QuerySet:
+    target = Q(user=user)
+    if account := getattr(user, "minecraft_account", None):
+        target |= Q(account=account)
+    at = now_ts()
+    return (
+        Ban.objects.filter(target, revoked_at=None, expires_at__gt=at)
+        .order_by("-expires_at", "-pk")
+        .values("season__name", "reason", "expires_at", remaining=F("expires_at") - at)
     )

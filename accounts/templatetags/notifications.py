@@ -37,3 +37,17 @@ def notification_date(timestamp: int, zone: str | None) -> date:
 @register.simple_tag
 def notification_list(user: User) -> QuerySet[Notification]:
     return user.notifications.order_by("-created_at", "-pk")
+
+
+@register.simple_tag
+def active_bans(user: User) -> QuerySet:
+    from teams.services import profile_bans
+
+    return profile_bans(user)
+
+
+@register.filter
+def ban_clock(seconds: int) -> str:
+    hours, seconds = divmod(seconds, 3600)
+    minutes, seconds = divmod(seconds, 60)
+    return f"{hours:02}:{minutes:02}:{seconds:02}"

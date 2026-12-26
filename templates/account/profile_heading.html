@@ -1,0 +1,29 @@
+{% load i18n static notifications event_time %}
+{% active_bans user as bans %}
+<div class="profile-heading">
+  <h1>{% translate "My profile" %}</h1>
+  {% if bans %}
+    <button class="btn btn--danger" type="button" popovertarget="profile-bans">
+      <span>{% translate "Ban ends in" %} <span id="ban-clock">{{ bans.0.remaining|ban_clock }}</span></span>
+    </button>
+    <section id="profile-bans" popover aria-labelledby="profile-bans-title" class="profile-card">
+      <h2 id="profile-bans-title">{% translate "Active bans" %}</h2>
+      {% for ban in bans %}
+        <article data-ban-remaining="{{ ban.remaining|stringformat:'d' }}">
+          <strong><bdi>{{ ban.season__name|default:_("All seasons") }}</bdi></strong>
+          <div>{% translate "Ends" %}
+            {% if ban.expires_at < 253370764800 %}
+              <span data-event-date="{{ ban.expires_at }}">{{ ban.expires_at|notification_date:user.timezone|date:"d.m.Y" }}</span>
+              <time data-timestamp="{{ ban.expires_at }}">{{ ban.expires_at|player_time:user.timezone }}</time>
+            {% else %}
+              {{ ban.remaining|ban_clock }}
+            {% endif %}
+          </div>
+          <p>{% translate "Reason" %} · <bdi>{{ ban.reason }}</bdi></p>
+        </article>
+      {% endfor %}
+      <button type="button" class="btn btn--ghost btn--sm" popovertarget="profile-bans" popovertargetaction="hide"><span>{% translate "Close" %}</span></button>
+    </section>
+    <script defer src="{% static 'js/profile-bans.js' %}"></script>
+  {% endif %}
+</div>

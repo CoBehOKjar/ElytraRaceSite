@@ -91,7 +91,7 @@ h1, .race-details h2 {
   font-size: 24px;
 }
 
-main > h1, #notifications h2 {
+main > h1, .profile-heading h1, #notifications h2 {
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -100,7 +100,7 @@ main > h1, #notifications h2 {
 }
 
 /* Выступ фона слева обрезается, справа остаётся наклон кнопок. */
-main > h1::before, #notifications h2::before {
+main > h1::before, .profile-heading h1::before, #notifications h2::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -457,3 +457,25 @@ main > h1::before, #notifications h2::before {
   .site-header__inner > .site-nav a { padding-inline: 10px; }
   .site-header .user-menu .btn { padding-inline: 16px; }
 }
+
+.profile-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-bottom: 36px;
+}
+.profile-heading h1 { margin: 0; }
+#ban-clock { font-variant-numeric: tabular-nums; }
+#profile-bans {
+  margin: auto;
+  width: min(480px, 100vw - 32px);
+  max-height: 85dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+#profile-bans::backdrop { background: #0008; }
+#profile-bans article { padding: 16px 0; border-top: 1px solid var(--border); }
+#profile-bans article div { color: var(--muted); font-size: 14px; }
+#profile-bans p { display: block; margin-top: 8px; color: var(--text); white-space: pre-wrap; }
