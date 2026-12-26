@@ -2,6 +2,7 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
@@ -111,3 +112,102 @@ def test_rollback_track(client: Client, season: Season, tmp_path: Path) -> None:
         client.post(url, {**DATA, "track_image": upload()})
     assert list(tmp_path.rglob("*.webp")) == [Path(race.track_image.path)]
     assert Race.objects.get().track_image == race.track_image
+
+
+@pytest.fixture
+def public_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "seasons.track_download.socket.getaddrinfo",
+        lambda host, *args, **kwargs: [
+            (
+                None,
+                None,
+                None,
+                None,
+                ("93.184.216.34" if host == "images.example.org" else "127.0.0.1", 0),
+            )
+        ],
+    )
+
+
+@pytest.mark.usefixtures("public_host")
+def test_image_link_and_redirect(client: Client, season: Season) -> None:
+    page = reverse("staff:race_create", args=[season.pk])
+    assert 'name="track_url"' in client.get(page).text
+    link = "https://images.example.org/photo?id=42"
+    with patch(
+        "httpx.HTTPTransport.handle_request",
+        side_effect=[
+            httpx.Response(302, headers={"Location": "/photo.png"}),
+            httpx.Response(200, stream=httpx.ByteStream(upload().read())),
+        ],
+    ) as send:
+        assert client.post(page, {**DATA, "track_url": link}).status_code == 302
+    assert send.call_count == 2
+    request = send.call_args.args[0]
+    assert str(request.url) == "https://93.184.216.34/photo.png"
+    assert request.headers["host"] == "images.example.org"
+    assert request.extensions["sni_hostname"] == "images.example.org"
+    race = Race.objects.get()
+    assert Path(race.track_image.path).exists()
+    assert link not in str(AuditLog.objects.get().after)
+
+
+@pytest.mark.usefixtures("public_host")
+@pytest.mark.parametrize(
+    "link",
+    [
+        "https://localhost/a.jpg",
+        "http://127.0.0.1/a.png",
+        "ftp://images.example.org/a",
+        "https://images.example.org:8080/a",
+        "https://user:pass@images.example.org/a",
+    ],
+)
+def test_disallowed_track_link(client: Client, season: Season, link: str) -> None:
+    with patch("httpx.HTTPTransport.handle_request") as send:
+        response = client.post(
+            reverse("staff:race_create", args=[season.pk]), {**DATA, "track_url": link}
+        )
+    assert "track_url" in response.context["form"].errors
+    send.assert_not_called()
+    assert not Race.objects.exists()
+
+
+@pytest.mark.usefixtures("public_host")
+@pytest.mark.parametrize(
+    "reply",
+    [
+        httpx.Response(302, headers={"Location": "http://localhost/photo.png"}),
+        httpx.Response(404),
+        httpx.ReadTimeout("timeout"),
+        httpx.Response(200, stream=httpx.ByteStream(b"not an image")),
+        httpx.Response(200, stream=httpx.ByteStream(b"x" * 1025)),
+    ],
+)
+def test_failed_download_preserves_track(
+    client: Client, season: Season, reply: httpx.Response | Exception
+) -> None:
+    race = create(client, season)
+    url = reverse("staff:race_edit", args=[season.pk, race.pk])
+    with (
+        patch("httpx.HTTPTransport.handle_request", side_effect=[reply]) as send,
+        patch("seasons.track_download.MAX_IMAGE_BYTES", 1024),
+    ):
+        response = client.post(url, {**DATA, "track_url": "https://images.example.org/a"})
+    assert response.context["form"].errors
+    assert send.call_count == 1
+    assert Race.objects.get().track_image == race.track_image
+    assert AuditLog.objects.count() == 1
+
+
+def test_conflicting_track_inputs(client: Client, season: Season) -> None:
+    url = reverse("staff:race_create", args=[season.pk])
+    with patch("seasons.services.download_track_image") as download:
+        for extra in [{"track_image": upload()}, {"remove_image": "on"}]:
+            response = client.post(
+                url, {**DATA, **extra, "track_url": "https://images.example.org/a"}
+            )
+            assert response.context["form"].errors
+        download.assert_not_called()
+    assert not Race.objects.exists()

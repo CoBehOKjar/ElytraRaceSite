@@ -86,7 +86,7 @@ h1, h2 {
   line-height: 1.1;
 }
 
-h1 {
+h1, .race-details h2 {
   width: fit-content;
   margin-bottom: 36px;
   font-size: 24px;
@@ -124,7 +124,7 @@ main > h1::before, #notifications h2::before {
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
 }
 
-.profile-card h2 {
+.profile-card:where(:not(.race-card)) h2 {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -133,7 +133,7 @@ main > h1::before, #notifications h2::before {
   letter-spacing: 0.1em;
 }
 
-.profile-card h2::before {
+.profile-card:where(:not(.race-card)) h2::before {
   content: "";
   width: 18px;
   height: 10px;
@@ -227,7 +227,7 @@ main > h1::before, #notifications h2::before {
 }
 
 @media (min-width: 561px) {
-  h1 { font-size: 32px; }
+  h1, .race-details h2 { font-size: 32px; }
   .profile-card { padding: 28px; }
 }
 

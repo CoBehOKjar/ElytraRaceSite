@@ -1398,3 +1398,15 @@ msgstr "Разрешение изображения не должно превы
 
 msgid "Upload a valid JPEG, PNG or WebP image."
 msgstr "Загрузите исправное изображение в формате JPEG, PNG или WebP."
+
+msgid "Drop an image here or paste it with Ctrl+V or ⌘V."
+msgstr "Перетащите изображение сюда или вставьте его сочетанием Ctrl+V или ⌘V."
+
+msgid "Direct image link"
+msgstr "Прямая ссылка на изображение"
+
+msgid "Choose a file or a link."
+msgstr "Выберите файл или укажите ссылку."
+
+msgid "Could not download the image. Use a public HTTP or HTTPS link."
+msgstr "Не удалось загрузить изображение. Укажите общедоступную ссылку HTTP или HTTPS."

@@ -22,11 +22,13 @@
       <span class="track-file-icon" aria-hidden="true">↑</span>
       <span>
         <strong>{% if race.track_image %}{% translate "Replace track image" %}{% else %}{% translate "Upload track image" %}{% endif %}</strong>
+        {% translate "Drop an image here or paste it with Ctrl+V or ⌘V." %}<br>
         {% translate "JPEG, PNG or WebP up to 10 MB and 24 MP" %}
         <output for="{{ form.track_image.id_for_label }}"></output>
       </span>
     </label>
     {{ form.track_image.errors }}
+    {% include "seasons/setting_field.html" with field=form.track_url %}
   </div>
   <div class="season-pair">
     {% include "seasons/setting_field.html" with field=form.starts_at %}

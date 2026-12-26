@@ -1,6 +1,6 @@
 main { overflow-wrap: anywhere; }
 main a, .role b { color: var(--accent); }
-main h1 { margin: 20px 0; text-transform: none; }
+main h1, .race-details h2 { margin: 20px 0; text-transform: none; }
 .season-link, .rosters li {
   display: flex;
   flex-wrap: wrap;

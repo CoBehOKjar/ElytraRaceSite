@@ -17,6 +17,7 @@ from accounts.models import User
 from core.services import has_role, record_audit
 from core.time import now_ts
 from seasons.models import PointsRule, Race, Season
+from seasons.track_download import MAX_IMAGE_BYTES, download_track_image
 from teams.models import TEAM_COLOR_HEX, GameRole, Membership, RoleLimit, Team
 
 
@@ -152,7 +153,7 @@ def _organizer(actor: User) -> User:
 
 
 def _prepare_track_image(upload: UploadedFile) -> ContentFile:
-    if upload.size > 10 * 1024 * 1024:
+    if upload.size > MAX_IMAGE_BYTES:
         raise ValidationError({"track_image": _("The image must be at most 10 MB.")})
     output = BytesIO()
     try:
@@ -178,10 +179,14 @@ def save_race(
     starts_at: int,
     laps: int,
     track_image: UploadedFile | None = None,
+    track_url: str = "",
     remove_image: bool = False,
 ) -> Race:
     # Декодируем изображение до захвата блокировки записи SQLite.
-    prepared = _prepare_track_image(track_image) if track_image else None
+    if track_url:
+        _organizer(actor)
+        track_image = download_track_image(track_url)
+    prepared = _prepare_track_image(track_image) if track_image is not None else None
     saved_name = None
     try:
         with transaction.atomic():

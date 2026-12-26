@@ -68,6 +68,12 @@ PointsFormSet = forms.formset_factory(
 
 
 class RaceSettingsForm(forms.Form):
+    track_url = forms.URLField(
+        label=_("Direct image link"),
+        required=False,
+        max_length=2048,
+        widget=forms.URLInput(attrs={"placeholder": "https://…", "autocomplete": "off"}),
+    )
     track_image = forms.FileField(
         label=_("Track image"),
         required=False,
@@ -110,6 +116,8 @@ class RaceSettingsForm(forms.Form):
 
     def clean(self) -> dict[str, Any]:
         data = super().clean()
-        if data.get("remove_image") and data.get("track_image"):
+        if data.get("track_image") and data.get("track_url"):
+            self.add_error("track_url", _("Choose a file or a link."))
+        if data.get("remove_image") and (data.get("track_image") or data.get("track_url")):
             self.add_error("track_image", _("Choose either a new image or removal."))
         return data
