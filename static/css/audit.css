@@ -28,7 +28,7 @@
   border-left-width: 4px;
 }
 
-.audit-filters select {
+.audit-filters select, .setting-field select {
   appearance: none;
   padding-right: 48px;
   cursor: pointer;
@@ -101,3 +101,13 @@
 }
 
 .audit-permissions { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px; }
+
+.audit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.audit-heading h2 { margin: 0; }

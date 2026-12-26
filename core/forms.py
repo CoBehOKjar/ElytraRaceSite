@@ -7,6 +7,8 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import User
 from core.models import AuditLog
 from core.templatetags.audit import audit_action, audit_author, audit_object
+from seasons.models import Season
+from seasons.services import visible_seasons
 
 
 class AuditFilters(forms.Form):
@@ -58,3 +60,34 @@ class RulesForm(forms.Form):
     body = forms.CharField(
         label=_("Rules text"), strip=False, widget=forms.Textarea(attrs={"rows": 18})
     )
+
+
+class BanForm(forms.Form):
+    target = forms.CharField(label=_("Minecraft nickname or UUID"), max_length=36)
+    scope = forms.ChoiceField(label=_("Ban scope"))
+    days = forms.IntegerField(label=_("Days"), min_value=0, required=False)
+    hours = forms.IntegerField(label=_("Hours"), min_value=0, required=False)
+    reason = forms.CharField(label=_("Reason"), widget=forms.Textarea(attrs={"rows": 2}))
+    admin_comment = forms.CharField(
+        label=_("Staff comment"), required=False, widget=forms.Textarea(attrs={"rows": 2})
+    )
+
+    def __init__(self, *args: Any, season: Season | None = None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if season:
+            self.fields.pop("target")
+            self.initial["scope"] = str(season.pk)
+        seasons = [season] if season else visible_seasons()
+        self.fields["scope"].choices = [
+            ("", _("Choose a season or all seasons")),
+            *((str(item.pk), item.name) for item in seasons),
+            ("global", _("All seasons")),
+        ]
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean()
+        if "days" in data and "hours" in data:
+            data["duration"] = (data["days"] or 0) * 24 + (data["hours"] or 0)
+            if data["duration"] < 1:
+                self.add_error("hours", _("Enter a duration of at least one hour."))
+        return data

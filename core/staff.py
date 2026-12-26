@@ -17,7 +17,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from accounts import services
 from accounts.models import User, UserRole
 from core.decorators import role_required
-from core.forms import AuditFilters
+from core.forms import AuditFilters, BanForm
 from core.services import filter_audit, has_role, staff_audit_entries
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.models import Race, Season
@@ -31,6 +31,8 @@ from seasons.services import (
     visible_races,
     visible_seasons,
 )
+from teams.models import Membership
+from teams.services import issue_ban, revoke_ban
 
 
 @dataclass(frozen=True)
@@ -259,8 +261,72 @@ def archive_confirmation(
     )
 
 
+@role_required(MODERATION.minimum)
+@require_http_methods(["GET", "POST"])
+@never_cache
+def ban_player(
+    request: HttpRequest,
+    season_id: int | None = None,
+    team_id: int | None = None,
+    member_id: int | None = None,
+) -> HttpResponse:
+    member = None
+    if member_id is not None:
+        member = get_object_or_404(
+            Membership.objects.select_related("season", "account", "user"),
+            pk=member_id,
+            season_id=season_id,
+            team_id=team_id,
+            team__season_id=season_id,
+            season__archived_at=None,
+        )
+    form = BanForm(
+        request.POST if request.method == "POST" else None, season=member.season if member else None
+    )
+    status = 200
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            profile = None if member else services.lookup_ban_target(request.user, data["target"])
+            issue_ban(
+                actor=request.user,
+                member=member,
+                profile=profile,
+                season_id=None if data["scope"] == "global" else int(data["scope"]),
+                hours=data["duration"],
+                reason=data["reason"],
+                admin_comment=data["admin_comment"],
+            )
+        except services.SearchLimitExceeded as exc:
+            status = 429
+            form.add_error("target", exc)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, gettext("Ban issued."))
+            return redirect("staff:moderation")
+    return _render_tab(
+        request, MODERATION, template="core/ban.html", member=member, form=form, status=status
+    )
+
+
+@role_required(MODERATION.minimum)
+@require_POST
+def unban(request: HttpRequest, ban_id: int) -> HttpResponse:
+    try:
+        revoke_ban(actor=request.user, ban_id=ban_id)
+    except ValidationError as exc:
+        messages.error(request, exc.message)
+    else:
+        messages.success(request, gettext("Ban lifted."))
+    return redirect("staff:moderation")
+
+
 app_name = "staff"
 urlpatterns = [
+    path("bans/new/", ban_player, name="ban"),
+    path("bans/<int:season_id>/<int:team_id>/<int:member_id>/", ban_player, name="ban_member"),
+    path("bans/<int:ban_id>/revoke/", unban, name="unban"),
     path("access/seasons/<int:season_id>/archive/", archive_confirmation, name="season_archive"),
     path(
         "access/seasons/<int:season_id>/races/<int:race_id>/archive/",

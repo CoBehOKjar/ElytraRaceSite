@@ -24,6 +24,9 @@
       {% endif %}
     {% endif %}
     <button type="button" popovertarget="kick-{{ member.pk }}">{% translate "Kick player" %}</button>
+    <form method="get" action="{% url 'staff:ban_member' season.pk team.pk member.pk %}">
+      <button type="submit">{% translate "Ban player" %}</button>
+    </form>
   </div>
   <form popover id="kick-{{ member.pk }}" class="kick-confirm" method="post"
         action="{% url 'team_kick' season.pk team.pk member.pk %}">

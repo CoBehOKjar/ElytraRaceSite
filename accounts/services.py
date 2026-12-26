@@ -35,6 +35,10 @@ DISCORD_CDN = "https://cdn.discordapp.com"
 AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
 
 _NOTIFICATION_MESSAGES = {
+    "player_banned": (
+        gettext_noop("Team “%(team_name)s”: %(player)s was removed because of a ban."),
+        {"team_name", "player"},
+    ),
     "verification_required": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s must verify Minecraft ownership "
@@ -552,3 +556,10 @@ def search_rule_mentions(actor: User, query: str) -> list[dict[str, str]]:
         ):
             matches.append({"id": str(pk), "name": name or _("Player"), "nickname": nickname or ""})
     return matches[:10]
+
+
+def lookup_ban_target(actor: User, target: str) -> mojang.Profile:
+    if re.fullmatch(r"[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", target, re.I):
+        _count_search(actor.pk)
+        return mojang.Profile(target.replace("-", "").lower(), "")
+    return lookup_minecraft(actor, target)

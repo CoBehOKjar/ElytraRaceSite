@@ -38,7 +38,7 @@
   color: var(--muted);
 }
 .setting-field label span { color: var(--accent); }
-.setting-field input {
+.setting-field :is(input, select, textarea) {
   width: 100%;
   min-width: 0;
   min-height: 46px;
@@ -49,9 +49,9 @@
   border: 2px solid var(--border);
   border-left-width: 4px;
 }
-.setting-field input:hover { border-color: #52606d; }
-.setting-field input:focus { border-color: var(--accent); background: #161b20; }
-.setting-field input[aria-invalid] { border-color: #e5533d; }
+.setting-field :is(input, select, textarea):hover { border-color: #52606d; }
+.setting-field :is(input, select, textarea):focus { border-color: var(--accent); background-color: #161b20; }
+.setting-field :is(input, select, textarea)[aria-invalid] { border-color: #e5533d; }
 .season-settings .errorlist { color: #ff8877; font-size: 14px; margin: 0; padding: 0; list-style: none; }
 
 .season-check {
@@ -102,7 +102,7 @@
 .managed-races > div > div { min-width: 0; overflow-wrap: anywhere; }
 .managed-races > div > div > div { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .managed-races small { margin-left: 8px; }
-.setting-field input[type="datetime-local"] { color-scheme: dark; }
+.setting-field :is(input, select, textarea)[type="datetime-local"] { color-scheme: dark; }
 
 .track-field { display: grid; gap: 12px; min-width: 0; }
 .track-field img { width: min(100%, 300px); max-height: 180px; object-fit: contain; object-position: left; }

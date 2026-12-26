@@ -1613,3 +1613,64 @@ msgstr "Добавить игрока <bdi>%(name)s</bdi> в команду «<b
 
 msgid "Add above limit"
 msgstr "Добавить сверх лимита"
+
+#, python-format
+msgid "Team “%(team_name)s”: %(player)s was removed because of a ban."
+msgstr "Команда «%(team_name)s». Игрок %(player)s исключён из-за бана."
+
+msgid "Provide a reason and a valid ban duration."
+msgstr "Укажите причину и корректный срок бана."
+
+msgid "Season unavailable."
+msgstr "Сезон недоступен."
+
+msgid "Choose a player."
+msgstr "Выберите игрока."
+
+msgid "This ban is no longer active."
+msgstr "Этот бан уже не действует."
+
+msgid "Minecraft nickname or UUID"
+msgstr "Ник или UUID Minecraft"
+
+msgid "Ban scope"
+msgstr "На какие сезоны действует бан"
+
+msgid "Days"
+msgstr "Дни"
+
+msgid "Hours"
+msgstr "Часы"
+
+msgid "Reason"
+msgstr "Причина"
+
+msgid "Staff comment"
+msgstr "Комментарий для администрации"
+
+msgid "Choose a season or all seasons"
+msgstr "Выберите сезон или все сезоны"
+
+msgid "Enter a duration of at least one hour."
+msgstr "Укажите срок от одного часа."
+
+msgid "Ban issued."
+msgstr "Бан выдан."
+
+msgid "Ban lifted."
+msgstr "Бан снят."
+
+msgid "Ban player"
+msgstr "Забанить"
+
+msgid "Issue ban"
+msgstr "Выдать бан"
+
+msgid "Lift ban"
+msgstr "Снять бан"
+
+msgid "Ban duration"
+msgstr "Срок бана"
+
+msgid "The player will be removed from the selected season or all non-archived seasons. Lifting a ban does not restore team membership."
+msgstr "Игрок будет исключён из команды выбранного сезона или из команд всех неархивных сезонов. После снятия бана место в команде не восстанавливается."

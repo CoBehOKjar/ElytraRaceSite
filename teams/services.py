@@ -1006,3 +1006,125 @@ def change_game_role(
         before=_member_snapshot(member),
         after={"game_role": game_role, "exceeded_limits": exceeded},
     )
+
+
+def _ban_moderator(actor: User) -> User:
+    moderator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
+    if not moderator or not has_role(moderator, User.Role.HELPER):
+        raise PermissionDenied
+    return moderator
+
+
+def _remove_banned_members(ban: Ban) -> list[dict[str, object]]:
+    from accounts.services import create_notification
+
+    target = Q()
+    if ban.user_id:
+        target |= Q(user_id=ban.user_id)
+    if ban.account_id:
+        target |= Q(account_id=ban.account_id)
+    members = Membership.objects.filter(target, season__archived_at=None)
+    if ban.season_id:
+        members = members.filter(season_id=ban.season_id)
+    removed = []
+    # При совпадении двух мест в команде убираем капитана последним.
+    for member in members.select_related("team", "account", "user").order_by("is_captain", "pk"):
+        team = member.team
+        player = str(member.account or member.user)
+        snapshot = {"membership_id": member.pk, **_member_snapshot(member)}
+        _waiting_for_finish(member).delete()
+        successor = remove_member(member)
+        removed.append(
+            {**snapshot, "new_captain_membership_id": successor, "disbanded": team.pk is None}
+        )
+        if team.pk is None:
+            captain = member.user
+        else:
+            captain = team.memberships.select_related("user").get(is_captain=True).user
+        if captain:
+            create_notification(
+                captain, "player_banned", {"team_name": team.name, "player": player}
+            )
+    return removed
+
+
+@transaction.atomic
+def issue_ban(
+    *,
+    actor: User,
+    season_id: int | None,
+    hours: int,
+    reason: str,
+    admin_comment: str = "",
+    member: Membership | None = None,
+    profile: Profile | None = None,
+) -> Ban:
+    at = now_ts()
+    if not reason.strip() or hours < 1 or hours > (2**63 - 1 - at) // 3600:
+        raise ValidationError(_("Provide a reason and a valid ban duration."))
+    if season_id is not None and not Season.objects.filter(pk=season_id, archived_at=None).exists():
+        raise ValidationError(_("Season unavailable."))
+    if member is not None:
+        moderator, current = _moderation_target(actor, member.season_id, member.team_id, member.pk)
+        if season_id is not None and current.season_id != season_id:
+            raise ValidationError(_("Season unavailable."))
+        user = current.user
+        account = current.account or MinecraftAccount.objects.filter(user=user).first()
+        if user is None:
+            user = account.user
+    elif profile:
+        moderator = _ban_moderator(actor)
+        if profile.nickname:
+            account, _created = MinecraftAccount.objects.update_or_create(
+                uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": at}
+            )
+        else:
+            account, _created = MinecraftAccount.objects.get_or_create(uuid=profile.uuid)
+        user = account.user
+    else:
+        raise ValidationError(_("Choose a player."))
+    ban = Ban.objects.create(
+        user=user,
+        account=account,
+        season_id=season_id,
+        reason=reason.strip(),
+        admin_comment=admin_comment.strip(),
+        issued_by=moderator,
+        created_at=at,
+        expires_at=at + hours * 3600,
+    )
+    removed = _remove_banned_members(ban)
+    record_audit(
+        actor_user=moderator,
+        action="ban",
+        object_type="ban",
+        object_id=ban.pk,
+        after={
+            "season_id": season_id,
+            "user_id": ban.user_id,
+            "account_id": ban.account_id,
+            "reason": ban.reason,
+            "expires_at": ban.expires_at,
+            "removed": removed,
+        },
+    )
+    return ban
+
+
+@transaction.atomic
+def revoke_ban(*, actor: User, ban_id: int) -> None:
+    moderator = _ban_moderator(actor)
+    at = now_ts()
+    updated = Ban.objects.filter(pk=ban_id, revoked_at=None, expires_at__gt=at).update(
+        revoked_at=at, revoked_by=moderator
+    )
+    if not updated:
+        raise ValidationError(_("This ban is no longer active."))
+    record_audit(
+        actor_user=moderator,
+        action="unban",
+        object_type="ban",
+        object_id=ban_id,
+        before={"revoked_at": None},
+        after={"revoked_at": at},
+    )

@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 
 from accounts.models import MinecraftAccount, User, UserRole
 from core.models import AuditLog, RulesVersion
-from core.time import valid_timezone
+from core.time import now_ts, valid_timezone
 from seasons.models import Race, Season
 from teams.models import Ban, Membership, Team
 
@@ -132,7 +132,14 @@ def filter_audit(
         )
     return (
         entries.select_related("actor_user")
-        .annotate(object_name=_audit_object_name())
+        .annotate(
+            object_name=_audit_object_name(),
+            active_ban=Exists(
+                Ban.objects.filter(
+                    pk=OuterRef("object_id"), revoked_at=None, expires_at__gt=now_ts()
+                )
+            ),
+        )
         .order_by("-created_at", "-pk")
     )
 
