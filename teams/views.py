@@ -31,6 +31,7 @@ from teams.services import (
     RosterConfirmationRequired,
     active_invites,
     add_player,
+    addition_target,
     change_game_role,
     change_team_access,
     create_invite,
@@ -44,7 +45,6 @@ from teams.services import (
     join_team,
     kick_member,
     leave_team,
-    manual_captain,
     move_member,
     pending_player,
     preview_player,
@@ -137,13 +137,13 @@ def team_add(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse
     season = get_object_or_404(visible_seasons(), pk=season_id)
     target = {"season_id": season_id, "team_id": team_id, "user": request.user}
     try:
-        captain = manual_captain(**target)
+        team, _actor = addition_target(**target)
     except ValidationError as error:
         messages.error(request, error.messages[0])
         if is_htmx(request):
             return HttpResponse(headers={"HX-Redirect": reverse("season_detail", args=[season_id])})
         return redirect("season_detail", season_id=season_id)
-    context = {"season": season, "team": captain.team}
+    context = {"season": season, "team": team}
     status = 200
     if "retry" in request.POST:
         form = ManualPlayerForm(initial={"game_role": request.POST.get("game_role")})
@@ -153,7 +153,14 @@ def team_add(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse
         try:
             if form.is_valid():
                 try:
-                    member = add_player(**target, token=token, **form.cleaned_data)
+                    member = add_player(
+                        **target,
+                        token=token,
+                        confirmation=request.POST.get("confirmation", ""),
+                        **form.cleaned_data,
+                    )
+                except RosterConfirmationRequired as warning:
+                    context.update(warning=warning, role=GameRole(form.cleaned_data["game_role"]))
                 except RoleLimitExceeded as error:
                     form.add_error("game_role", error)
                 else:

@@ -320,14 +320,26 @@ def join_team(
     return member
 
 
-def manual_captain(*, season_id: int, team_id: int, user: User) -> Membership:
+def addition_target(*, season_id: int, team_id: int, user: User) -> tuple[Team, User]:
+    actor = User.objects.filter(pk=user.pk, is_anonymized=False).first()
+    if not actor:
+        raise PermissionDenied
+    if has_role(actor, User.Role.HELPER):
+        team = (
+            Team.objects.select_related("season")
+            .filter(pk=team_id, season_id=season_id, season__archived_at=None)
+            .first()
+        )
+        if not team:
+            raise ValidationError(_("This team is no longer available."))
+        return team, actor
     captain = _captain(season_id=season_id, team_id=team_id, user=user)
     if captain.team.access_mode != Team.AccessMode.MANUAL:
         raise ValidationError(_("Manual additions are disabled for this team."))
     if reason := registration_closed_reason(captain.season, captain.user):
         raise ValidationError(reason)
     _check_team_size(captain.team)
-    return captain
+    return captain.team, captain.user
 
 
 def preview_player(
@@ -336,7 +348,7 @@ def preview_player(
     from accounts.services import lookup_minecraft, preview_id
 
     profile = lookup_minecraft(user, nickname)
-    manual_captain(season_id=season_id, team_id=team_id, user=user)
+    addition_target(season_id=season_id, team_id=team_id, user=user)
     token = token_urlsafe(24)
     preview = preview_id(token)
     cache.set(
@@ -361,16 +373,18 @@ def pending_player(
 
 @transaction.atomic
 def add_player(
-    *, season_id: int, team_id: int, user: User, token: str, game_role: str
+    *, season_id: int, team_id: int, user: User, token: str, game_role: str, confirmation: str = ""
 ) -> Membership:
-    from accounts.services import create_notification
+    from accounts.services import create_notification, preview_id
 
-    captain = manual_captain(season_id=season_id, team_id=team_id, user=user)
+    team, actor = addition_target(season_id=season_id, team_id=team_id, user=user)
     profile, synced_at, key = pending_player(
         season_id=season_id, team_id=team_id, user=user, token=token
     )
-    season = captain.season
-    _check_role_limits(season, team=captain.team, added=(game_role,))
+    season = team.season
+    moderating = has_role(actor, User.Role.HELPER)
+    if not moderating:
+        _check_role_limits(season, team=team, added=(game_role,))
     at = now_ts()
     account, _created = MinecraftAccount.objects.update_or_create(
         uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": synced_at}
@@ -383,8 +397,12 @@ def add_player(
         occupied |= Q(user=player)
     if season.memberships.filter(occupied).exists():
         raise ValidationError(_("This player already belongs to a team in this season."))
+    if moderating:
+        exceeded = _roster_limits(
+            None, team, actor, confirmation, game_role=game_role, preview=preview_id(token)
+        )
     member = Membership.objects.create(
-        team=captain.team,
+        team=team,
         season=season,
         user=player,
         account=account,
@@ -393,11 +411,11 @@ def add_player(
     )
     if player is not None:
         start_verification_deadline(member.pk, new_entry=True)
-        create_notification(player, "team_added", {"team_name": captain.team.name})
-    if captain.user.role != User.Role.PLAYER:
+        create_notification(player, "team_added", {"team_name": team.name})
+    if moderating:
         record_audit(
-            actor_user=captain.user,
-            action="add",
+            actor_user=actor,
+            action="staff_add",
             object_type="membership",
             object_id=member.pk,
             after={
@@ -406,6 +424,7 @@ def add_player(
                 "account_id": account.pk,
                 "user_id": member.user_id,
                 "game_role": game_role,
+                "exceeded_limits": exceeded,
             },
         )
     cache.delete(key)
@@ -857,7 +876,7 @@ def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) ->
 
 class RosterConfirmationRequired(ValidationError):
     def __init__(
-        self, member: Membership, destination: Team, warnings: list[str], token: str
+        self, member: Membership | None, destination: Team, warnings: list[str], token: str
     ) -> None:
         super().__init__(warnings)
         self.member = member
@@ -866,12 +885,18 @@ class RosterConfirmationRequired(ValidationError):
 
 
 def _roster_limits(
-    member: Membership, destination: Team, actor: User, confirmation: str, *, game_role: str
+    member: Membership | None,
+    destination: Team,
+    actor: User,
+    confirmation: str,
+    *,
+    game_role: str,
+    preview: str | None = None,
 ) -> list[str]:
     warnings = []
     exceeded = []
-    moving = destination.pk != member.team_id
-    if moving:
+    adding_place = member is None or destination.pk != member.team_id
+    if adding_place:
         try:
             _check_team_size(destination)
         except ValidationError as error:
@@ -888,12 +913,12 @@ def _roster_limits(
     # Нельзя подтвердить превышение для другой команды или после изменения ограничений.
     state = [
         actor.pk,
-        member.pk,
-        member.team_id,
+        member.pk if member else preview,
+        member.team_id if member else None,
         destination.pk,
-        member.game_role,
+        member.game_role if member else None,
         game_role,
-        destination.season.max_team_size if moving else None,
+        destination.season.max_team_size if adding_place else None,
         warnings,
     ]
     signer = signing.Signer(salt="teams.roster_limits")

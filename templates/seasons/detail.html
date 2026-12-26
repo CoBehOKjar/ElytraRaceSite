@@ -70,7 +70,7 @@
                 </a>
               {% endif %}
             {% endif %}
-            {% if is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}
+            {% if not can_moderate and is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}
               <a class="btn btn--dark btn--sm" href="{% url 'team_add' season.pk team.pk %}" title="{% translate 'Add' %}">
                 <span>{% translate "Add" %}</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
@@ -95,6 +95,11 @@
             {% endif %}
           </div>
         {% endif %}
+      {% endif %}
+      {% if can_moderate %}
+        <div class="team-actions">
+          <a class="btn btn--dark btn--sm" href="{% url 'team_add' season.pk team.pk %}"><span>{% translate "Add player" %}</span></a>
+        </div>
       {% endif %}
       {% if not my_team_id and not closed_reason and team.access_mode != "manual" %}
         {% if team.memberships.all|length < season.max_team_size %}

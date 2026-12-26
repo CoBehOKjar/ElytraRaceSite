@@ -1604,3 +1604,12 @@ msgstr "Назначить игроку <bdi>%(player)s</bdi> роль «%(role)
 
 msgid "Assign above limit"
 msgstr "Назначить сверх лимита"
+
+msgid "Player added by staff"
+msgstr "Добавление игрока администрацией"
+
+msgid "Add <bdi>%(name)s</bdi> to <bdi>%(team_name)s</bdi> as “%(role_name)s” above the limit?"
+msgstr "Добавить игрока <bdi>%(name)s</bdi> в команду «<bdi>%(team_name)s</bdi>» на роль «%(role_name)s» сверх лимита?"
+
+msgid "Add above limit"
+msgstr "Добавить сверх лимита"
