@@ -1,0 +1,98 @@
+.season-actions, .managed-seasons > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.season-actions h2 { margin: 0; }
+.managed-seasons { margin: 24px 0 32px; border-bottom: 1px solid var(--border); }
+.managed-seasons > div { padding: 14px 0; border-top: 1px solid var(--border); }
+.managed-seasons strong { min-width: 0; }
+.managed-seasons small { color: var(--muted); margin-right: auto; }
+
+.season-settings {
+  display: grid;
+  gap: 24px;
+  margin-top: 32px;
+  max-width: 800px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.season-settings .season-actions { justify-content: start; }
+.season-settings fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+.season-settings legend { padding: 0; font-weight: 700; font-size: 18px; text-transform: uppercase; }
+.season-settings p { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
+.season-pair, .points-row { display: grid; gap: 16px; }
+.points-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  padding-block: 16px;
+}
+.setting-field { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.setting-field label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.setting-field label span { color: var(--accent); }
+.setting-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  font: 15px var(--font);
+  color: var(--text);
+  background: var(--deep);
+  border: 2px solid var(--border);
+  border-left-width: 4px;
+}
+.setting-field input:hover { border-color: #52606d; }
+.setting-field input:focus { border-color: var(--accent); background: #161b20; }
+.setting-field input[aria-invalid] { border-color: #e5533d; }
+.season-settings .errorlist { color: #ff8877; font-size: 14px; margin: 0; padding: 0; list-style: none; }
+
+.season-check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.season-check input { position: absolute; opacity: 0; width: 22px; height: 22px; margin: 0; }
+.season-check span {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: var(--deep);
+  border: 2px solid var(--border);
+}
+.season-check:hover span { border-color: var(--accent); }
+.season-check input:checked + span { background: var(--accent); border-color: var(--accent); }
+.season-check input:checked + span::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--bg);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.season-check input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.season-check:has(:disabled) { opacity: .45; cursor: not-allowed; }
+.points-row:has(:checked) .setting-field { opacity: .45; }
+.points-row .season-check { grid-column: 1 / -1; }
+
+@media (min-width: 580px) {
+  .points-row { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .points-row .season-check { grid-column: auto; align-self: start; margin-top: 36px; }
+}
+@media (min-width: 821px) {
+  .season-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .season-pair .setting-field { grid-template-rows: subgrid; grid-row: span 3; }
+}

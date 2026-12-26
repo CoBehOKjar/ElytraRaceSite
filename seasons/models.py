@@ -84,3 +84,24 @@ class Race(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class PointsRule(models.Model):
+    season = models.ForeignKey(Season, on_delete=models.CASCADE, related_name="points_rules")
+    place = models.IntegerField(_("Place"))
+    points = models.IntegerField(_("Points"))
+
+    class Meta:
+        db_table = "points_rule"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["season", "place"], name="points_rule_season_place"),
+            models.CheckConstraint(
+                condition=models.Q(place__gte=1), name="points_rule_place_positive"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(points__gte=0), name="points_rule_points_nonnegative"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.season_id} | {self.place} → {self.points}"

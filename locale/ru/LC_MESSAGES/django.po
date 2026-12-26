@@ -1289,3 +1289,60 @@ msgstr "Участник команды"
 
 msgid "Score"
 msgstr "Результат"
+
+msgid "Create season"
+msgstr "Создать сезон"
+
+msgid "Edit season"
+msgstr "Редактировать сезон"
+
+msgid "Season saved."
+msgstr "Сезон сохранён."
+
+msgid "Edit"
+msgstr "Редактировать"
+
+msgid "Season name"
+msgstr "Название сезона"
+
+msgid "Racers per team"
+msgstr "Гонщиков в команде"
+
+msgid "Pit stoppers per team"
+msgstr "Питстоперов в команде"
+
+msgid "Require Microsoft verification"
+msgstr "Требовать подтверждение Microsoft"
+
+msgid "Role limits"
+msgstr "Лимиты ролей"
+
+msgid "Leave a limit blank to use only the team size. Zero blocks new players in that role."
+msgstr "Оставьте поле пустым, чтобы действовал только общий лимит команды. Ноль запрещает занимать новые места этой роли."
+
+msgid "Place"
+msgstr "Место"
+
+msgid "Points"
+msgstr "Очки"
+
+msgid "Points by place"
+msgstr "Очки за места"
+
+msgid "Unlisted places earn zero points. You can leave the table empty."
+msgstr "За места вне таблицы начисляется 0 очков. Таблицу можно оставить пустой."
+
+msgid "Add place"
+msgstr "Добавить место"
+
+msgid "Remove"
+msgstr "Убрать"
+
+msgid "This place is already in the table."
+msgstr "Это место уже есть в таблице."
+
+msgid "Role limits cannot be negative."
+msgstr "Лимиты ролей не могут быть отрицательными."
+
+msgid "Places start at 1 and points cannot be negative."
+msgstr "Места начинаются с 1, очки не могут быть отрицательными."

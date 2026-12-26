@@ -9,8 +9,8 @@ from django.utils.translation import gettext as _
 from accounts.models import User
 from core.services import has_role, record_audit
 from core.time import now_ts
-from seasons.models import Race, Season
-from teams.models import TEAM_COLOR_HEX, Membership, Team
+from seasons.models import PointsRule, Race, Season
+from teams.models import TEAM_COLOR_HEX, GameRole, Membership, RoleLimit, Team
 
 
 @transaction.atomic
@@ -115,3 +115,82 @@ def season_teams(season: Season) -> list[tuple[Team, str]]:
     )
     teams = season.teams.order_by("pk").prefetch_related(Prefetch("memberships", queryset=members))
     return [(team, TEAM_COLOR_HEX[team.color]) for team in teams]
+
+
+def points_for_place(season: Season, place: int) -> int:
+    return season.points_rules.filter(place=place).values_list("points", flat=True).first() or 0
+
+
+def _season_snapshot(season: Season) -> dict[str, object]:
+    data = Season.objects.values().get(pk=season.pk)
+    data["role_limits"] = dict(
+        season.role_limits.order_by("game_role").values_list("game_role", "max_per_team")
+    )
+    data["points_rules"] = list(season.points_rules.order_by("place").values("place", "points"))
+    return data
+
+
+@transaction.atomic
+def save_season(
+    *,
+    actor: User,
+    season_id: int | None,
+    name: str,
+    max_teams: int,
+    max_team_size: int,
+    require_verification: bool,
+    racer: int | None,
+    pit_stopper: int | None,
+    points: dict[int, int],
+) -> Season:
+    """Настройки и обе таблицы сезона образуют одно действие в журнале."""
+    operator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
+    if not operator or not has_role(operator, User.Role.ORGANIZER):
+        raise PermissionDenied
+    if season_id is None:
+        season = Season(require_verification=require_verification)
+        before = None
+    else:
+        season = visible_seasons().get(pk=season_id)
+        before = _season_snapshot(season)
+        if season.require_verification != require_verification:
+            raise ValidationError(
+                _("Microsoft verification can only be configured when creating a season.")
+            )
+
+    season.name = name.strip()
+    season.max_teams = max_teams
+    season.max_team_size = max_team_size
+    season.full_clean()
+    season.save()
+
+    for role, limit in ((GameRole.RACER, racer), (GameRole.PIT_STOPPER, pit_stopper)):
+        if limit is None:
+            season.role_limits.filter(game_role=role).delete()
+        elif limit < 0:
+            raise ValidationError(_("Role limits cannot be negative."))
+        else:
+            RoleLimit.objects.update_or_create(
+                season=season, game_role=role, defaults={"max_per_team": limit}
+            )
+
+    if any(place < 1 or value < 0 for place, value in points.items()):
+        raise ValidationError(_("Places start at 1 and points cannot be negative."))
+    season.points_rules.exclude(place__in=points.keys()).delete()
+    PointsRule.objects.bulk_create(
+        [PointsRule(season=season, place=place, points=value) for place, value in points.items()],
+        update_conflicts=True,
+        unique_fields=["season", "place"],
+        update_fields=["points"],
+    )
+    after = _season_snapshot(season)
+    if before != after:
+        record_audit(
+            actor_user=operator,
+            action="create" if before is None else "settings_change",
+            object_type="season",
+            object_id=season.pk,
+            before=before,
+            after=after,
+        )
+    return season

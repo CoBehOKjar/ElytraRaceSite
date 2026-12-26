@@ -5,20 +5,23 @@ from dataclasses import dataclass
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.utils.functional import Promise
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts import services
 from accounts.models import User, UserRole
 from core.decorators import role_required
 from core.forms import AuditFilters
 from core.services import filter_audit, has_role, staff_audit_entries
+from seasons.forms import PointsFormSet, SeasonForm
+from seasons.models import Season
+from seasons.services import save_season, visible_seasons
 
 
 @dataclass(frozen=True)
@@ -30,10 +33,11 @@ class StaffTab:
 
 
 MODERATION = StaffTab("moderation", "", _("Moderation"), UserRole.HELPER)
+EVENTS = StaffTab("events", "events/", _("Seasons and races"), UserRole.ORGANIZER)
 ACCESS = StaffTab("access", "access/", _("Roles and archives"), UserRole.ADMIN)
 TABS = (
     MODERATION,
-    StaffTab("events", "events/", _("Seasons and races"), UserRole.ORGANIZER),
+    EVENTS,
     ACCESS,
 )
 
@@ -54,6 +58,8 @@ def _render_tab(
 def overview(request: HttpRequest, tab: StaffTab) -> HttpResponse:
     if tab == MODERATION:
         return audit_log(request)
+    if tab == EVENTS:
+        return _render_tab(request, tab, template="seasons/manage.html", seasons=visible_seasons())
     return _render_tab(request, tab)
 
 
@@ -122,8 +128,38 @@ def audit_log(request: HttpRequest) -> HttpResponse:
     )
 
 
+@role_required(EVENTS.minimum)
+@require_http_methods(["GET", "POST"])
+@never_cache
+def season_settings(request: HttpRequest, season_id: int | None = None) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id) if season_id is not None else None
+    data = request.POST if request.method == "POST" else None
+    form = SeasonForm(data, season=season)
+    initial = (
+        list(season.points_rules.order_by("place").values("place", "points")) if season else []
+    )
+    points = PointsFormSet(data, prefix="points", initial=initial)
+    if data is not None and form.is_valid() and points.is_valid():
+        try:
+            save_season(
+                actor=request.user, season_id=season_id, points=points.rules(), **form.cleaned_data
+            )
+        except Season.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, gettext("Season saved."))
+            return redirect("staff:events")
+    return _render_tab(
+        request, EVENTS, template="seasons/settings.html", season=season, form=form, points=points
+    )
+
+
 app_name = "staff"
 urlpatterns = [
+    path("events/new/", season_settings, name="season_create"),
+    path("events/<int:season_id>/edit/", season_settings, name="season_edit"),
     path("audit/", redirect_audit, name="audit"),
     path("access/search/", search_users, name="search_users"),
     path("access/users/<int:user_id>/skin/", player_skin, name="player_skin"),

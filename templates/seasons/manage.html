@@ -1,0 +1,24 @@
+{% extends "core/staff.html" %}
+{% load i18n static %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
+{% endblock %}
+{% block staff_content %}
+<div class="season-actions">
+  <h2>{% translate "Seasons" %}</h2>
+  <a class="btn btn--primary" href="{% url 'staff:season_create' %}"><span>{% translate "Create season" %}</span></a>
+</div>
+<div class="managed-seasons">
+  {% for season in seasons %}
+    <div>
+      <strong><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong>
+      <small>{{ season.get_status_display }}</small>
+      <a class="btn btn--ghost btn--sm" href="{% url 'staff:season_edit' season.pk %}"><span>{% translate "Edit" %}</span></a>
+    </div>
+  {% empty %}
+    <p>{% translate "No seasons yet." %}</p>
+  {% endfor %}
+</div>
+{{ block.super }}
+{% endblock %}

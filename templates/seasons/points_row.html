@@ -1,0 +1,6 @@
+{% load i18n %}
+<div class="points-row">
+  {% include "seasons/setting_field.html" with field=row.place %}
+  {% include "seasons/setting_field.html" with field=row.points %}
+  <label class="season-check">{{ row.DELETE }}<span></span>{% translate "Remove" %}</label>
+</div>

@@ -1,0 +1,46 @@
+{% extends "seasons/manage.html" %}
+{% load i18n static %}
+{% block title %}{% if season %}{% translate "Edit season" %}{% else %}{% translate "Create season" %}{% endif %} · ElytraRace{% endblock %}
+{% block staff_content %}
+<div class="season-actions">
+  <h2>{% if season %}{% translate "Edit season" %} | №{{ season.pk }}{% else %}{% translate "Create season" %}{% endif %}</h2>
+  <a class="btn btn--ghost btn--sm" data-back href="{% url 'staff:events' %}"><span>{% translate "Seasons and races" %}</span></a>
+</div>
+<form method="post" class="season-settings">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% include "seasons/setting_field.html" with field=form.name %}
+  <div class="season-pair">
+    {% include "seasons/setting_field.html" with field=form.max_teams %}
+    {% include "seasons/setting_field.html" with field=form.max_team_size %}
+  </div>
+  <fieldset>
+    <legend>{% translate "Role limits" %}</legend>
+    <p>{% translate "Leave a limit blank to use only the team size. Zero blocks new players in that role." %}</p>
+    <div class="season-pair">
+      {% include "seasons/setting_field.html" with field=form.racer %}
+      {% include "seasons/setting_field.html" with field=form.pit_stopper %}
+    </div>
+  </fieldset>
+  <div>
+    <label class="season-check">{{ form.require_verification }}<span></span>{{ form.require_verification.label }}</label>
+    <p>{% translate "Microsoft verification can only be configured when creating a season." %}</p>
+  </div>
+  <fieldset>
+    <legend>{% translate "Points by place" %}</legend>
+    <p>{% translate "Unlisted places earn zero points. You can leave the table empty." %}</p>
+    {{ points.management_form }}
+    {{ points.non_form_errors }}
+    <div id="points-rows">
+      {% for row in points %}{% include "seasons/points_row.html" %}{% endfor %}
+    </div>
+    <template id="points-template">{% include "seasons/points_row.html" with row=points.empty_form %}</template>
+    <button class="btn btn--ghost btn--sm" type="button" id="add-place"><span>+ {% translate "Add place" %}</span></button>
+  </fieldset>
+  <div class="season-actions">
+    <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
+    <a class="btn btn--ghost btn--sm" href="{% url 'staff:events' %}"><span>{% translate "Cancel" %}</span></a>
+  </div>
+</form>
+<script defer src="{% static 'js/season-points.js' %}"></script>
+{% endblock %}
