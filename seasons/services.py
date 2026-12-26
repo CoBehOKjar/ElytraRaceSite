@@ -143,7 +143,7 @@ def managed_seasons() -> QuerySet[Season]:
 def season_teams(season: Season) -> list[tuple[Team, str]]:
     members = (
         Membership.objects.filter(season=season)
-        .select_related("account")
+        .select_related("account", "user")
         .order_by("-is_captain", "joined_at", "pk")
     )
     teams = season.teams.order_by("pk").prefetch_related(Prefetch("memberships", queryset=members))

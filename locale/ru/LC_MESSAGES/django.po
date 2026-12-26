@@ -1529,3 +1529,24 @@ msgstr "Чтобы упомянуть игрока, введите @ и част
 
 msgid "Tab indents, Shift+Tab outdents. Press Esc then Tab to leave the editor."
 msgstr "Tab добавляет отступ, Shift+Tab убирает его. Чтобы выйти из поля, нажмите Esc, затем Tab."
+
+msgid "This player is no longer on the team."
+msgstr "Этого игрока больше нет в команде."
+
+msgid "Player removed from the team."
+msgstr "Игрок исключён из команды."
+
+msgid "Kick player"
+msgstr "Исключить"
+
+msgid "Confirm removal"
+msgstr "Подтвердить исключение"
+
+msgid "Player actions"
+msgstr "Действия с игроком"
+
+msgid "Remove <bdi>%(name)s</bdi> from <bdi>%(team_name)s</bdi>?"
+msgstr "Исключить <bdi>%(name)s</bdi> из команды «<bdi>%(team_name)s</bdi>»?"
+
+msgid "You are removing the captain. A random registered teammate will take over. If none remain, the team will be disbanded."
+msgstr "Вы исключаете капитана. Капитанство перейдёт случайному зарегистрированному участнику. Если таких участников не останется, команда будет расформирована."

@@ -7,12 +7,12 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Case, CharField, OuterRef, Q, QuerySet, Value, When
+from django.db.models import Case, CharField, Exists, OuterRef, Q, QuerySet, Value, When
 from django.db.models.functions import Coalesce, NullIf
 from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
 
-from accounts.models import User, UserRole
+from accounts.models import MinecraftAccount, User, UserRole
 from core.models import AuditLog, RulesVersion
 from core.time import valid_timezone
 from seasons.models import Race, Season
@@ -82,11 +82,19 @@ def _audit_object_name() -> Case:
         When(user__is_anonymized=True, then=Value(_("Anonymous player"))),
         default=Coalesce("account__nickname", "user__display_name"),
     )
+    # После исключения самой записи membership уже нет.
+    kicked_user = User.objects.filter(pk=OuterRef("before__user_id"))
+    kicked_account = MinecraftAccount.objects.filter(pk=OuterRef("before__account_id"))
+    kicked_name = Case(
+        When(Exists(kicked_user.filter(is_anonymized=True)), then=Value(_("Anonymous player"))),
+        default=Coalesce(kicked_account.values("nickname"), kicked_user.values("display_name")),
+    )
     return Case(
         When(object_type="user", then=users.values("label")),
         When(object_type="season", then=Season.objects.filter(pk=pk).values("name")),
         When(object_type="race", then=Race.objects.filter(pk=pk).values("name")),
         When(object_type="team", then=Team.objects.filter(pk=pk).values("name")),
+        When(object_type="membership", action="kick", before__isnull=False, then=kicked_name),
         When(object_type="membership", then=Membership.objects.filter(pk=pk).values(label=player)),
         When(object_type="ban", then=Ban.objects.filter(pk=pk).values(label=player)),
         output_field=CharField(),

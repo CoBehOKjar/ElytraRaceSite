@@ -1,0 +1,21 @@
+{% load i18n audit %}
+{% with fallback=member.user|audit_author %}{% with name=member.account.nickname|default:fallback %}
+  <button type="button" class="btn btn--dark btn--sm member-toggle" popovertarget="member-actions-{{ member.pk }}"
+          aria-label="{% translate 'Player actions' %} — {{ name }}{% if member.user_id %} | №{{ member.user_id }}{% endif %}">
+    <span aria-hidden="true">•••</span>
+  </button>
+  <div popover class="member-actions" id="member-actions-{{ member.pk }}">
+    <strong><bdi>{{ name }}</bdi>{% if member.user_id %} | №{{ member.user_id }}{% endif %}</strong>
+    <button type="button" popovertarget="kick-{{ member.pk }}">{% translate "Kick player" %}</button>
+  </div>
+  <form popover id="kick-{{ member.pk }}" class="kick-confirm" method="post"
+        action="{% url 'team_kick' season.pk team.pk member.pk %}">
+    {% csrf_token %}
+    <p>{% blocktranslate with team_name=team.name %}Remove <bdi>{{ name }}</bdi> from <bdi>{{ team_name }}</bdi>?{% endblocktranslate %}</p>
+    {% if member.is_captain %}
+      <p>{% translate "You are removing the captain. A random registered teammate will take over. If none remain, the team will be disbanded." %}</p>
+    {% endif %}
+    <button type="submit" class="btn btn--danger btn--sm"><span>{% translate "Confirm removal" %}</span></button>
+    <button type="button" class="btn btn--ghost btn--sm" popovertarget="kick-{{ member.pk }}" popovertargetaction="hide"><span>{% translate "Cancel" %}</span></button>
+  </form>
+{% endwith %}{% endwith %}

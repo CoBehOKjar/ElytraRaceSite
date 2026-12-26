@@ -8,7 +8,9 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts.models import UserRole
 from accounts.services import SearchLimitExceeded, preview_id
+from core.decorators import role_required
 from core.htmx import is_htmx
 from seasons.models import Season
 from seasons.services import visible_seasons
@@ -36,6 +38,7 @@ from teams.services import (
     invite_captain,
     join_account,
     join_team,
+    kick_member,
     leave_team,
     manual_captain,
     pending_player,
@@ -269,6 +272,19 @@ def team_access(request: HttpRequest, season_id: int, team_id: int) -> HttpRespo
         messages.error(request, error.messages[0])
     else:
         messages.success(request, _("Team access saved."))
+    return redirect("season_detail", season_id=season.pk)
+
+
+@role_required(UserRole.HELPER)
+@require_POST
+def team_kick(request: HttpRequest, season_id: int, team_id: int, member_id: int) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    try:
+        kick_member(actor=request.user, season_id=season.pk, team_id=team_id, member_id=member_id)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(request, _("Player removed from the team."))
     return redirect("season_detail", season_id=season.pk)
 
 

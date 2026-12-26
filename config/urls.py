@@ -25,6 +25,7 @@ from teams.views import (
     team_edit,
     team_invites,
     team_join,
+    team_kick,
     team_leave,
     team_revoke_invite,
     team_swap_roles,
@@ -58,6 +59,11 @@ urlpatterns = [
         "seasons/<int:season_id>/teams/<int:team_id>/swap/", team_swap_roles, name="team_swap_roles"
     ),
     path("seasons/<int:season_id>/teams/<int:team_id>/leave/", team_leave, name="team_leave"),
+    path(
+        "seasons/<int:season_id>/teams/<int:team_id>/members/<int:member_id>/kick/",
+        team_kick,
+        name="team_kick",
+    ),
     path("notifications/", notifications, name="notifications"),
     path("notifications/count/", notification_count, name="notification_count"),
     path("notifications/<int:notification_id>/read/", read_notification, name="read_notification"),

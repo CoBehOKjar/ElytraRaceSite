@@ -56,6 +56,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             "season_statuses": Season.Status.choices if can_manage else None,
             "race_statuses": Race.Status.choices if can_manage else None,
             "teams": season_teams(season),
+            "can_moderate": has_role(request.user, UserRole.HELPER),
             "my_team_id": member.team_id if member else None,
             "access_form": access_form,
             "racers": racers,

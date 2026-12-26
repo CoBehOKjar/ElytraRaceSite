@@ -2,7 +2,7 @@ from collections import Counter
 from secrets import choice, token_urlsafe
 
 from django.core.cache import cache
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import F, Q, QuerySet
 from django.utils.translation import gettext as _
@@ -11,7 +11,7 @@ from django_q.models import Schedule
 
 from accounts.models import MinecraftAccount, User
 from accounts.mojang import Profile
-from core.services import record_audit
+from core.services import has_role, record_audit
 from core.time import now_ts
 from seasons.models import Race, Season
 from seasons.services import nearest_race, registration_closed_reason
@@ -799,3 +799,41 @@ def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stop
             before={"racer_id": racer, "pit_stopper_id": pit_stopper},
             after={"racer_id": pit_stopper, "pit_stopper_id": racer},
         )
+
+
+@transaction.atomic
+def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) -> None:
+    moderator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
+    if not moderator or not has_role(moderator, User.Role.HELPER):
+        raise PermissionDenied
+    member = (
+        Membership.objects.select_related("team")
+        .filter(
+            pk=member_id,
+            season_id=season_id,
+            season__archived_at=None,
+            team_id=team_id,
+            team__season_id=season_id,
+        )
+        .first()
+    )
+    if not member:
+        raise ValidationError(_("This player is no longer on the team."))
+    before = {
+        "season_id": season_id,
+        "team_id": team_id,
+        "user_id": member.user_id,
+        "account_id": member.account_id,
+        "game_role": member.game_role,
+        "is_captain": member.is_captain,
+    }
+    _waiting_for_finish(member).delete()
+    successor = remove_member(member)
+    record_audit(
+        actor_user=moderator,
+        action="kick",
+        object_type="membership",
+        object_id=member_id,
+        before=before,
+        after={"new_captain_membership_id": successor, "disbanded": member.team.pk is None},
+    )
