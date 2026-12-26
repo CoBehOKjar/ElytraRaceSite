@@ -22,6 +22,8 @@ from core.services import filter_audit, has_role, staff_audit_entries
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.models import Race, Season
 from seasons.services import (
+    archive_blocked,
+    archive_event,
     change_event_status,
     managed_seasons,
     save_race,
@@ -58,6 +60,8 @@ def _render_tab(
     **extra: object,
 ) -> HttpResponse:
     tabs = [item for item in TABS if has_role(request.user, item.minimum)]
+    if tab == ACCESS and template == "core/staff.html":
+        extra["archive_seasons"] = managed_seasons()
     return render(request, template, {"tabs": tabs, "current": tab, **extra}, status=status)
 
 
@@ -223,8 +227,46 @@ def event_status(request: HttpRequest, season_id: int, race_id: int | None = Non
     return redirect("staff:events")
 
 
+@role_required(UserRole.ADMIN)
+@require_http_methods(["GET", "POST"])
+@never_cache
+def archive_confirmation(
+    request: HttpRequest, season_id: int, race_id: int | None = None
+) -> HttpResponse:
+    if request.method == "POST" and request.POST.get("confirm") == "yes":
+        try:
+            archive_event(actor=request.user, season_id=season_id, race_id=race_id)
+        except (Season.DoesNotExist, Race.DoesNotExist) as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            messages.error(request, exc.message)
+        else:
+            messages.success(
+                request,
+                gettext("Race archived.") if race_id is not None else gettext("Season archived."),
+            )
+        return redirect("staff:access")
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    race = get_object_or_404(visible_races(season), pk=race_id) if race_id is not None else None
+    return _render_tab(
+        request,
+        ACCESS,
+        template="seasons/archive_confirm.html",
+        season=season,
+        race=race,
+        blocked=archive_blocked(race or season),
+        status=400 if request.method == "POST" else 200,
+    )
+
+
 app_name = "staff"
 urlpatterns = [
+    path("access/seasons/<int:season_id>/archive/", archive_confirmation, name="season_archive"),
+    path(
+        "access/seasons/<int:season_id>/races/<int:race_id>/archive/",
+        archive_confirmation,
+        name="race_archive",
+    ),
     path("events/<int:season_id>/status/", event_status, name="season_status"),
     path("events/<int:season_id>/races/<int:race_id>/status/", event_status, name="race_status"),
     path("events/<int:season_id>/races/new/", race_settings, name="race_create"),

@@ -1422,3 +1422,33 @@ msgstr "Статус сохранён."
 
 msgid "Apply"
 msgstr "Применить"
+
+msgid "Archive seasons and races"
+msgstr "Архивация сезонов и гонок"
+
+msgid "Move to archive"
+msgstr "В архив"
+
+msgid "Archive this season?"
+msgstr "Отправить сезон в архив?"
+
+msgid "Archive this race?"
+msgstr "Отправить гонку в архив?"
+
+msgid "Finish the running race before archiving."
+msgstr "Сначала завершите идущую гонку."
+
+msgid "The race will disappear from the season. Its data and results will be preserved."
+msgstr "Гонка исчезнет из списка сезона. Её данные и результаты сохранятся."
+
+msgid "The season and its races will be hidden. Teams, results and bans will be preserved."
+msgstr "Сезон и его гонки будут скрыты. Команды, результаты и баны сохранятся."
+
+msgid "Confirm archiving"
+msgstr "Подтвердить архивацию"
+
+msgid "Race archived."
+msgstr "Гонка отправлена в архив."
+
+msgid "Season archived."
+msgstr "Сезон отправлен в архив."

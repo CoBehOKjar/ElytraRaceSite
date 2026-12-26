@@ -4,6 +4,7 @@
 {% block head %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/staff.css' %}">
+  {% if current.name == "access" %}<link rel="stylesheet" href="{% static 'css/season-settings.css' %}">{% endif %}
 {% endblock %}
 {% block content %}
 <h1>{% translate "Management" %}</h1>
@@ -16,6 +17,7 @@
   {% block staff_content %}
   {% if current.name == "access" %}
     {% include "core/roles.html" %}
+    {% include "seasons/archive_list.html" %}
   {% endif %}
   <h2>{% translate "Your permissions" %} · {{ user.get_role_display }}</h2>
   <ul>

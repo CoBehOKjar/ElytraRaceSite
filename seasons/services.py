@@ -184,6 +184,34 @@ def change_event_status(
         save_with_audit(event, operator)
 
 
+@transaction.atomic
+def archive_event(*, actor: User, season_id: int, race_id: int | None = None) -> None:
+    operator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
+    if not operator or not has_role(operator, User.Role.ADMIN):
+        raise PermissionDenied
+    season = visible_seasons().get(pk=season_id)
+    event = season if race_id is None else visible_races(season).get(pk=race_id)
+    if archive_blocked(event):
+        raise ValidationError(_("Finish the running race before archiving."))
+    before = type(event).objects.values().get(pk=event.pk)
+    event.archived_at = now_ts()
+    event.save(update_fields=["archived_at"])
+    record_audit(
+        actor_user=operator,
+        action="archive",
+        object_type=event._meta.model_name,
+        object_id=event.pk,
+        before=before,
+        after={**before, "archived_at": event.archived_at},
+    )
+
+
+def archive_blocked(event: Season | Race) -> bool:
+    if isinstance(event, Race):
+        return event.status == Race.Status.RUNNING
+    return visible_races(event).filter(status=Race.Status.RUNNING).exists()
+
+
 def _prepare_track_image(upload: UploadedFile) -> ContentFile:
     if upload.size > MAX_IMAGE_BYTES:
         raise ValidationError({"track_image": _("The image must be at most 10 MB.")})

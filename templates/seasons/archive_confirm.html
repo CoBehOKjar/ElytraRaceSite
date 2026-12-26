@@ -1,0 +1,23 @@
+{% extends "core/staff.html" %}
+{% load i18n %}
+{% block staff_content %}
+<h2>{% if race %}{% translate "Archive this race?" %}{% else %}{% translate "Archive this season?" %}{% endif %}</h2>
+<p>{% translate "Season" %} · <strong><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong></p>
+{% if race %}
+  <p>{% translate "Race" %} · <strong><bdi>{{ race.name }}</bdi> | №{{ race.pk }}</strong></p>
+{% endif %}
+{% if blocked %}
+  <p role="alert">{% translate "Finish the running race before archiving." %}</p>
+{% elif race %}
+  <p>{% translate "The race will disappear from the season. Its data and results will be preserved." %}</p>
+{% else %}
+  <p>{% translate "The season and its races will be hidden. Teams, results and bans will be preserved." %}</p>
+{% endif %}
+<form method="post" class="season-actions">
+  {% csrf_token %}
+  <a class="btn btn--ghost" href="{% url 'staff:access' %}"><span>{% translate "Cancel" %}</span></a>
+  {% if not blocked %}
+    <button class="btn btn--danger" type="submit" name="confirm" value="yes"><span>{% translate "Confirm archiving" %}</span></button>
+  {% endif %}
+</form>
+{% endblock %}

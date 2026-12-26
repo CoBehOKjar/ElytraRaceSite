@@ -6,12 +6,13 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from seasons.models import Race, Season
-from seasons.services import save_with_audit
+from seasons.services import save_with_audit, visible_seasons
 
 MOSCOW = ZoneInfo("Europe/Moscow")
 
@@ -28,6 +29,12 @@ site = RaceAdminSite()
 
 class EventAdmin(admin.ModelAdmin):
     actions = None
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet:
+        events = super().get_queryset(request).filter(archived_at=None)
+        if self.model is Race:
+            return events.filter(season__archived_at=None)
+        return events
 
     def has_delete_permission(self, request: HttpRequest, obj: object = None) -> bool:
         return False
@@ -64,6 +71,7 @@ class RaceForm(forms.ModelForm):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        self.fields["season"].queryset = visible_seasons()
         if self.instance.pk:
             self.initial["starts_at"] = datetime.fromtimestamp(self.instance.starts_at, MOSCOW)
 
@@ -76,7 +84,7 @@ class RaceAdmin(EventAdmin):
     form = RaceForm
     fields = RaceForm.Meta.fields
     list_display = ("name", "season", "status", "start_time", "laps")
-    list_filter = ("season", "status")
+    list_filter = (("season", admin.RelatedOnlyFieldListFilter), "status")
     list_select_related = ("season",)
     ordering = ("starts_at",)
 
