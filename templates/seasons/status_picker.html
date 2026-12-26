@@ -1,0 +1,23 @@
+{% load i18n %}
+{% if race %}
+  {% url 'staff:race_status' season.pk race.pk as endpoint %}
+  {% translate "Race status" as label %}
+{% else %}
+  {% url 'staff:season_status' season.pk as endpoint %}
+  {% translate "Season status" as label %}
+{% endif %}
+<form class="event-status" method="post" action="{{ endpoint }}">
+  {% csrf_token %}
+  <input type="hidden" name="source" value="{{ source }}">
+  <button type="button" class="btn btn--sm status-toggle"
+          popovertarget="status-{% if race %}race{% else %}season{% endif %}-{{ event.pk }}"
+          aria-label="{{ label }} · {{ event.name }} | №{{ event.pk }} · {{ event.get_status_display }}">
+    <span>{{ event.get_status_display }}</span>
+  </button>
+  <div popover class="status-menu" id="status-{% if race %}race{% else %}season{% endif %}-{{ event.pk }}">
+    <div class="status-label">{{ label }}</div>
+    {% for value, name in choices %}
+      <button type="submit" name="status" value="{{ value }}" aria-pressed="{% if event.status == value %}true{% else %}false{% endif %}">{{ name }}</button>
+    {% endfor %}
+  </div>
+</form>

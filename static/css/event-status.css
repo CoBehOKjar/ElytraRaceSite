@@ -1,0 +1,67 @@
+.event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.event-status { max-width: 100%; margin: 0; }
+.status-toggle {
+  --btn-shadow: var(--deep);
+  --btn-hover: var(--border);
+  background: #323d47;
+  color: var(--text);
+  font-weight: 700;
+  gap: 10px;
+}
+.status-toggle::after {
+  content: "";
+  border-inline: 5px solid transparent;
+  border-top: 6px solid currentColor;
+  transform: skewX(12deg);
+}
+.event-status:has(:popover-open) .status-toggle::after { transform: skewX(12deg) rotate(180deg); }
+.status-menu {
+  width: min(240px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 6px 0;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  box-shadow: 8px 8px #00000059;
+}
+.status-label {
+  padding: 8px 18px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.status-menu button {
+  display: block;
+  width: 100%;
+  padding: 10px 18px;
+  font: 15px/1.55 var(--font);
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-left: 4px solid transparent;
+  cursor: pointer;
+}
+.status-menu button:is(:hover, :focus-visible) {
+  background: #323d47;
+  border-left-color: var(--accent);
+}
+.status-menu button[aria-pressed="true"] { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .status-toggle::after { transition: transform 150ms ease; }
+  .status-menu:popover-open { animation: status-drop 120ms ease-out; }
+  @keyframes status-drop {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+.managed-seasons .event-status { margin-right: auto; }
+.race-details:has(.event-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.race-details:has(.event-actions) h1 { flex-basis: 100%; margin: 0; }
+.race-details .event-actions { margin-left: auto; justify-content: flex-end; max-width: 100%; }

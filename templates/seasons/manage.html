@@ -3,6 +3,7 @@
 {% block head %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
+  {% if season_statuses %}{% include "seasons/status_assets.html" %}{% endif %}
 {% endblock %}
 {% block staff_content %}
 <div class="season-actions">
@@ -13,7 +14,7 @@
   {% for season in seasons %}
     <div>
       <strong><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong>
-      <small>{{ season.get_status_display }}</small>
+      {% include "seasons/status_picker.html" with event=season choices=season_statuses source="staff" %}
       <a class="btn btn--ghost btn--sm" href="{% url 'staff:season_edit' season.pk %}"><span>{% translate "Edit" %}</span></a>
       <a class="btn btn--primary btn--sm" href="{% url 'staff:race_create' season.pk %}"><span>{% translate "Create race" %}</span></a>
       <div class="managed-races">
@@ -21,13 +22,13 @@
           <div>
             <div>
               <bdi>{{ race.name }}</bdi> | №{{ race.pk }}
-              <small>{{ race.get_status_display }}</small>
               <div>
                 {% with zone=user.timezone|default:"" %}<span data-event-date="{{ race.starts_at|unlocalize }}">{{ race.starts_at|notification_date:zone|date:"d.m.Y" }}</span>{% endwith %}
                 · {% include "partials/event_time.html" with timestamp=race.starts_at %}
                 · {% translate "Number of laps" %} — {{ race.laps }}
               </div>
             </div>
+            {% include "seasons/status_picker.html" with event=race choices=race_statuses source="staff" %}
             <a class="btn btn--ghost btn--sm" href="{% url 'staff:race_edit' season.pk race.pk %}"><span>{% translate "Edit race" %}</span></a>
           </div>
         {% empty %}

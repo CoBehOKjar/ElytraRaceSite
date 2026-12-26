@@ -21,7 +21,14 @@ from core.forms import AuditFilters
 from core.services import filter_audit, has_role, staff_audit_entries
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.models import Race, Season
-from seasons.services import managed_seasons, save_race, save_season, visible_races, visible_seasons
+from seasons.services import (
+    change_event_status,
+    managed_seasons,
+    save_race,
+    save_season,
+    visible_races,
+    visible_seasons,
+)
 
 
 @dataclass(frozen=True)
@@ -59,7 +66,14 @@ def overview(request: HttpRequest, tab: StaffTab) -> HttpResponse:
     if tab == MODERATION:
         return audit_log(request)
     if tab == EVENTS:
-        return _render_tab(request, tab, template="seasons/manage.html", seasons=managed_seasons())
+        return _render_tab(
+            request,
+            tab,
+            template="seasons/manage.html",
+            seasons=managed_seasons(),
+            season_statuses=Season.Status.choices,
+            race_statuses=Race.Status.choices,
+        )
     return _render_tab(request, tab)
 
 
@@ -183,8 +197,36 @@ def race_settings(request: HttpRequest, season_id: int, race_id: int | None = No
     )
 
 
+@role_required(EVENTS.minimum)
+@require_POST
+def event_status(request: HttpRequest, season_id: int, race_id: int | None = None) -> HttpResponse:
+    try:
+        change_event_status(
+            actor=request.user,
+            season_id=season_id,
+            race_id=race_id,
+            status=request.POST.get("status", ""),
+        )
+    except (Season.DoesNotExist, Race.DoesNotExist) as exc:
+        raise Http404 from exc
+    except ValidationError as exc:
+        messages.error(request, exc.message)
+    else:
+        messages.success(request, gettext("Status saved."))
+
+    source = request.POST.get("source")
+    if source == "race" and race_id is not None:
+        return redirect("race_detail", season_id, race_id)
+    if source == "season":
+        query = {"race": race_id} if race_id is not None else None
+        return redirect(reverse("season_detail", args=[season_id], query=query))
+    return redirect("staff:events")
+
+
 app_name = "staff"
 urlpatterns = [
+    path("events/<int:season_id>/status/", event_status, name="season_status"),
+    path("events/<int:season_id>/races/<int:race_id>/status/", event_status, name="race_status"),
     path("events/<int:season_id>/races/new/", race_settings, name="race_create"),
     path("events/<int:season_id>/races/<int:race_id>/edit/", race_settings, name="race_edit"),
     path("events/new/", season_settings, name="season_create"),

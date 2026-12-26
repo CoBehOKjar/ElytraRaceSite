@@ -170,6 +170,20 @@ def _organizer(actor: User) -> User:
     return operator
 
 
+@transaction.atomic
+def change_event_status(
+    *, actor: User, season_id: int, status: str, race_id: int | None = None
+) -> None:
+    operator = _organizer(actor)
+    season = visible_seasons().get(pk=season_id)
+    event = season if race_id is None else visible_races(season).get(pk=race_id)
+    if status not in event.Status.values:
+        raise ValidationError(_("Invalid event status."))
+    if status != event.status:
+        event.status = status
+        save_with_audit(event, operator)
+
+
 def _prepare_track_image(upload: UploadedFile) -> ContentFile:
     if upload.size > MAX_IMAGE_BYTES:
         raise ValidationError({"track_image": _("The image must be at most 10 MB.")})

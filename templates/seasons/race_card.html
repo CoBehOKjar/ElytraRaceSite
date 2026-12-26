@@ -6,8 +6,17 @@
   <div class="race-details">
     {% if preview %}<h2><bdi>{{ race.name }}</bdi></h2>{% else %}<h1><bdi>{{ race.name }}</bdi></h1>{% endif %}
     {% include "seasons/race_info.html" %}
+    {% if race_statuses %}
+      <div class="event-actions">
+        {% if preview %}
+          {% include "seasons/status_picker.html" with event=race choices=race_statuses source="season" %}
+        {% else %}
+          {% include "seasons/status_picker.html" with event=race choices=race_statuses source="race" %}
+        {% endif %}
+    {% endif %}
     {% if preview %}
       <a class="btn btn--primary btn--sm" href="{% url 'race_detail' season.pk race.pk %}"><span>{% translate "Details" %}</span></a>
     {% endif %}
+    {% if race_statuses %}</div>{% endif %}
   </div>
 </section>

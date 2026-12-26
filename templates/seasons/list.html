@@ -4,6 +4,7 @@
 {% block head %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/seasons.css' %}">
+  {% if race_statuses %}{% include "seasons/status_assets.html" %}{% endif %}
 {% endblock %}
 {% block content %}
 <h1>{% translate "Seasons" %}</h1>

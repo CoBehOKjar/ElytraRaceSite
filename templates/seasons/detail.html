@@ -2,7 +2,12 @@
 {% load i18n %}
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block content %}
+{% if season_statuses %}<div class="event-actions">{% endif %}
 <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
+{% if season_statuses %}
+  {% include "seasons/status_picker.html" with event=season choices=season_statuses source="season" %}
+</div>
+{% endif %}
 {% include "seasons/race_previews.html" %}
 <h1 class="season-caption"><bdi>{{ season.name }}</bdi> · {{ season.get_status_display }}</h1>
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}

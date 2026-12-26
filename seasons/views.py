@@ -3,8 +3,10 @@ from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 
+from accounts.models import UserRole
+from core.services import has_role
 from core.time import now_ts
-from seasons.models import Season
+from seasons.models import Race, Season
 from seasons.services import (
     initial_race_preview,
     registration_closed_reason,
@@ -26,6 +28,11 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
     seasons = visible_seasons().prefetch_related(Prefetch("races", queryset=visible_races()))
     season = get_object_or_404(seasons, pk=season_id)
     now = now_ts()
+    can_manage = has_role(request.user, UserRole.ORGANIZER)
+    races = season.races.all()
+    initial = initial_race_preview(season, at=now)
+    if can_manage and (selected := request.GET.get("race")):
+        initial = next((race for race in races if str(race.pk) == selected), initial)
     member = None
     access_form = None
     racers, reserves = [], []
@@ -44,8 +51,10 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
         "seasons/detail.html",
         {
             "season": season,
-            "races": season.races.all(),
-            "initial_race": initial_race_preview(season, at=now),
+            "races": races,
+            "initial_race": initial,
+            "season_statuses": Season.Status.choices if can_manage else None,
+            "race_statuses": Race.Status.choices if can_manage else None,
             "teams": season_teams(season),
             "my_team_id": member.team_id if member else None,
             "access_form": access_form,
@@ -62,7 +71,17 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
     season = get_object_or_404(visible_seasons(), pk=season_id)
     races = visible_races(season)
     race = get_object_or_404(races, pk=race_id)
-    return render(request, "seasons/race.html", {"season": season, "races": races, "race": race})
+    can_manage = has_role(request.user, UserRole.ORGANIZER)
+    return render(
+        request,
+        "seasons/race.html",
+        {
+            "season": season,
+            "races": races,
+            "race": race,
+            "race_statuses": Race.Status.choices if can_manage else None,
+        },
+    )
 
 
 @require_safe
