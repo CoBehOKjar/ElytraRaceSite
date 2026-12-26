@@ -354,7 +354,7 @@ main > .season-caption::before { display: none; }
 .kick-confirm p { display: block; margin: 0 0 16px; color: var(--text); }
 .kick-confirm .btn { margin: 4px; white-space: normal; }
 
-.member-actions .move-player { color: var(--text); }
+.member-actions :is(.move-player, .change-role) { color: var(--text); }
 .rosters li[draggable="true"] { cursor: grab; user-select: none; }
 .rosters li[draggable="true"] > :is(.player-nickname, .role) { pointer-events: none; }
 .rosters li[draggable="true"]:active { cursor: grabbing; }

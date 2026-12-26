@@ -1580,3 +1580,27 @@ msgstr "Переместить сверх лимита"
 
 msgid "Player moved to the new team."
 msgstr "Игрок перемещён в новую команду."
+
+msgid "Game role change"
+msgstr "Смена игровой роли"
+
+msgid "Game role changed."
+msgstr "Игровая роль изменена."
+
+msgid "The player already has this game role."
+msgstr "У игрока уже есть эта игровая роль."
+
+msgid "A racer must have a Minecraft nickname."
+msgstr "Для назначения гонщиком нужен Minecraft-ник."
+
+msgid "Make racer"
+msgstr "Назначить гонщиком"
+
+msgid "Make pit stopper"
+msgstr "Назначить питстопером"
+
+msgid "Assign <bdi>%(player)s</bdi> the role “%(role)s” in <bdi>%(team)s</bdi> above the limit?"
+msgstr "Назначить игроку <bdi>%(player)s</bdi> роль «%(role)s» в команде «<bdi>%(team)s</bdi>» сверх лимита?"
+
+msgid "Assign above limit"
+msgstr "Назначить сверх лимита"

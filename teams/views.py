@@ -16,6 +16,7 @@ from seasons.models import Season
 from seasons.services import visible_seasons
 from teams.forms import (
     ConfirmPlayerForm,
+    GameRoleForm,
     InviteForm,
     ManualPlayerForm,
     MoveMemberForm,
@@ -24,12 +25,13 @@ from teams.forms import (
     TeamDetailsForm,
     TeamJoinForm,
 )
-from teams.models import TEAM_COLOR_HEX, TeamColor
+from teams.models import TEAM_COLOR_HEX, GameRole, TeamColor
 from teams.services import (
-    MoveConfirmationRequired,
     RoleLimitExceeded,
+    RosterConfirmationRequired,
     active_invites,
     add_player,
+    change_game_role,
     change_team_access,
     create_invite,
     create_team,
@@ -337,10 +339,45 @@ def team_move(request: HttpRequest, season_id: int, team_id: int, member_id: int
                 member_id=member_id,
                 **form.cleaned_data,
             )
-        except MoveConfirmationRequired as warning:
+        except RosterConfirmationRequired as warning:
             return render(request, "teams/move_limit.html", {"season": season, "warning": warning})
         except ValidationError as error:
             messages.error(request, error.messages[0])
         else:
             messages.success(request, _("Player moved to the new team."))
+    return redirect("season_detail", season_id=season.pk)
+
+
+@role_required(UserRole.HELPER)
+@require_POST
+def team_game_role(
+    request: HttpRequest, season_id: int, team_id: int, member_id: int
+) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    form = GameRoleForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("Choose a valid game role."))
+    else:
+        try:
+            change_game_role(
+                actor=request.user,
+                season_id=season.pk,
+                team_id=team_id,
+                member_id=member_id,
+                **form.cleaned_data,
+            )
+        except RosterConfirmationRequired as warning:
+            return render(
+                request,
+                "teams/move_limit.html",
+                {
+                    "season": season,
+                    "warning": warning,
+                    "game_role": GameRole(form.cleaned_data["game_role"]),
+                },
+            )
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, _("Game role changed."))
     return redirect("season_detail", season_id=season.pk)

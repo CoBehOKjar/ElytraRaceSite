@@ -14,6 +14,7 @@ ACTIONS = {
     "settings_change": gettext_noop("Settings change"),
     "status_change": gettext_noop("Status change"),
     "role_change": gettext_noop("Role change"),
+    "game_role_change": gettext_noop("Game role change"),
     "archive": gettext_noop("Archive"),
     "ban": gettext_noop("Ban"),
     "unban": gettext_noop("Unban"),

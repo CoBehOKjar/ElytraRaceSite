@@ -79,3 +79,8 @@ class RoleSwapForm(forms.Form):
 class MoveMemberForm(forms.Form):
     destination_id = forms.IntegerField(min_value=1, max_value=2**63 - 1)
     confirmation = forms.CharField(required=False)
+
+
+class GameRoleForm(forms.Form):
+    game_role = forms.ChoiceField(choices=GameRole.choices)
+    confirmation = forms.CharField(required=False)

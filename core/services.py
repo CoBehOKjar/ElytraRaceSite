@@ -64,6 +64,7 @@ def staff_audit_entries() -> QuerySet[AuditLog]:
     return AuditLog.objects.filter(
         Q(object_type__in=("season", "race", "rules_version"))
         | Q(object_type="user", action="role_change")
+        | Q(object_type="membership", action="game_role_change")
         | Q(action__in=("ban", "unban", "kick", "move", "score_change"))
         | Q(object_type__in=("ban", "score_entry"))
     )

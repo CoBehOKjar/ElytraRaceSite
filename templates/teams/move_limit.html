@@ -5,13 +5,22 @@
 <h1>{% translate "Team limit exceeded" %}</h1>
 <div class="profile-card team-editor move-limit">
   {% with fallback=warning.member.user|audit_author %}
-    <p>{% blocktranslate with player=warning.member.account.nickname|default:fallback source=warning.member.team.name destination=warning.destination.name %}Move <bdi>{{ player }}</bdi> from <bdi>{{ source }}</bdi> to <bdi>{{ destination }}</bdi> despite the limits?{% endblocktranslate %}</p>
+    {% if game_role %}
+      <p>{% blocktranslate with player=warning.member.account.nickname|default:fallback role=game_role.label team=warning.member.team.name %}Assign <bdi>{{ player }}</bdi> the role “{{ role }}” in <bdi>{{ team }}</bdi> above the limit?{% endblocktranslate %}</p>
+    {% else %}
+      <p>{% blocktranslate with player=warning.member.account.nickname|default:fallback source=warning.member.team.name destination=warning.destination.name %}Move <bdi>{{ player }}</bdi> from <bdi>{{ source }}</bdi> to <bdi>{{ destination }}</bdi> despite the limits?{% endblocktranslate %}</p>
+    {% endif %}
   {% endwith %}
   <ul>{% for message in warning.messages %}<li>{{ message }}</li>{% endfor %}</ul>
   <form method="post" class="mc-actions">
     {% csrf_token %}
-    <input type="hidden" name="destination_id" value="{{ warning.destination.pk }}">
-    <button class="btn btn--danger" name="confirmation" value="{{ warning.token }}"><span>{% translate "Move above limit" %}</span></button>
+    {% if game_role %}
+      <input type="hidden" name="game_role" value="{{ game_role.value }}">
+      <button class="btn btn--danger" name="confirmation" value="{{ warning.token }}"><span>{% translate "Assign above limit" %}</span></button>
+    {% else %}
+      <input type="hidden" name="destination_id" value="{{ warning.destination.pk }}">
+      <button class="btn btn--danger" name="confirmation" value="{{ warning.token }}"><span>{% translate "Move above limit" %}</span></button>
+    {% endif %}
     <a class="btn btn--ghost" href="{% url 'season_detail' season.pk %}"><span>{% translate "Cancel" %}</span></a>
   </form>
 </div>

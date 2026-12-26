@@ -6,8 +6,18 @@
   </button>
   <div popover class="member-actions" id="member-actions-{{ member.pk }}">
     <strong><bdi>{{ name }}</bdi>{% if member.user_id %} | №{{ member.user_id }}{% endif %}</strong>
-    {% if teams|length > 1 %}
-      {% if member.rebind_deadline_at == None or member.rebind_deadline_at > roster_time %}
+    {% if member.rebind_deadline_at == None or member.rebind_deadline_at > roster_time %}
+      {% if member.game_role == "racer" or member.account.nickname %}
+        <form method="post" action="{% url 'team_game_role' season.pk team.pk member.pk %}">
+          {% csrf_token %}
+          {% if member.game_role == "racer" %}
+            <button type="submit" class="change-role" name="game_role" value="pit_stopper">{% translate "Make pit stopper" %}</button>
+          {% else %}
+            <button type="submit" class="change-role" name="game_role" value="racer">{% translate "Make racer" %}</button>
+          {% endif %}
+        </form>
+      {% endif %}
+      {% if teams|length > 1 %}
         <button type="button" class="move-player" data-url="{% url 'team_move' season.pk team.pk member.pk %}"
                 data-name="{{ name }}" data-captain="{{ member.is_captain|yesno:'1,0' }}"
                 aria-haspopup="dialog">{% translate "Move player" %}</button>

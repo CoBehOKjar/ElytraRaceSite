@@ -855,7 +855,7 @@ def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) ->
     )
 
 
-class MoveConfirmationRequired(ValidationError):
+class RosterConfirmationRequired(ValidationError):
     def __init__(
         self, member: Membership, destination: Team, warnings: list[str], token: str
     ) -> None:
@@ -865,18 +865,20 @@ class MoveConfirmationRequired(ValidationError):
         self.token = token
 
 
-def _move_limits(
-    member: Membership, destination: Team, actor: User, confirmation: str
+def _roster_limits(
+    member: Membership, destination: Team, actor: User, confirmation: str, *, game_role: str
 ) -> list[str]:
     warnings = []
     exceeded = []
+    moving = destination.pk != member.team_id
+    if moving:
+        try:
+            _check_team_size(destination)
+        except ValidationError as error:
+            warnings.extend(error.messages)
+            exceeded.append("team")
     try:
-        _check_team_size(destination)
-    except ValidationError as error:
-        warnings.extend(error.messages)
-        exceeded.append("team")
-    try:
-        _check_role_limits(destination.season, team=destination, added=(member.game_role,))
+        _check_role_limits(destination.season, team=destination, added=(game_role,))
     except RoleLimitExceeded as error:
         warnings.extend(error.messages)
         exceeded.append("role")
@@ -890,17 +892,23 @@ def _move_limits(
         member.team_id,
         destination.pk,
         member.game_role,
-        destination.season.max_team_size,
+        game_role,
+        destination.season.max_team_size if moving else None,
         warnings,
     ]
-    signer = signing.Signer(salt="teams.move_limits")
+    signer = signing.Signer(salt="teams.roster_limits")
     if confirmation:
         try:
             if signer.unsign_object(confirmation) == state:
                 return exceeded
         except signing.BadSignature:
             pass
-    raise MoveConfirmationRequired(member, destination, warnings, signer.sign_object(state))
+    raise RosterConfirmationRequired(member, destination, warnings, signer.sign_object(state))
+
+
+def _require_current_place(member: Membership) -> None:
+    if member.rebind_deadline_at is not None and member.rebind_deadline_at <= now_ts():
+        raise ValidationError(_("This player's place has expired."))
 
 
 @transaction.atomic
@@ -914,8 +922,7 @@ def move_member(
     confirmation: str = "",
 ) -> None:
     moderator, member = _moderation_target(actor, season_id, team_id, member_id)
-    if member.rebind_deadline_at is not None and member.rebind_deadline_at <= now_ts():
-        raise ValidationError(_("This player's place has expired."))
+    _require_current_place(member)
     destination = (
         Team.objects.select_related("season")
         .filter(pk=destination_id, season_id=season_id)
@@ -924,7 +931,9 @@ def move_member(
     )
     if not destination:
         raise ValidationError(_("Choose another team in this season."))
-    exceeded = _move_limits(member, destination, moderator, confirmation)
+    exceeded = _roster_limits(
+        member, destination, moderator, confirmation, game_role=member.game_role
+    )
     before = _member_snapshot(member)
     source = member.team
     # Меняем команду и капитанство одним UPDATE, сохраняя ID для задач перепривязки.
@@ -943,4 +952,32 @@ def move_member(
             "disbanded": source.pk is None,
             "exceeded_limits": exceeded,
         },
+    )
+
+
+@transaction.atomic
+def change_game_role(
+    *,
+    actor: User,
+    season_id: int,
+    team_id: int,
+    member_id: int,
+    game_role: str,
+    confirmation: str = "",
+) -> None:
+    moderator, member = _moderation_target(actor, season_id, team_id, member_id)
+    _require_current_place(member)
+    if game_role == member.game_role:
+        raise ValidationError(_("The player already has this game role."))
+    if game_role == GameRole.RACER and not (member.account_id and member.account.nickname):
+        raise ValidationError(_("A racer must have a Minecraft nickname."))
+    exceeded = _roster_limits(member, member.team, moderator, confirmation, game_role=game_role)
+    Membership.objects.filter(pk=member_id).update(game_role=game_role)
+    record_audit(
+        actor_user=moderator,
+        action="game_role_change",
+        object_type="membership",
+        object_id=member_id,
+        before=_member_snapshot(member),
+        after={"game_role": game_role, "exceeded_limits": exceeded},
     )
