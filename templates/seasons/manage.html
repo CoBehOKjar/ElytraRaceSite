@@ -1,5 +1,5 @@
 {% extends "core/staff.html" %}
-{% load i18n static %}
+{% load i18n static notifications l10n %}
 {% block head %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
@@ -15,6 +15,25 @@
       <strong><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong>
       <small>{{ season.get_status_display }}</small>
       <a class="btn btn--ghost btn--sm" href="{% url 'staff:season_edit' season.pk %}"><span>{% translate "Edit" %}</span></a>
+      <a class="btn btn--primary btn--sm" href="{% url 'staff:race_create' season.pk %}"><span>{% translate "Create race" %}</span></a>
+      <div class="managed-races">
+        {% for race in season.managed_races %}
+          <div>
+            <div>
+              <bdi>{{ race.name }}</bdi> | №{{ race.pk }}
+              <small>{{ race.get_status_display }}</small>
+              <div>
+                {% with zone=user.timezone|default:"" %}<span data-event-date="{{ race.starts_at|unlocalize }}">{{ race.starts_at|notification_date:zone|date:"d.m.Y" }}</span>{% endwith %}
+                · {% include "partials/event_time.html" with timestamp=race.starts_at %}
+                · {% translate "Number of laps" %} — {{ race.laps }}
+              </div>
+            </div>
+            <a class="btn btn--ghost btn--sm" href="{% url 'staff:race_edit' season.pk race.pk %}"><span>{% translate "Edit race" %}</span></a>
+          </div>
+        {% empty %}
+          <small>{% translate "No races yet." %}</small>
+        {% endfor %}
+      </div>
     </div>
   {% empty %}
     <p>{% translate "No seasons yet." %}</p>

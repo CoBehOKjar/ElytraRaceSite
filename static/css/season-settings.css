@@ -1,4 +1,4 @@
-.season-actions, .managed-seasons > div {
+.season-actions, .managed-seasons > div, .managed-races > div {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 20px;
@@ -95,3 +95,11 @@
   .season-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .season-pair .setting-field { grid-template-rows: subgrid; grid-row: span 3; }
 }
+
+.managed-races { flex: 1 0 100%; min-width: 0; padding-left: 16px; border-left: 2px solid var(--border); }
+.managed-races > div { padding: 10px 0; }
+.managed-races > div + div { border-top: 1px solid var(--border); }
+.managed-races > div > div { min-width: 0; overflow-wrap: anywhere; }
+.managed-races > div > div > div { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.managed-races small { margin-left: 8px; }
+.setting-field input[type="datetime-local"] { color-scheme: dark; }

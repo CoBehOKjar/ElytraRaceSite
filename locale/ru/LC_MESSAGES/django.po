@@ -1346,3 +1346,25 @@ msgstr "Лимиты ролей не могут быть отрицательн�
 
 msgid "Places start at 1 and points cannot be negative."
 msgstr "Места начинаются с 1, очки не могут быть отрицательными."
+
+msgid "Race name"
+msgstr "Название гонки"
+
+msgid "Number of laps"
+msgstr "Число кругов"
+
+#, python-format
+msgid "Race start (%(zone)s)"
+msgstr "Старт гонки (%(zone)s)"
+
+msgid "Enter the start date and time."
+msgstr "Введите дату и время старта."
+
+msgid "Create race"
+msgstr "Создать гонку"
+
+msgid "Edit race"
+msgstr "Изменить гонку"
+
+msgid "Race saved."
+msgstr "Гонка сохранена."

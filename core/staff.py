@@ -19,9 +19,9 @@ from accounts.models import User, UserRole
 from core.decorators import role_required
 from core.forms import AuditFilters
 from core.services import filter_audit, has_role, staff_audit_entries
-from seasons.forms import PointsFormSet, SeasonForm
-from seasons.models import Season
-from seasons.services import save_season, visible_seasons
+from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
+from seasons.models import Race, Season
+from seasons.services import managed_seasons, save_race, save_season, visible_races, visible_seasons
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ def overview(request: HttpRequest, tab: StaffTab) -> HttpResponse:
     if tab == MODERATION:
         return audit_log(request)
     if tab == EVENTS:
-        return _render_tab(request, tab, template="seasons/manage.html", seasons=visible_seasons())
+        return _render_tab(request, tab, template="seasons/manage.html", seasons=managed_seasons())
     return _render_tab(request, tab)
 
 
@@ -158,8 +158,35 @@ def season_settings(request: HttpRequest, season_id: int | None = None) -> HttpR
     )
 
 
+@role_required(EVENTS.minimum)
+@require_http_methods(["GET", "POST"])
+@never_cache
+def race_settings(request: HttpRequest, season_id: int, race_id: int | None = None) -> HttpResponse:
+    season = get_object_or_404(visible_seasons(), pk=season_id)
+    race = get_object_or_404(visible_races(season), pk=race_id) if race_id is not None else None
+    data = request.POST if request.method == "POST" else None
+    # Скрипт определения пояса может обновить профиль уже после открытия формы.
+    zone = request.POST.get("zone", request.user.timezone)
+    form = RaceSettingsForm(data, race=race, zone=zone)
+    if form.is_valid():
+        try:
+            save_race(actor=request.user, season_id=season_id, race_id=race_id, **form.cleaned_data)
+        except (Season.DoesNotExist, Race.DoesNotExist) as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, gettext("Race saved."))
+            return redirect("staff:events")
+    return _render_tab(
+        request, EVENTS, template="seasons/race_settings.html", season=season, race=race, form=form
+    )
+
+
 app_name = "staff"
 urlpatterns = [
+    path("events/<int:season_id>/races/new/", race_settings, name="race_create"),
+    path("events/<int:season_id>/races/<int:race_id>/edit/", race_settings, name="race_edit"),
     path("events/new/", season_settings, name="season_create"),
     path("events/<int:season_id>/edit/", season_settings, name="season_edit"),
     path("audit/", redirect_audit, name="audit"),

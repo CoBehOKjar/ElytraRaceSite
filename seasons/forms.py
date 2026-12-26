@@ -1,9 +1,16 @@
+import re
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from django import forms
+from django.forms.utils import from_current_timezone
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from seasons.models import MAX_TEAMS_LIMIT, Season
+from core.templatetags.event_time import MOSCOW
+from core.time import valid_timezone
+from seasons.models import MAX_TEAMS_LIMIT, Race, Season
 
 
 class SeasonForm(forms.Form):
@@ -58,3 +65,39 @@ class BasePointsFormSet(forms.BaseFormSet):
 PointsFormSet = forms.formset_factory(
     PointsForm, formset=BasePointsFormSet, extra=0, can_delete=True
 )
+
+
+class RaceSettingsForm(forms.Form):
+    name = forms.CharField(label=_("Race name"), max_length=100)
+    starts_at = forms.CharField(
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": 1}),
+    )
+    laps = forms.IntegerField(label=_("Number of laps"), min_value=1, max_value=2**63 - 1)
+
+    def __init__(self, *args: Any, race: Race | None, zone: str | None, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.zone = ZoneInfo(zone) if zone and valid_timezone(zone) else MOSCOW
+        self.fields["starts_at"].label = _("Race start (%(zone)s)") % {"zone": self.zone.key}
+        self.race = race
+        if race:
+            self.initial.update(
+                name=race.name,
+                starts_at=datetime.fromtimestamp(race.starts_at, self.zone)
+                .replace(tzinfo=None)
+                .isoformat(),
+                laps=race.laps,
+            )
+
+    def clean_starts_at(self) -> int:
+        value = self.cleaned_data["starts_at"]
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2})?", value):
+            raise forms.ValidationError(_("Enter the start date and time."))
+        try:
+            local = datetime.fromisoformat(value)
+            # При повторе часа осенью сохраняем точный момент ранее назначенного старта.
+            if self.race and local.isoformat() == self.initial["starts_at"]:
+                return self.race.starts_at
+            with timezone.override(self.zone):
+                return int(from_current_timezone(local).timestamp())
+        except (ValueError, OverflowError) as exc:
+            raise forms.ValidationError(_("Enter the start date and time.")) from exc

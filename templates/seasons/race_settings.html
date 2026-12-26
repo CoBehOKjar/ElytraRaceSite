@@ -1,0 +1,24 @@
+{% extends "seasons/manage.html" %}
+{% load i18n %}
+{% block title %}{% if race %}{% translate "Edit race" %}{% else %}{% translate "Create race" %}{% endif %} · ElytraRace{% endblock %}
+{% block staff_content %}
+<div class="season-actions">
+  <h2>{% if race %}{% translate "Edit race" %} | №{{ race.pk }}{% else %}{% translate "Create race" %}{% endif %}</h2>
+  <a class="btn btn--ghost btn--sm" data-back href="{% url 'staff:events' %}"><span>{% translate "Seasons and races" %}</span></a>
+</div>
+<form method="post" class="season-settings">
+  {% csrf_token %}
+  <strong><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong>
+  {{ form.non_field_errors }}
+  <input type="hidden" name="zone" value="{{ form.zone.key }}">
+  {% include "seasons/setting_field.html" with field=form.name %}
+  <div class="season-pair">
+    {% include "seasons/setting_field.html" with field=form.starts_at %}
+    {% include "seasons/setting_field.html" with field=form.laps %}
+  </div>
+  <div class="season-actions">
+    <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
+    <a class="btn btn--ghost" href="{% url 'staff:events' %}"><span>{% translate "Cancel" %}</span></a>
+  </div>
+</form>
+{% endblock %}

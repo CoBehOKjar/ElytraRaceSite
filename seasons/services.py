@@ -103,8 +103,15 @@ def visible_seasons() -> QuerySet[Season]:
     return Season.objects.filter(archived_at=None).order_by("pk")
 
 
-def visible_races(season: Season) -> QuerySet[Race]:
-    return season.races.filter(archived_at=None).order_by("starts_at", "pk")
+def visible_races(season: Season | None = None) -> QuerySet[Race]:
+    races = season.races.all() if season is not None else Race.objects.all()
+    return races.filter(archived_at=None).order_by("starts_at", "pk")
+
+
+def managed_seasons() -> QuerySet[Season]:
+    return visible_seasons().prefetch_related(
+        Prefetch("races", queryset=visible_races(), to_attr="managed_races")
+    )
 
 
 def season_teams(season: Season) -> list[tuple[Team, str]]:
@@ -130,6 +137,28 @@ def _season_snapshot(season: Season) -> dict[str, object]:
     return data
 
 
+def _organizer(actor: User) -> User:
+    operator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
+    if not operator or not has_role(operator, User.Role.ORGANIZER):
+        raise PermissionDenied
+    return operator
+
+
+@transaction.atomic
+def save_race(
+    *, actor: User, season_id: int, race_id: int | None, name: str, starts_at: int, laps: int
+) -> Race:
+    operator = _organizer(actor)
+    season = visible_seasons().get(pk=season_id)
+    race = Race(season=season) if race_id is None else visible_races(season).get(pk=race_id)
+    race.name = name.strip()
+    race.starts_at = starts_at
+    race.laps = laps
+    race.full_clean()
+    save_with_audit(race, operator)
+    return race
+
+
 @transaction.atomic
 def save_season(
     *,
@@ -144,9 +173,7 @@ def save_season(
     points: dict[int, int],
 ) -> Season:
     """Настройки и обе таблицы сезона образуют одно действие в журнале."""
-    operator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
-    if not operator or not has_role(operator, User.Role.ORGANIZER):
-        raise PermissionDenied
+    operator = _organizer(actor)
     if season_id is None:
         season = Season(require_verification=require_verification)
         before = None
