@@ -239,3 +239,83 @@ class RoleLimit(models.Model):
 
     def __str__(self) -> str:
         return f"{self.game_role} (season_id={self.season_id}, max={self.max_per_team})"
+
+
+class ChangeRequest(models.Model):
+    class Kind(models.TextChoices):
+        JOIN = "join", _("Join request")
+        LEAVE = "leave", _("Leave request")
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pending")
+        APPROVED = "approved", _("Approved")
+        REJECTED = "rejected", _("Rejected")
+        CANCELLED = "cancelled", _("Cancelled")
+
+    race = models.ForeignKey(
+        "seasons.Race", on_delete=models.CASCADE, related_name="change_requests"
+    )
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="change_requests")
+    kind = models.TextField(choices=Kind)
+    game_role = models.TextField(choices=GameRole, null=True, blank=True)
+    target_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        related_name="roster_requests",
+    )
+    target_account = models.ForeignKey(
+        MinecraftAccount, on_delete=models.PROTECT, null=True, related_name="roster_requests"
+    )
+    paired_request = models.OneToOneField(
+        "self", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    status = models.TextField(choices=Status, default=Status.PENDING)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="requested_changes",
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="decided_changes",
+    )
+    decided_at = models.BigIntegerField(null=True)
+    created_at = models.BigIntegerField(default=now_ts)
+
+    class Meta:
+        db_table = "change_request"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(target_user__isnull=False)
+                | models.Q(target_account__isnull=False),
+                name="change_request_has_target",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    kind="join", game_role__isnull=False, game_role__in=GameRole.values
+                )
+                | models.Q(kind="leave", game_role__isnull=True),
+                name="change_request_kind_role",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "approved", "rejected", "cancelled"]),
+                name="change_request_status_valid",
+            ),
+            models.UniqueConstraint(
+                fields=["race", "target_user"],
+                condition=models.Q(status="pending", target_user__isnull=False),
+                name="change_request_pending_user",
+            ),
+            models.UniqueConstraint(
+                fields=["race", "target_account"],
+                condition=models.Q(status="pending", target_account__isnull=False),
+                name="change_request_pending_account",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"ChangeRequest #{self.pk} ({self.kind}, race_id={self.race_id})"

@@ -62,8 +62,11 @@ class RulesForm(forms.Form):
     )
 
 
-class BanForm(forms.Form):
+class BanTargetForm(forms.Form):
     target = forms.CharField(label=_("Minecraft nickname or UUID"), max_length=36)
+
+
+class BanForm(forms.Form):
     scope = forms.ChoiceField(label=_("Ban scope"))
     days = forms.IntegerField(label=_("Days"), min_value=0, required=False)
     hours = forms.IntegerField(label=_("Hours"), min_value=0, required=False)
@@ -75,7 +78,6 @@ class BanForm(forms.Form):
     def __init__(self, *args: Any, season: Season | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         if season:
-            self.fields.pop("target")
             self.initial["scope"] = str(season.pk)
         seasons = [season] if season else visible_seasons()
         self.fields["scope"].choices = [

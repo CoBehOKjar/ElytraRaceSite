@@ -1709,3 +1709,75 @@ msgstr "Истёк"
 
 msgid "No bans yet."
 msgstr "Банов пока нет."
+
+msgid "Minecraft account not found. Check the UUID."
+msgstr "Аккаунт Minecraft не найден. Проверьте UUID."
+
+msgid "Search for the account again before issuing a ban."
+msgstr "Перед выдачей бана найдите аккаунт заново."
+
+msgid "Join request"
+msgstr "Заявка на вход"
+
+msgid "Leave request"
+msgstr "Заявка на выход"
+
+msgid "Pending"
+msgstr "Ожидает решения"
+
+msgid "Approved"
+msgstr "Одобрена"
+
+msgid "Rejected"
+msgstr "Отклонена"
+
+msgid "Cancelled"
+msgstr "Отменена"
+
+msgid "Roster requests are only available during the current race."
+msgstr "Заявки доступны только во время текущей гонки."
+
+msgid "This player already has a pending request for this race."
+msgstr "Заявка на этого игрока уже ожидает решения в этой гонке."
+
+msgid "One departure cannot free enough space for this player."
+msgstr "Выхода одного участника недостаточно для освобождения места."
+
+msgid "No eligible teammate can free a place for this role."
+msgstr "В составе нет участника, который может освободить место для этой роли."
+
+msgid "Choose a current member of your team."
+msgstr "Выберите действующего участника своей команды."
+
+msgid "Search for the player again before submitting the request."
+msgstr "Перед отправкой заявки найдите игрока заново."
+
+msgid "Choose a teammate who can free a place for this role."
+msgstr "Выберите участника, который освободит место для этой роли."
+
+msgid "A place is available. Submit a join request without a replacement."
+msgstr "Есть свободное место. Подайте заявку на вход без замены."
+
+msgid "Paired join and leave requests submitted."
+msgstr "Парные заявки на вход и выход отправлены."
+
+msgid "Roster request submitted."
+msgstr "Заявка на изменение состава отправлена."
+
+msgid "Roster requests"
+msgstr "Заявки на изменение состава"
+
+msgid "Requests"
+msgstr "Заявки"
+
+msgid "Choose a teammate to leave and free a place"
+msgstr "Кого вывести из команды, чтобы освободить место?"
+
+msgid "Submit paired requests"
+msgstr "Отправить парные заявки"
+
+msgid "Submit request"
+msgstr "Отправить заявку"
+
+msgid "Choose a player"
+msgstr "Выберите игрока"

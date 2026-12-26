@@ -84,3 +84,11 @@ class MoveMemberForm(forms.Form):
 class GameRoleForm(forms.Form):
     game_role = forms.ChoiceField(choices=GameRole.choices)
     confirmation = forms.CharField(required=False)
+
+
+class RequestPlayerForm(ConfirmPlayerForm):
+    nickname = forms.CharField(label=_("Minecraft Java nickname"), max_length=16)
+
+
+class RequestMemberForm(forms.Form):
+    member_id = forms.IntegerField(min_value=1, max_value=2**63 - 1, required=False)

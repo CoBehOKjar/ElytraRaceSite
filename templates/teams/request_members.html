@@ -1,0 +1,9 @@
+{% load i18n %}
+<div class="request-members">
+  {% for player in candidates %}
+    <label>
+      <input type="radio" name="member_id" value="{{ player.pk }}" required>
+      <span><bdi>{{ player.account.nickname|default:player.user|default:player.account }}</bdi> · {{ player.get_game_role_display }}{% if player.is_captain %} · {% translate "Captain" %}{% endif %}</span>
+    </label>
+  {% endfor %}
+</div>

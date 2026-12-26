@@ -20,6 +20,8 @@ from teams.forms import (
     InviteForm,
     ManualPlayerForm,
     MoveMemberForm,
+    RequestMemberForm,
+    RequestPlayerForm,
     RoleSwapForm,
     TeamCreationForm,
     TeamDetailsForm,
@@ -48,7 +50,12 @@ from teams.services import (
     move_member,
     pending_player,
     preview_player,
+    preview_request_join,
+    replacement_options,
+    request_captain,
+    request_roster,
     revoke_invite,
+    submit_change_request,
     swap_roles,
 )
 
@@ -388,3 +395,58 @@ def team_game_role(
         else:
             messages.success(request, _("Game role changed."))
     return redirect("season_detail", season_id=season.pk)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+def team_requests(request: HttpRequest, season_id: int, team_id: int, race_id: int) -> HttpResponse:
+    target = {"season_id": season_id, "team_id": team_id, "race_id": race_id, "user": request.user}
+    try:
+        captain = request_captain(**target)
+    except ValidationError as exc:
+        messages.error(request, exc.message)
+        return redirect("season_detail", season_id=season_id)
+    action = request.POST.get("action")
+    form = RequestPlayerForm(request.POST if action == "search" else None)
+    status = 200
+    context = {"season": captain.season, "team": captain.team, "form": form}
+    if action == "search" and form.is_valid():
+        try:
+            role = form.cleaned_data["game_role"]
+            options = replacement_options(captain, role)
+            profile, token = preview_request_join(
+                captain, race_id, form.cleaned_data["nickname"], role
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+            if isinstance(exc, SearchLimitExceeded):
+                status = 429
+        else:
+            context.update(
+                found=profile.nickname,
+                token=token,
+                preview=preview_id(token),
+                role=GameRole(role).label,
+                options=options,
+            )
+    elif action in ("join", "leave"):
+        selection = RequestMemberForm(request.POST)
+        try:
+            if not selection.is_valid():
+                raise ValidationError(_("Choose a current member of your team."))
+            change = submit_change_request(
+                **target,
+                member_id=selection.cleaned_data["member_id"],
+                token=request.POST.get("token", "") if action == "join" else None,
+            )
+        except ValidationError as exc:
+            messages.error(request, exc.message)
+        else:
+            if change.paired_request_id:
+                messages.success(request, _("Paired join and leave requests submitted."))
+            else:
+                messages.success(request, _("Roster request submitted."))
+            return redirect("season_detail", season_id=season_id)
+    context["members"] = request_roster(captain.team)
+    return render(request, "teams/requests.html", context, status=status)

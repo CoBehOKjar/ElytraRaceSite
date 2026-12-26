@@ -15,7 +15,7 @@ from seasons.services import (
     visible_seasons,
 )
 from teams.forms import TeamAccessForm
-from teams.services import role_swap_candidates
+from teams.services import request_race, role_swap_candidates
 
 
 @require_safe
@@ -58,6 +58,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             "teams": season_teams(season),
             "can_moderate": has_role(request.user, UserRole.HELPER),
             "roster_time": now,
+            "request_race": request_race(member, at=now) if member else None,
             "my_team_id": member.team_id if member else None,
             "access_form": access_form,
             "racers": racers,

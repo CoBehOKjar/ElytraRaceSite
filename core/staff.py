@@ -17,7 +17,8 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from accounts import services
 from accounts.models import User, UserRole
 from core.decorators import role_required
-from core.forms import AuditFilters, BanForm
+from core.forms import AuditFilters, BanForm, BanTargetForm
+from core.htmx import is_htmx
 from core.services import filter_audit, has_role, staff_audit_entries, staff_bans
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.models import Race, Season
@@ -286,33 +287,60 @@ def ban_player(
             team__season_id=season_id,
             season__archived_at=None,
         )
-    form = BanForm(
-        request.POST if request.method == "POST" else None, season=member.season if member else None
-    )
     status = 200
-    if form.is_valid():
-        data = form.cleaned_data
+    token = request.POST.get("token", "") if member is None else ""
+    retry = "retry" in request.POST and member is None
+    confirming = request.method == "POST" and not retry and (member is not None or bool(token))
+    form = BanForm(
+        request.POST if confirming else None,
+        initial=request.POST.dict() if not confirming else None,
+        season=member.season if member else None,
+    )
+    search = BanTargetForm()
+    found = None
+    if retry:
+        services.discard_ban_target(request.user, token)
+    elif confirming:
         try:
-            profile = None if member else services.lookup_ban_target(request.user, data["target"])
-            issue_ban(
-                actor=request.user,
-                member=member,
-                profile=profile,
-                season_id=None if data["scope"] == "global" else int(data["scope"]),
-                hours=data["duration"],
-                reason=data["reason"],
-                admin_comment=data["admin_comment"],
-            )
-        except services.SearchLimitExceeded as exc:
-            status = 429
-            form.add_error("target", exc)
+            if form.is_valid():
+                data = form.cleaned_data
+                issue_ban(
+                    actor=request.user,
+                    member=member,
+                    token=token,
+                    season_id=None if data["scope"] == "global" else int(data["scope"]),
+                    hours=data["duration"],
+                    reason=data["reason"],
+                    admin_comment=data["admin_comment"],
+                )
+                messages.success(request, gettext("Ban issued."))
+                return redirect("staff:moderation")
+            if not member:
+                found = services.pending_ban_target(request.user, token)
         except ValidationError as exc:
             form.add_error(None, exc)
-        else:
-            messages.success(request, gettext("Ban issued."))
-            return redirect("staff:moderation")
+    elif request.method == "POST":
+        search = BanTargetForm(request.POST)
+        if search.is_valid():
+            try:
+                found, token = services.preview_ban_target(
+                    request.user, search.cleaned_data["target"]
+                )
+            except ValidationError as exc:
+                if isinstance(exc, services.SearchLimitExceeded):
+                    status = 429
+                search.add_error("target", exc)
     return _render_tab(
-        request, MODERATION, template="core/ban.html", member=member, form=form, status=status
+        request,
+        MODERATION,
+        template="core/ban_form.html" if is_htmx(request) else "core/ban.html",
+        member=member,
+        form=form,
+        status=status,
+        search=search,
+        found=found,
+        token=token,
+        preview=services.preview_id(token) if found else None,
     )
 
 

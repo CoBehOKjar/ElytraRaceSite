@@ -7,27 +7,6 @@
   <link rel="stylesheet" href="{% static 'css/audit.css' %}">
 {% endblock %}
 {% block staff_content %}
-<h2>{% translate "Issue ban" %}{% if member %} · <bdi>{{ member.account|default:member.user }}</bdi>{% endif %}</h2>
-<form method="post" class="season-settings">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
-  {% if form.target %}{% include "seasons/setting_field.html" with field=form.target %}{% endif %}
-  {% include "seasons/setting_field.html" with field=form.scope %}
-  <fieldset>
-    <legend>{% translate "Ban duration" %}</legend>
-    <div class="season-pair">
-      {% include "seasons/setting_field.html" with field=form.days %}
-      {% include "seasons/setting_field.html" with field=form.hours %}
-    </div>
-  </fieldset>
-  {% include "seasons/setting_field.html" with field=form.reason %}
-  {% include "seasons/setting_field.html" with field=form.admin_comment %}
-  <div>
-    <p>{% translate "The player will be removed from the selected season or all non-archived seasons. Lifting a ban does not restore team membership." %}</p>
-    <div class="season-actions">
-      <button class="btn btn--danger" type="submit"><span>{% translate "Issue ban" %}</span></button>
-      <a class="btn btn--ghost" href="{% if member %}{% url 'season_detail' member.season_id %}{% else %}{% url 'staff:moderation' %}{% endif %}"><span>{% translate "Cancel" %}</span></a>
-    </div>
-  </div>
-</form>
+<h2>{% translate "Issue ban" %}</h2>
+{% include "core/ban_form.html" %}
 {% endblock %}

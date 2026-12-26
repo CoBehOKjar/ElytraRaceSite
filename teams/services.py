@@ -16,7 +16,16 @@ from core.services import has_role, record_audit
 from core.time import now_ts
 from seasons.models import Race, Season
 from seasons.services import nearest_race, registration_closed_reason
-from teams.models import TEAM_NAME_MAX_LENGTH, Ban, GameRole, Invite, Membership, Team, TeamColor
+from teams.models import (
+    TEAM_NAME_MAX_LENGTH,
+    Ban,
+    ChangeRequest,
+    GameRole,
+    Invite,
+    Membership,
+    Team,
+    TeamColor,
+)
 
 
 def has_active_ban(season: Season, user: User | None, account: MinecraftAccount) -> bool:
@@ -1070,8 +1079,10 @@ def issue_ban(
     reason: str,
     admin_comment: str = "",
     member: Membership | None = None,
-    profile: Profile | None = None,
+    token: str = "",
 ) -> Ban:
+    from accounts.services import discard_ban_target, pending_ban_target
+
     at = now_ts()
     if not reason.strip() or hours < 1 or hours > (2**63 - 1 - at) // 3600:
         raise ValidationError(_("Provide a reason and a valid ban duration."))
@@ -1085,17 +1096,13 @@ def issue_ban(
         account = current.account or MinecraftAccount.objects.filter(user=user).first()
         if user is None:
             user = account.user
-    elif profile:
-        moderator = _ban_moderator(actor)
-        if profile.nickname:
-            account, _created = MinecraftAccount.objects.update_or_create(
-                uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": at}
-            )
-        else:
-            account, _created = MinecraftAccount.objects.get_or_create(uuid=profile.uuid)
-        user = account.user
     else:
-        raise ValidationError(_("Choose a player."))
+        moderator = _ban_moderator(actor)
+        profile = pending_ban_target(moderator, token)
+        account, _created = MinecraftAccount.objects.update_or_create(
+            uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": at}
+        )
+        user = account.user
     ban = Ban.objects.create(
         user=user,
         account=account,
@@ -1121,6 +1128,8 @@ def issue_ban(
             "removed": removed,
         },
     )
+    if member is None:
+        discard_ban_target(moderator, token)
     return ban
 
 
@@ -1153,3 +1162,185 @@ def profile_bans(user: User) -> QuerySet:
         .order_by("-expires_at", "-pk")
         .values("season__name", "reason", "expires_at", remaining=F("expires_at") - at)
     )
+
+
+def request_race(captain: Membership, *, at: int) -> Race | None:
+    if (
+        not captain.is_captain
+        or captain.season.status != Season.Status.RUNNING
+        or (captain.rebind_deadline_at is not None and captain.rebind_deadline_at <= at)
+    ):
+        return None
+    race = nearest_race(captain.season, at=at)
+    return race if race and race.status == Race.Status.RUNNING else None
+
+
+def request_captain(*, season_id: int, team_id: int, race_id: int, user: User) -> Membership:
+    captain = _captain(season_id=season_id, team_id=team_id, user=user)
+    race = request_race(captain, at=now_ts())
+    if not race or race.pk != race_id:
+        raise ValidationError(_("Roster requests are only available during the current race."))
+    return captain
+
+
+def request_roster(team: Team) -> QuerySet[Membership]:
+    return (
+        team.memberships.filter(
+            Q(rebind_deadline_at=None) | Q(rebind_deadline_at__gt=now_ts()),
+            season_id=team.season_id,
+        )
+        .select_related("user", "account")
+        .order_by("-is_captain", "joined_at", "pk")
+    )
+
+
+def _check_request_target(
+    race_id: int, user: User | None, account: MinecraftAccount | None
+) -> None:
+    target = Q()
+    if user:
+        target |= Q(target_user=user)
+    if account:
+        target |= Q(target_account=account)
+    if ChangeRequest.objects.filter(
+        target, race_id=race_id, status=ChangeRequest.Status.PENDING
+    ).exists():
+        raise ValidationError(_("This player already has a pending request for this race."))
+
+
+def _check_request_join(captain: Membership, race_id: int, account: MinecraftAccount) -> None:
+    if has_active_ban(captain.season, account.user, account):
+        raise ValidationError(_("This player is banned from participating in this season."))
+    occupied = Q(account=account)
+    if account.user_id:
+        occupied |= Q(user_id=account.user_id)
+    if captain.season.memberships.filter(occupied).exists():
+        raise ValidationError(_("This player already belongs to a team in this season."))
+    _check_request_target(race_id, account.user, account)
+
+
+def replacement_options(captain: Membership, game_role: str) -> list[Membership] | None:
+    """None — свободное место. При лимите роли освободить нужно именно её."""
+    if game_role not in GameRole.values:
+        raise ValidationError(_("Choose a valid game role."))
+    team = captain.team
+    size = team.memberships.count()
+    limit = captain.season.role_limits.filter(game_role=game_role).first()
+    occupied = team.memberships.filter(game_role=game_role).count()
+    if size > captain.season.max_team_size or (limit and occupied > limit.max_per_team):
+        raise ValidationError(_("One departure cannot free enough space for this player."))
+    candidates = request_roster(team)
+    if limit and occupied == limit.max_per_team:
+        candidates = candidates.filter(game_role=game_role)
+    elif size < captain.season.max_team_size:
+        return None
+    options = list(candidates)
+    if not options:
+        raise ValidationError(_("No eligible teammate can free a place for this role."))
+    return options
+
+
+def preview_request_join(
+    captain: Membership, race_id: int, nickname: str, game_role: str
+) -> tuple[Profile, str]:
+    from accounts.services import lookup_minecraft, preview_id
+
+    profile = lookup_minecraft(captain.user, nickname)
+    account = MinecraftAccount.objects.select_related("user").filter(uuid=profile.uuid).first()
+    if account:
+        _check_request_join(captain, race_id, account)
+    token = token_urlsafe(24)
+    cache.set(
+        f"minecraft:request:{captain.user_id}:{preview_id(token)}",
+        (profile, (captain.pk, captain.team_id, race_id), game_role, now_ts()),
+        timeout=300,
+    )
+    return profile, token
+
+
+def _create_request_leave(
+    captain: Membership, race_id: int, member_id: int, at: int
+) -> ChangeRequest:
+    member = request_roster(captain.team).filter(pk=member_id).first()
+    if not member:
+        raise ValidationError(_("Choose a current member of your team."))
+    _check_request_target(race_id, member.user, member.account)
+    return ChangeRequest.objects.create(
+        race_id=race_id,
+        team=captain.team,
+        requested_by=captain.user,
+        kind=ChangeRequest.Kind.LEAVE,
+        target_user=member.user,
+        target_account=member.account,
+        created_at=at,
+    )
+
+
+@transaction.atomic
+def submit_change_request(
+    *,
+    season_id: int,
+    team_id: int,
+    race_id: int,
+    user: User,
+    token: str | None = None,
+    member_id: int | None = None,
+) -> ChangeRequest:
+    from accounts.services import preview_id
+
+    captain = request_captain(season_id=season_id, team_id=team_id, race_id=race_id, user=user)
+    at = now_ts()
+    if token is None:
+        if not member_id:
+            raise ValidationError(_("Choose a current member of your team."))
+        change = _create_request_leave(captain, race_id, member_id, at)
+    else:
+        key = f"minecraft:request:{user.pk}:{preview_id(token)}"
+        pending = cache.get(key)
+        if not pending or pending[1] != (captain.pk, team_id, race_id) or pending[3] + 300 <= at:
+            raise ValidationError(_("Search for the player again before submitting the request."))
+        profile, _target, role, synced_at = pending
+        account, _created = MinecraftAccount.objects.get_or_create(
+            uuid=profile.uuid,
+            defaults={"nickname": profile.nickname, "nickname_synced_at": synced_at},
+        )
+        _check_request_join(captain, race_id, account)
+        options = replacement_options(captain, role)
+        paired = None
+        if options is not None:
+            if member_id not in {option.pk for option in options}:
+                raise ValidationError(_("Choose a teammate who can free a place for this role."))
+            paired = _create_request_leave(captain, race_id, member_id, at)
+        elif member_id is not None:
+            raise ValidationError(
+                _("A place is available. Submit a join request without a replacement.")
+            )
+        change = ChangeRequest.objects.create(
+            race_id=race_id,
+            team=captain.team,
+            requested_by=captain.user,
+            kind=ChangeRequest.Kind.JOIN,
+            game_role=role,
+            target_user=account.user,
+            target_account=account,
+            paired_request=paired,
+            created_at=at,
+        )
+        if paired:
+            paired.paired_request = change
+            paired.save(update_fields=["paired_request"])
+        cache.delete(key)
+    if captain.user.role != User.Role.PLAYER:
+        record_audit(
+            actor_user=captain.user,
+            action="create",
+            object_type="change_request",
+            object_id=change.pk,
+            after={
+                "kind": change.kind,
+                "race_id": race_id,
+                "team_id": team_id,
+                "paired_request_id": change.paired_request_id,
+            },
+        )
+    return change

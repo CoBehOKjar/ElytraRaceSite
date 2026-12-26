@@ -130,3 +130,14 @@
 .ban-table td:last-child { text-align: center; }
 .ban-table form { margin-top: 8px; }
 .ban-table [data-seconds] { color: var(--accent); font-weight: 700; }
+
+#ban-form .setting-field + button { margin-top: 12px; }
+.ban-account { min-width: 0; max-width: 100%; }
+.ban-account small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font: 13px/1.5 monospace;
+  overflow-wrap: anywhere;
+}
+.ban-account button { margin-top: 8px; }

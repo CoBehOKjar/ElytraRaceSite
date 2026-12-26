@@ -226,11 +226,12 @@ def test_moderator_actions_order(client: Client, pair: tuple[Membership, Members
         page.index('popovertarget="access-menu"')
         < page.index('class="role-swap"')
         < page.index("btn--sm team-invites")
+        < page.index("btn--sm team-requests")
         < page.index("btn--sm team-add")
         < page.index('class="leave-team"')
     )
     assert "team-actions.js" in page
-    assert page.split('class="team-actions"')[1].count("<svg") == 4
+    assert page.split('class="team-actions"')[1].count("<svg") == 6
 
 
 @pytest.mark.parametrize("mode", ["invite", "open"])

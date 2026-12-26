@@ -201,16 +201,19 @@
 | race\_id | FK race, CASCADE |  |
 | team\_id | FK team, CASCADE |  |
 | kind | TEXT | join или leave |
-| target\_user\_id | FK user NULL | Игрок, о котором заявка |
-| target\_account\_id | FK minecraft\_account NULL | Его аккаунт, если игрок не зарегистрирован |
-| paired\_request\_id | FK change\_request NULL | Парная заявка |
+| game\_role | TEXT NULL | Для join обязательна роль racer или pit\_stopper, для leave всегда NULL |
+| target\_user\_id | FK user NULL, PROTECT | Пользователь на момент подачи, если известен |
+| target\_account\_id | FK minecraft\_account NULL, PROTECT | Minecraft-аккаунт на момент подачи, если известен |
+| paired\_request\_id | FK change\_request NULL UNIQUE, SET NULL | Парная заявка, ссылки взаимные |
 | status | TEXT | pending, approved, rejected или cancelled |
 | requested\_by | FK user NULL, SET NULL | Капитан |
 | decided\_by | FK user NULL, SET NULL | Помощник или роль выше |
 | decided\_at | INTEGER NULL |  |
 | created\_at | INTEGER |  |
 
-Ограничение: CHECK (target\_user\_id и target\_account\_id не равны NULL одновременно). Если в команде нет места, заявка join создаётся вместе с парной заявкой leave, они связаны через paired\_request\_id и рассматриваются вместе. Игрока для заявки leave капитан выбирает из текущего состава. Заявку join нельзя создать на игрока, который уже состоит в команде этого сезона. Заявки pending получают статус cancelled, когда гонка завершается.
+CHECK запрещает отсутствие сразу обоих идентификаторов цели, недопустимые статусы и несогласованную с видом заявки роль. Для pending действуют два частичных уникальных индекса по (race\_id, target\_user\_id) и (race\_id, target\_account\_id), если соответствующий идентификатор задан.
+
+При исчерпании размера команды или лимита выбранной роли join и leave создаются в одной транзакции. Капитан выбирает действующего участника, чей выход освобождает место с учётом обоих лимитов. Нельзя создать join на участника команды этого сезона. При одобрении перепроверяются идентификаторы цели и состав, обе заявки рассматриваются вместе. При завершении гонки заявки pending получают статус cancelled.
 
 ## Результаты
 

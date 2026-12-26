@@ -528,8 +528,11 @@ def minecraft_skin(user: User, preview: str | None) -> str | None:
         account = getattr(user, "minecraft_account", None)
         uuid = account.uuid if account else None
     elif re.fullmatch(r"[a-f0-9]{64}", preview):
-        pending = cache.get(f"minecraft:link:{user.pk}:{preview}") or cache.get(
-            f"minecraft:team-add:{user.pk}:{preview}"
+        pending = (
+            cache.get(f"minecraft:link:{user.pk}:{preview}")
+            or cache.get(f"minecraft:team-add:{user.pk}:{preview}")
+            or cache.get(f"minecraft:request:{user.pk}:{preview}")
+            or cache.get(f"minecraft:ban:{user.pk}:{preview}")
         )
         uuid = pending[0].uuid if pending else None
     else:
@@ -570,8 +573,27 @@ def search_rule_mentions(actor: User, query: str) -> list[dict[str, str]]:
     return matches[:10]
 
 
-def lookup_ban_target(actor: User, target: str) -> mojang.Profile:
-    if re.fullmatch(r"[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", target, re.I):
+def preview_ban_target(actor: User, target: str) -> tuple[mojang.Profile, str]:
+    if len(target) > 16:
         _count_search(actor.pk)
-        return mojang.Profile(target.replace("-", "").lower(), "")
-    return lookup_minecraft(actor, target)
+        profile = mojang.by_uuid(target)
+        if profile == mojang.LookupFailure.UNAVAILABLE:
+            raise ValidationError(_("Mojang is temporarily unavailable. Try again later."))
+        if not isinstance(profile, mojang.Profile):
+            raise ValidationError(_("Minecraft account not found. Check the UUID."))
+    else:
+        profile = lookup_minecraft(actor, target)
+    token = secrets.token_urlsafe(24)
+    cache.set(f"minecraft:ban:{actor.pk}:{preview_id(token)}", (profile, now_ts()), timeout=300)
+    return profile, token
+
+
+def pending_ban_target(actor: User, token: str) -> mojang.Profile:
+    pending = cache.get(f"minecraft:ban:{actor.pk}:{preview_id(token)}")
+    if not pending or pending[1] + 300 <= now_ts():
+        raise ValidationError(_("Search for the account again before issuing a ban."))
+    return pending[0]
+
+
+def discard_ban_target(actor: User, token: str) -> None:
+    cache.delete(f"minecraft:ban:{actor.pk}:{preview_id(token)}")

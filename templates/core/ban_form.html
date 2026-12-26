@@ -1,0 +1,55 @@
+{% load i18n %}
+<form method="post" class="season-settings" id="ban-form"
+      {% if not member and not found %}novalidate hx-post="{% url 'staff:ban' %}" hx-swap="outerHTML"
+      hx-on::before-swap="if (event.detail.xhr.status === 429) event.detail.shouldSwap = true"{% endif %}>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% if member or found %}
+    <div aria-live="polite">
+      {% if found %}
+        <input type="hidden" name="token" value="{{ token }}">
+        <p>{% translate "Minecraft Java account found" %}</p>
+      {% endif %}
+      <div class="identity">
+        {% if found %}{% include "account/minecraft_head.html" with preview=preview only %}{% endif %}
+        <div class="ban-account">
+          {% if found %}
+            <bdi>{{ found.nickname }}</bdi>
+            <small dir="ltr">{{ found.uuid }}</small>
+            <button type="submit" class="btn btn--ghost btn--sm" name="retry" value="1" formnovalidate
+                    hx-post="{% url 'staff:ban' %}" hx-target="#ban-form" hx-swap="outerHTML">
+              <span>{% translate "Search again" %}</span>
+            </button>
+          {% else %}
+            <bdi>{{ member.account.nickname|default:member.user|default:member.account }}</bdi>
+            {% if member.account.uuid %}<small dir="ltr">{{ member.account.uuid }}</small>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div>
+      {% include "seasons/setting_field.html" with field=search.target %}
+      <button type="submit" class="btn btn--primary btn--sm"><span>{% translate "Find account" %}</span></button>
+    </div>
+  {% endif %}
+  {% include "seasons/setting_field.html" with field=form.scope %}
+  <fieldset>
+    <legend>{% translate "Ban duration" %}</legend>
+    <div class="season-pair">
+      {% include "seasons/setting_field.html" with field=form.days %}
+      {% include "seasons/setting_field.html" with field=form.hours %}
+    </div>
+  </fieldset>
+  {% include "seasons/setting_field.html" with field=form.reason %}
+  {% include "seasons/setting_field.html" with field=form.admin_comment %}
+  <div>
+    <p>{% translate "The player will be removed from the selected season or all non-archived seasons. Lifting a ban does not restore team membership." %}</p>
+    <div class="season-actions">
+      {% if member or found %}
+        <button class="btn btn--danger" type="submit"><span>{% translate "Issue ban" %}</span></button>
+      {% endif %}
+      <a class="btn btn--ghost" href="{% if member %}{% url 'season_detail' member.season_id %}{% else %}{% url 'staff:moderation' %}{% endif %}"><span>{% translate "Cancel" %}</span></a>
+    </div>
+  </div>
+</form>

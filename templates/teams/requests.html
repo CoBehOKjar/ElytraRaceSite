@@ -1,0 +1,54 @@
+{% extends "seasons/list.html" %}
+{% load i18n %}
+{% block title %}{% translate "Roster requests" %} · {{ team.name }} · ElytraRace{% endblock %}
+{% block content %}
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
+<h1>{% translate "Roster requests" %} · <bdi>{{ team.name }}</bdi></h1>
+<div class="profile-grid">
+  <section class="profile-card">
+    <h2>{% translate "Join request" %}</h2>
+    <form method="post" class="team-form">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% if found %}
+        <input type="hidden" name="token" value="{{ token }}">
+        <div class="identity">
+          {% include "account/minecraft_head.html" with preview=preview only %}
+          <div>
+            <bdi>{{ found }}</bdi> · {{ role }}
+            <div class="mc-controls">
+              <a class="btn btn--ghost btn--sm" href="{{ request.path }}"><span>{% translate "Search again" %}</span></a>
+            </div>
+          </div>
+        </div>
+        {% if options %}
+          <fieldset>
+            <legend>{% translate "Choose a teammate to leave and free a place" %}</legend>
+            {% include "teams/request_members.html" with candidates=options %}
+          </fieldset>
+        {% endif %}
+        <button type="submit" class="btn btn--primary btn--sm" name="action" value="join"><span>{% if options %}{% translate "Submit paired requests" %}{% else %}{% translate "Submit request" %}{% endif %}</span></button>
+      {% else %}
+        <div>{{ form.nickname.as_field_group }}</div>
+        <fieldset>
+          <legend>{{ form.game_role.label }}</legend>
+          {{ form.game_role.errors }}
+          {{ form.game_role }}
+        </fieldset>
+        <button type="submit" class="btn btn--primary btn--sm" name="action" value="search"><span>{% translate "Find account" %}</span></button>
+      {% endif %}
+    </form>
+  </section>
+  <section class="profile-card">
+    <h2>{% translate "Leave request" %}</h2>
+    <form method="post" class="team-form">
+      {% csrf_token %}
+      <fieldset>
+        <legend>{% translate "Choose a player" %}</legend>
+        {% include "teams/request_members.html" with candidates=members %}
+      </fieldset>
+      <button type="submit" class="btn btn--primary btn--sm" name="action" value="leave"><span>{% translate "Submit request" %}</span></button>
+    </form>
+  </section>
+</div>
+{% endblock %}

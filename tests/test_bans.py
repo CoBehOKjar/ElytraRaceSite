@@ -5,9 +5,9 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import Client
 from django.urls import reverse
 
-from accounts.models import Notification, User
-from accounts.mojang import Profile
-from accounts.services import notification_text
+from accounts.models import MinecraftAccount, Notification, User
+from accounts.mojang import LookupFailure, Profile
+from accounts.services import notification_text, preview_ban_target
 from core.models import AuditLog
 from core.time import now_ts
 from teams.models import Ban, Membership, Team
@@ -56,7 +56,8 @@ def test_issue_from_roster_and_lift_from_log(client: Client, helper: User) -> No
     other = make_membership(make_team(make_season()), user=player, account=account, is_captain=True)
     url = member_url(member)
     assert url in client.get(reverse("season_detail", args=[team.season_id])).text
-    assert account.nickname in client.get(url).text
+    member_page = client.get(url).text
+    assert account.nickname in member_page and account.uuid in member_page
     data = {
         "scope": team.season_id,
         "reason": "<spam>",
@@ -134,8 +135,13 @@ def test_uuid_nickname_and_independent_bans(client: Client, helper: User) -> Non
     assert url in client.get(reverse("staff:moderation")).text
     assert "UUID" in client.get(url).text
     uuid = "ABCDEF00-0000-0000-0000-000000000001"
-    data = {"scope": "global", "target": uuid, "hours": 1, "reason": "a"}
-    assert client.post(url, data).status_code == 302
+    data = {"scope": "global", "hours": 1, "reason": "a"}
+    found = Profile(uuid.lower().replace("-", ""), "Owl")
+    with patch("accounts.mojang.by_uuid", return_value=found):
+        search = client.post(url, {**data, "target": uuid})
+    assert not Ban.objects.exists() and not MinecraftAccount.objects.exists()
+    assert found.nickname in search.text and found.uuid in search.text
+    assert client.post(url, {**data, "token": search.context["token"]}).status_code == 302
     first = Ban.objects.get()
     assert first.account.uuid == uuid.lower().replace("-", "") and first.user is None
     user = make_user()
@@ -143,7 +149,8 @@ def test_uuid_nickname_and_independent_bans(client: Client, helper: User) -> Non
     account.user = user
     account.save()
     with patch("accounts.mojang.by_nickname", return_value=Profile(account.uuid, "Owl")):
-        assert client.post(url, {**data, "target": "Owl"}).status_code == 302
+        token = client.post(url, {"target": "Owl"}).context["token"]
+    assert client.post(url, {**data, "token": token}).status_code == 302
     second = Ban.objects.exclude(pk=first.pk).get()
     assert second.user == user and second.account == account
     revoke_ban(actor=helper, ban_id=second.pk)
@@ -169,7 +176,9 @@ def test_ban_permissions_and_expiry(client: Client, helper: User) -> None:
 
 def test_invalid_or_archived(client: Client, helper: User) -> None:
     member = captain(make_team(make_season(archived_at=1)))
-    data = {"target": "a" * 32, "scope": "global", "days": 1, "reason": "a"}
+    with patch("accounts.mojang.by_nickname", return_value=Profile("a" * 32, "Test")):
+        _, token = preview_ban_target(helper, "Test")
+    data = {"token": token, "scope": "global", "days": 1, "reason": "a"}
     assert client.post(member_url(member), data).status_code == 404
     for changes in (
         {"days": 0},
@@ -177,7 +186,7 @@ def test_invalid_or_archived(client: Client, helper: User) -> None:
         {"reason": "  "},
         {"scope": member.season_id},
         {"scope": ""},
-        {"target": "???"},
+        {"token": "???"},
     ):
         response = client.post(reverse("staff:ban"), {**data, **changes})
         assert response.context["form"].errors
@@ -267,9 +276,11 @@ def test_profile_lists_only_matching_active_bans(client: Client) -> None:
 def test_ban_notification_without_team(client: Client, helper: User) -> None:
     user = make_user()
     account = make_account(user=user)
+    with patch("accounts.mojang.by_nickname", return_value=Profile(account.uuid, account.nickname)):
+        _, token = preview_ban_target(helper, account.nickname)
     issue_ban(
         actor=helper,
-        profile=Profile(account.uuid, account.nickname),
+        token=token,
         season_id=None,
         reason="a",
         admin_comment="secret",
@@ -383,3 +394,66 @@ def test_ban_list_access_and_empty_state(client: Client, helper: User) -> None:
         staff_bans(player)
     client.force_login(player)
     assert client.get(url).status_code == 403
+
+
+def test_ban_preview_and_confirmation(client: Client, helper: User) -> None:
+    url = reverse("staff:ban")
+    profile = Profile("f" * 32, "NightOwl")
+    draft = {"scope": "global", "hours": "12", "reason": "abuse", "admin_comment": "note"}
+    with patch("accounts.mojang.by_nickname", return_value=profile) as lookup:
+        response = client.post(url, {"target": "nightowl", **draft}, HTTP_HX_REQUEST="true")
+        assert response.status_code == 200 and "<html" not in response.text
+        assert 'name="target"' not in response.text and "mc-head" in response.text
+        assert response.text.index("NightOwl") < response.text.index(profile.uuid)
+        assert "abuse" in response.text and "note" in response.text
+        assert not Ban.objects.exists() and not AuditLog.objects.exists()
+        token = response.context["token"]
+        preview = response.context["preview"]
+        assert preview != token and f"?preview={preview}" in response.text
+        with patch("accounts.mojang.skin_url", return_value=None) as skin:
+            client.get(reverse("minecraft_skin"), {"preview": preview})
+            skin.assert_called_once_with(profile.uuid)
+        other = make_user(role="helper")
+        client.force_login(other)
+        failed = client.post(url, {"token": token, **draft})
+        assert failed.context["form"].errors and not Ban.objects.exists()
+        client.force_login(helper)
+        invalid = client.post(url, {"token": token, **draft, "hours": 0})
+        assert profile.uuid in invalid.text and not Ban.objects.exists()
+        confirm = {"token": token, **draft, "target": "Other"}
+        assert client.post(url, confirm).status_code == 302
+        assert Ban.objects.get().account.uuid == profile.uuid
+        assert client.post(url, confirm).context["form"].errors
+        assert Ban.objects.count() == 1
+        lookup.assert_called_once_with("nightowl")
+
+
+@pytest.mark.parametrize(
+    "failure", [LookupFailure.UNAVAILABLE, LookupFailure.NOT_FOUND, LookupFailure.INVALID]
+)
+def test_failed_uuid_lookup_cannot_issue_ban(
+    client: Client, helper: User, failure: LookupFailure
+) -> None:
+    account = make_account()
+    with patch("accounts.mojang.by_uuid", return_value=failure):
+        response = client.post(
+            reverse("staff:ban"),
+            {"target": account.uuid, "hours": 1, "scope": "global", "reason": "test"},
+        )
+    assert response.context["search"].errors
+    assert 'name="token"' not in response.text and not Ban.objects.exists()
+
+
+@pytest.mark.parametrize("retry", [True, False])
+def test_ban_retry_and_expiry(client: Client, helper: User, retry: bool) -> None:
+    url = reverse("staff:ban")
+    with patch("accounts.mojang.by_nickname", return_value=Profile("1" * 32, "Owl")):
+        token = client.post(url, {"target": "Owl"}).context["token"]
+    data = {"token": token, "hours": 1, "scope": "global", "reason": "draft"}
+    if retry:
+        page = client.post(url, {**data, "retry": 1}, HTTP_HX_REQUEST="true")
+        assert 'name="target"' in page.text and "draft" in page.text
+    with patch("accounts.services.now_ts", return_value=now_ts() + (0 if retry else 301)):
+        page = client.post(url, data)
+    assert page.context["form"].errors and 'name="target"' in page.text
+    assert not Ban.objects.exists()
