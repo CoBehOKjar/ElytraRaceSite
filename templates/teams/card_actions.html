@@ -1,0 +1,70 @@
+{% load i18n %}
+{% if not my_team_id and not closed_reason and team.access_mode != "manual" %}
+  {% if team.memberships.all|length >= season.max_team_size %}
+    <p>{% translate "This team is full." %}</p>
+  {% elif team.access_mode == "invite" %}
+    <form method="get" class="team-form" id="invite-{{ team.pk }}" action="{% url 'team_join' season.pk team.pk %}">
+      <div>
+        <label for="code-{{ team.pk }}">{% translate "Invitation code" %}</label>
+        <input id="code-{{ team.pk }}" type="text" name="code" autocapitalize="off" spellcheck="false" autocomplete="off" required>
+      </div>
+    </form>
+  {% endif %}
+{% endif %}
+<div class="team-actions">
+  {% if team.pk == my_team_id and access_form %}
+    <button type="button" class="btn btn--dark btn--sm access-toggle" popovertarget="access-menu"><span>{% translate "Access" %}</span></button>
+    <form id="access-menu" popover method="post" action="{% url 'team_access' season.pk team.pk %}" aria-label="{{ access_form.access_mode.label }}">
+      {% csrf_token %}
+      {% for value, label in access_form.access_mode.field.choices %}
+        <button type="submit" name="access_mode" value="{{ value }}" aria-pressed="{% if team.access_mode == value %}true{% else %}false{% endif %}">{{ label }}</button>
+      {% endfor %}
+    </form>
+  {% endif %}
+  {% if team.pk == my_team_id %}
+    {% if racers and reserves %}
+      {% include "teams/swap_roles.html" %}
+    {% endif %}
+    {% if access_form and team.access_mode == "invite" %}
+      <a class="btn btn--dark btn--sm team-invites" href="{% url 'team_invites' season.pk team.pk %}" title="{% translate 'Invitations' %}">
+        <span>{% translate "Invitations" %}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h20v14H2z M2 5l10 8L22 5"/></svg>
+      </a>
+    {% endif %}
+  {% endif %}
+  {% if can_moderate or team.pk == my_team_id and is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}
+    <a class="btn btn--dark btn--sm team-add" href="{% url 'team_add' season.pk team.pk %}" title="{% translate 'Add player' %}">
+      <span>{% translate "Add player" %}</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+    </a>
+  {% endif %}
+  {% if team.pk == my_team_id and not closed_reason %}
+    <details class="leave-team">
+      <summary class="btn btn--ghost btn--sm" title="{% translate 'Leave team' %}">
+        <span>{% translate "Leave team" %}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/>
+        </svg>
+      </summary>
+      <div>
+        <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>
+        <form method="post" action="{% url 'team_leave' season.pk team.pk %}">
+          {% csrf_token %}
+          <button class="btn btn--danger" type="submit"><span>{% translate "Confirm departure" %}</span></button>
+        </form>
+      </div>
+    </details>
+  {% elif not my_team_id and not closed_reason and team.access_mode != "manual" and team.memberships.all|length < season.max_team_size %}
+    {% translate "Join team" as join_label %}
+    {% if team.access_mode == "invite" %}
+      <button class="btn btn--primary btn--sm team-join" type="submit" form="invite-{{ team.pk }}" title="{{ join_label }}">
+    {% else %}
+      <a class="btn btn--primary btn--sm team-join" href="{% url 'team_join' season.pk team.pk %}" title="{{ join_label }}">
+    {% endif %}
+        <span>{{ join_label }}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/>
+        </svg>
+    {% if team.access_mode == "invite" %}</button>{% else %}</a>{% endif %}
+  {% endif %}
+</div>

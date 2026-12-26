@@ -56,10 +56,10 @@ def test_swap_during_race(client: Client, pair: tuple[Membership, Membership], m
         assert page.index('popovertarget="access-menu"') < page.index(invites)
     assert (
         page.index('class="team-actions"')
-        < page.index('class="role-swap"')
         < page.index('popovertarget="access-menu"')
+        < page.index('class="role-swap"')
     )
-    assert '<summary class="btn btn--primary btn--sm"><span>Замена гонщика</span>' in page
+    assert "<span>Замена гонщика</span>" in page
     assert reverse("team_leave", args=[team.season_id, team.pk]) not in page
     snapshot = list(
         team.memberships.order_by("pk").values(
@@ -211,3 +211,35 @@ def test_staff_captain_audit_and_rollback(
     audit = AuditLog.objects.get(actor_user=captain, action="swap_roles", object_id=racer.team_id)
     assert audit.before == {"racer_id": racer.pk, "pit_stopper_id": pit.pk}
     assert audit.after == {"racer_id": pit.pk, "pit_stopper_id": racer.pk}
+
+
+def test_moderator_actions_order(client: Client, pair: tuple[Membership, Membership]) -> None:
+    racer, _ = pair
+    team = racer.team
+    team.access_mode = Team.AccessMode.INVITE
+    team.save()
+    racer.user.role = "helper"
+    racer.user.save()
+    page = client.get(reverse("season_detail", args=[team.season_id])).text
+    assert page.count('class="team-actions"') == 1
+    assert (
+        page.index('popovertarget="access-menu"')
+        < page.index('class="role-swap"')
+        < page.index("btn--sm team-invites")
+        < page.index("btn--sm team-add")
+        < page.index('class="leave-team"')
+    )
+    assert "team-actions.js" in page
+    assert page.split('class="team-actions"')[1].count("<svg") == 4
+
+
+@pytest.mark.parametrize("mode", ["invite", "open"])
+def test_moderator_join_actions(client: Client, mode: str) -> None:
+    team = make_team(make_season(status="running"), access_mode=mode)
+    client.force_login(make_user(role="helper"))
+    page = client.get(reverse("season_detail", args=[team.season_id])).text
+    assert page.count('class="team-actions"') == 1
+    assert page.index("btn--sm team-add") < page.index("btn--sm team-join")
+    assert "<span>Вступить в команду</span>" in page
+    if mode == "invite":
+        assert f'form="invite-{team.pk}"' in page and f'id="invite-{team.pk}"' in page

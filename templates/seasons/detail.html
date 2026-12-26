@@ -1,6 +1,10 @@
 {% extends "seasons/list.html" %}
 {% load i18n static %}
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <script defer src="{% static 'js/team-actions.js' %}"></script>
+{% endblock %}
 {% block content %}
 {% if season_statuses %}<div class="event-actions">{% endif %}
 <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
@@ -49,75 +53,7 @@
           <li>{% translate "No players yet." %}</li>
         {% endfor %}
       </ul>
-      {% if team.pk == my_team_id %}
-        {% if access_form or not closed_reason or racers and reserves %}
-          <div class="team-actions">
-            {% if racers and reserves %}
-              {% include "teams/swap_roles.html" %}
-            {% endif %}
-            {% if access_form %}
-              <button type="button" class="btn btn--dark btn--sm access-toggle" popovertarget="access-menu"><span>{% translate "Access" %}</span></button>
-              <form id="access-menu" popover method="post" action="{% url 'team_access' season.pk team.pk %}" aria-label="{{ access_form.access_mode.label }}">
-                {% csrf_token %}
-                {% for value, label in access_form.access_mode.field.choices %}
-                  <button type="submit" name="access_mode" value="{{ value }}" aria-pressed="{% if team.access_mode == value %}true{% else %}false{% endif %}">{{ label }}</button>
-                {% endfor %}
-              </form>
-              {% if team.access_mode == "invite" %}
-                <a class="btn btn--dark btn--sm" href="{% url 'team_invites' season.pk team.pk %}" title="{% translate 'Invitations' %}">
-                  <span>{% translate "Invitations" %}</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h20v14H2z M2 5l10 8L22 5"/></svg>
-                </a>
-              {% endif %}
-            {% endif %}
-            {% if not can_moderate and is_captain and team.access_mode == "manual" and not closed_reason and team.memberships.all|length < season.max_team_size %}
-              <a class="btn btn--dark btn--sm" href="{% url 'team_add' season.pk team.pk %}" title="{% translate 'Add' %}">
-                <span>{% translate "Add" %}</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
-              </a>
-            {% endif %}
-            {% if not closed_reason %}
-              <details class="leave-team">
-                <summary class="btn btn--ghost btn--sm" title="{% translate 'Leave team' %}">
-                  <span>{% translate "Leave team" %}</span>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/>
-                  </svg>
-                </summary>
-                <div>
-                  <p>{% translate "If the captain leaves, a random registered teammate becomes captain. If no registered players remain, the team is disbanded." %}</p>
-                  <form method="post" action="{% url 'team_leave' season.pk team.pk %}">
-                    {% csrf_token %}
-                    <button class="btn btn--danger" type="submit"><span>{% translate "Confirm departure" %}</span></button>
-                  </form>
-                </div>
-              </details>
-            {% endif %}
-          </div>
-        {% endif %}
-      {% endif %}
-      {% if can_moderate %}
-        <div class="team-actions">
-          <a class="btn btn--dark btn--sm" href="{% url 'team_add' season.pk team.pk %}"><span>{% translate "Add player" %}</span></a>
-        </div>
-      {% endif %}
-      {% if not my_team_id and not closed_reason and team.access_mode != "manual" %}
-        {% if team.memberships.all|length < season.max_team_size %}
-          {% if team.access_mode == "invite" %}
-            <form method="get" class="team-form" action="{% url 'team_join' season.pk team.pk %}">
-              <div>
-                <label for="code-{{ team.pk }}">{% translate "Invitation code" %}</label>
-                <input id="code-{{ team.pk }}" type="text" name="code" autocapitalize="off" spellcheck="false" autocomplete="off" required>
-              </div>
-              <button type="submit" class="btn btn--outline btn--sm"><span>{% translate "Continue" %}</span></button>
-            </form>
-          {% else %}
-            <a class="btn btn--primary" href="{% url 'team_join' season.pk team.pk %}"><span>{% translate "Join team" %}</span></a>
-          {% endif %}
-        {% else %}
-          <p>{% translate "This team is full." %}</p>
-        {% endif %}
-      {% endif %}
+      {% include "teams/card_actions.html" %}
     </section>
   {% empty %}
     <p>{% translate "No teams yet." %}</p>
