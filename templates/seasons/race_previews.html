@@ -2,7 +2,7 @@
 {% if races %}
   <div class="btn-group race-previews" role="group" aria-label="{% translate 'Season races' %}">
     {% for race in races %}
-      <details name="season-race">
+      <details name="season-race"{% if race == initial_race %} open{% endif %}>
         <summary class="btn btn--dark"><span><bdi>{{ race.name }}</bdi></span></summary>
         {% include "seasons/race_card.html" with preview=True %}
       </details>

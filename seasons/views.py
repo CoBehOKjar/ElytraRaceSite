@@ -1,9 +1,12 @@
+from django.db.models import Prefetch
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 
+from core.time import now_ts
 from seasons.models import Season
 from seasons.services import (
+    initial_race_preview,
     registration_closed_reason,
     season_teams,
     visible_races,
@@ -20,7 +23,9 @@ def season_list(request: HttpRequest) -> HttpResponse:
 
 @require_safe
 def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
-    season = get_object_or_404(visible_seasons(), pk=season_id)
+    seasons = visible_seasons().prefetch_related(Prefetch("races", queryset=visible_races()))
+    season = get_object_or_404(seasons, pk=season_id)
+    now = now_ts()
     member = None
     access_form = None
     racers, reserves = [], []
@@ -39,14 +44,15 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
         "seasons/detail.html",
         {
             "season": season,
-            "races": visible_races(season),
+            "races": season.races.all(),
+            "initial_race": initial_race_preview(season, at=now),
             "teams": season_teams(season),
             "my_team_id": member.team_id if member else None,
             "access_form": access_form,
             "racers": racers,
             "reserves": reserves,
             "is_captain": member and member.is_captain,
-            "closed_reason": registration_closed_reason(season, request.user),
+            "closed_reason": registration_closed_reason(season, request.user, at=now),
         },
     )
 

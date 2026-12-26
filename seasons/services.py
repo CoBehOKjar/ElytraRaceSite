@@ -116,6 +116,24 @@ def visible_races(season: Season | None = None) -> QuerySet[Race]:
     return races.filter(archived_at=None).order_by("starts_at", "pk")
 
 
+def initial_race_preview(season: Season, *, at: int) -> Race | None:
+    race = nearest_race(season, at=at)
+    if race is None or race.status != Race.Status.FINISHED:
+        return race
+    # Для записи будущий старт учитывается даже при досрочном завершении.
+    return min(
+        (
+            item
+            for item in season.races.all()
+            if item.starts_at > at
+            and item.archived_at is None
+            and item.status != Race.Status.FINISHED
+        ),
+        key=lambda item: (item.starts_at, item.pk),
+        default=None,
+    )
+
+
 def managed_seasons() -> QuerySet[Season]:
     return visible_seasons().prefetch_related(
         Prefetch("races", queryset=visible_races(), to_attr="managed_races")

@@ -85,7 +85,7 @@ def test_public_race_switcher(client: Client) -> None:
     first_url = reverse("race_detail", args=[season.pk, first.pk])
     second_url = reverse("race_detail", args=[season.pk, late.pk])
     assert first_url in page and second_url in page
-    assert page.count('<details name="season-race">') == 2
+    assert page.count('<details name="season-race"') == 2
     assert page.count("<summary ") == 2
     for link in (first_url, second_url):
         assert page.count(f'href="{link}"') == 1
@@ -107,3 +107,33 @@ def test_public_race_switcher(client: Client) -> None:
     season.archived_at = 123
     season.save()
     assert client.get(first_url).status_code == 404
+
+
+def test_initial_race_preview(client: Client, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("seasons.views.now_ts", lambda: 200)
+    season = make_season(status="running")
+    url = reverse("season_detail", args=[season.pk])
+    make_race(season, starts_at=100, name="Old")
+    current = make_race(season, starts_at=200, name="Current", status="running")
+    make_race(season, starts_at=201, archived_at=1)
+    make_race(season, starts_at=210, status="finished")
+    later = make_race(season, starts_at=400, name="Later")
+    upcoming = make_race(season, starts_at=300, name="Upcoming")
+
+    def opened_names() -> list[str]:
+        html = client.get(url).text
+        return [
+            part.split("<bdi>", 1)[1].split("</bdi>", 1)[0]
+            for part in html.split('<details name="season-race" open>')[1:]
+        ]
+
+    assert opened_names() == ["Current"]
+    current.status = "finished"
+    current.save()
+    assert opened_names() == ["Upcoming"]
+    upcoming.status = "finished"
+    upcoming.save()
+    assert opened_names() == ["Later"]
+    later.status = "finished"
+    later.save()
+    assert opened_names() == []
