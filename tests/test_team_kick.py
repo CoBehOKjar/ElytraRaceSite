@@ -107,6 +107,7 @@ def test_moderation_menu_and_kick(client: Client, captain: Membership, role: str
     page = reverse("season_detail", args=[captain.season_id])
     html = client.get(page).text
     assert kick_url(captain) in html and kick_url(manual) in html
+    assert "event-status.js" in html
     assert "Вы исключаете капитана" in html
     assert "Исключить <bdi>NightOwl</bdi> из команды" in html
     assert "Подтвердить исключение" in html

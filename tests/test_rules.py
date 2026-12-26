@@ -197,3 +197,11 @@ def test_mention_markdown_literals(
     assert html.count("@owl") == 2
     assert f"<code>{marker}</code> {marker}" in html
     assert "@{9999999999999999999}" in html
+
+
+def test_editor_actions(client: Client) -> None:
+    client.force_login(make_user(role="organizer"))
+    editor = client.get(reverse("rules_edit")).text.split('<form class="rules-editor"')[1]
+    assert "Shift+Tab" not in editor
+    assert 'class="btn btn--ghost btn--sm"' not in editor
+    assert f'<a class="btn btn--ghost" href="{reverse("rules")}">' in editor

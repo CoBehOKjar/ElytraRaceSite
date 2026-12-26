@@ -1,25 +1,29 @@
-function positionStatusMenu() {
-  const menu = document.querySelector(".status-menu:popover-open");
+function positionActionMenu() {
+  const menu = document.querySelector(".status-menu:popover-open, .member-actions:popover-open");
   if (!menu) return;
-  const button = menu.closest("form").querySelector(".status-toggle").getBoundingClientRect();
+  const button = menu.previousElementSibling.getBoundingClientRect();
   const width = document.documentElement.clientWidth;
   const height = document.documentElement.clientHeight;
   const below = button.bottom + 10;
   const above = button.top - menu.offsetHeight - 10;
   const top = below + menu.offsetHeight <= height - 12 ? below : above;
+  const left = menu.classList.contains("member-actions") ? button.right - menu.offsetWidth : button.left;
   menu.style.margin = "0";
   menu.style.inset = "auto";
-  menu.style.left = Math.max(12, Math.min(button.left, width - menu.offsetWidth - 12)) + "px";
+  menu.style.left = Math.max(12, Math.min(left, width - menu.offsetWidth - 12)) + "px";
   menu.style.top = Math.max(12, Math.min(top, height - menu.offsetHeight - 12)) + "px";
 }
 
-window.addEventListener("resize", positionStatusMenu);
-window.addEventListener("scroll", positionStatusMenu, { passive: true });
+window.addEventListener("resize", positionActionMenu);
+window.addEventListener("scroll", positionActionMenu, { passive: true });
+
+for (const menu of document.querySelectorAll(".status-menu, .member-actions")) {
+  menu.addEventListener("toggle", positionActionMenu);
+}
 
 for (const form of document.querySelectorAll(".event-status")) {
   const menu = form.querySelector(".status-menu");
   const items = Array.from(menu.querySelectorAll("button"));
-  menu.addEventListener("toggle", positionStatusMenu);
   form.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();

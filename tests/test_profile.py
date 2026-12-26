@@ -60,3 +60,15 @@ def test_profile_preserves_full_names_and_offers_verification(client: Client) ->
     assert html.index("SkyPilot_1234567") < html.index(reverse("verify_minecraft"))
     assert "img/microsoft.svg" in html and "Подтвердить владение" in html
     assert html.index("SkyPilot_1234567") < html.index("Сменить аккаунт") < html.index("Отвязать")
+
+
+def test_header_actions_and_separate_avatar(client: Client) -> None:
+    avatar = "https://cdn.discordapp.com/avatars/123/abc.png"
+    client.force_login(make_user(avatar_url=avatar))
+    header = client.get(reverse("home")).text.split("</header>")[0]
+    assert 'class="notification-link btn btn--ghost"' in header
+    menus = header.split('<div class="user-menu">')[1:]
+    assert len(menus) == 2
+    for menu in menus:
+        assert menu.index(f'src="{avatar}"') < menu.index('<a class="profile-link btn btn--ghost"')
+        assert '<button class="btn btn--ghost" type="submit">' in menu

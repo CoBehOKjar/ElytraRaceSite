@@ -16,7 +16,6 @@
          data-empty="{% translate 'No users found.' %}" data-error="{% translate 'User search failed.' %}"
          role="listbox" aria-label="{% translate 'Users' %}"></div>
   </div>
-  <p>{% translate "Tab indents, Shift+Tab outdents. Press Esc then Tab to leave the editor." %}</p>
   <p>{% translate "Type @ and a Discord name, Minecraft nickname or player number to mention a user." %}</p>
   {{ form.body.errors }}
   <p>{% translate "Use Markdown for headings, lists, quotes, links and code. HTML is not supported" %}</p>
@@ -24,7 +23,7 @@
   <div class="rules-actions">
     <button class="btn btn--primary" type="submit"><span>{% translate "Publish" %}</span></button>
     <button class="btn btn--ghost" name="preview" type="submit" formaction="#preview"><span>{% translate "Preview" %}</span></button>
-    <a class="btn btn--ghost btn--sm" href="{% url 'rules' %}"><span>{% translate "Cancel" %}</span></a>
+    <a class="btn btn--ghost" href="{% url 'rules' %}"><span>{% translate "Cancel" %}</span></a>
   </div>
 </form>
 {% if preview %}

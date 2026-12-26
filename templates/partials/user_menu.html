@@ -1,13 +1,13 @@
 {% load i18n %}<div class="user-menu">
   {% if user.is_authenticated %}
-  <a class="profile-link" href="{% url 'profile' %}"{% if request.resolver_match.url_name == "profile" %} aria-current="page"{% endif %}>
-    {% if user.avatar_url %}<img class="avatar" src="{{ user.avatar_url }}" alt="" width="32" height="32">{% endif %}
+  {% if user.avatar_url %}<img class="avatar" src="{{ user.avatar_url }}" alt="" width="32" height="32">{% endif %}
+  <a class="profile-link btn btn--ghost" href="{% url 'profile' %}"{% if request.resolver_match.url_name == "profile" %} aria-current="page"{% endif %}>
     <span>{% translate "Profile" %}</span>
     {% if user.display_name %}<bdi>{{ user.display_name }}</bdi>{% endif %}
   </a>
   <form method="post" action="{% url 'account_logout' %}">
     {% csrf_token %}
-    <button class="btn btn--ghost btn--sm" type="submit"><span>{% translate "Sign out" %}</span></button>
+    <button class="btn btn--ghost" type="submit"><span>{% translate "Sign out" %}</span></button>
   </form>
   {% else %}
   <a class="btn btn--ghost btn--sm" href="{% url 'account_login' %}"><span>{% translate "Sign in" %}</span></a>
