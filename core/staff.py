@@ -167,7 +167,7 @@ def race_settings(request: HttpRequest, season_id: int, race_id: int | None = No
     data = request.POST if request.method == "POST" else None
     # Скрипт определения пояса может обновить профиль уже после открытия формы.
     zone = request.POST.get("zone", request.user.timezone)
-    form = RaceSettingsForm(data, race=race, zone=zone)
+    form = RaceSettingsForm(data, request.FILES or None, race=race, zone=zone)
     if form.is_valid():
         try:
             save_race(actor=request.user, season_id=season_id, race_id=race_id, **form.cleaned_data)

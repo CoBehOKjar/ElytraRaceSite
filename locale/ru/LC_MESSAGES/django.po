@@ -1368,3 +1368,33 @@ msgstr "Изменить гонку"
 
 msgid "Race saved."
 msgstr "Гонка сохранена."
+
+msgid "track image"
+msgstr "изображение трассы"
+
+msgid "Track image"
+msgstr "Изображение трассы"
+
+msgid "Remove track image"
+msgstr "Удалить изображение трассы"
+
+msgid "Upload track image"
+msgstr "Загрузить изображение трассы"
+
+msgid "Replace track image"
+msgstr "Заменить изображение трассы"
+
+msgid "JPEG, PNG or WebP up to 10 MB and 24 MP"
+msgstr "JPEG, PNG или WebP до 10 МБ и 24 Мп"
+
+msgid "Choose either a new image or removal."
+msgstr "Выберите одно действие — заменить изображение или удалить его."
+
+msgid "The image must be at most 10 MB."
+msgstr "Размер файла не должен превышать 10 МБ."
+
+msgid "The image must be at most 24 MP."
+msgstr "Разрешение изображения не должно превышать 24 Мп."
+
+msgid "Upload a valid JPEG, PNG or WebP image."
+msgstr "Загрузите исправное изображение в формате JPEG, PNG или WebP."

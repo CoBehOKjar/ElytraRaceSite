@@ -68,6 +68,12 @@ PointsFormSet = forms.formset_factory(
 
 
 class RaceSettingsForm(forms.Form):
+    track_image = forms.FileField(
+        label=_("Track image"),
+        required=False,
+        widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+    )
+    remove_image = forms.BooleanField(label=_("Remove track image"), required=False)
     name = forms.CharField(label=_("Race name"), max_length=100)
     starts_at = forms.CharField(
         widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": 1}),
@@ -101,3 +107,9 @@ class RaceSettingsForm(forms.Form):
                 return int(from_current_timezone(local).timestamp())
         except (ValueError, OverflowError) as exc:
             raise forms.ValidationError(_("Enter the start date and time.")) from exc
+
+    def clean(self) -> dict[str, Any]:
+        data = super().clean()
+        if data.get("remove_image") and data.get("track_image"):
+            self.add_error("track_image", _("Choose either a new image or removal."))
+        return data

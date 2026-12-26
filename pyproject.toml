@@ -9,6 +9,7 @@ dependencies = [
     "django-q2>=1.11.1",
     "gunicorn>=27.0.1",
     "httpx>=0.29.0",
+    "pillow>=13.0.0",
     "whitenoise>=6.12.0",
 ]
 

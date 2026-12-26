@@ -271,13 +271,22 @@ main > .season-caption::before { display: none; }
 .race-previews summary { width: 100%; list-style: none; }
 .race-previews summary::-webkit-details-marker { display: none; }
 .race-previews details[open] .btn--dark { background: var(--accent); color: var(--bg); }
+.race-card { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); }
+.race-card .race-details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.race-card .track-image {
+  width: min(28%, 300px);
+  --track-height: clamp(92px, 14vw, 168px);
+  --cut: calc(var(--track-height) * tan(12deg));
+  height: var(--track-height);
+  object-fit: cover;
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+.race-previews .race-card { margin: 14px -8px; }
 .race-previews .race-details {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 20px;
-  margin: 14px -8px;
-  overflow-wrap: anywhere;
 }
 .race-previews .race-details h2 { flex-basis: 100%; margin: 0; }
 .race-previews .race-details a { margin-left: auto; }

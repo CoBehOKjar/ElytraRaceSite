@@ -103,3 +103,32 @@
 .managed-races > div > div > div { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .managed-races small { margin-left: 8px; }
 .setting-field input[type="datetime-local"] { color-scheme: dark; }
+
+.track-field { display: grid; gap: 12px; min-width: 0; }
+.track-field img { width: min(100%, 300px); max-height: 180px; object-fit: contain; object-position: left; }
+.track-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  background: var(--deep);
+  border: 2px dashed var(--border);
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.track-file:hover, .track-file:focus-within { border-color: var(--accent); }
+.track-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.track-file-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 900;
+}
+.track-file strong, .track-file output { display: block; color: var(--text); }

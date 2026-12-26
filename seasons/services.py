@@ -1,10 +1,17 @@
 """Сезоны, гонки и доступность записи."""
 
+from functools import partial
+from io import BytesIO
+from uuid import uuid4
+
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.db.models import Prefetch, QuerySet
 from django.utils.translation import gettext as _
+from PIL import Image, ImageOps
 
 from accounts.models import User
 from core.services import has_role, record_audit
@@ -144,18 +151,61 @@ def _organizer(actor: User) -> User:
     return operator
 
 
-@transaction.atomic
+def _prepare_track_image(upload: UploadedFile) -> ContentFile:
+    if upload.size > 10 * 1024 * 1024:
+        raise ValidationError({"track_image": _("The image must be at most 10 MB.")})
+    output = BytesIO()
+    try:
+        with Image.open(upload, formats=("JPEG", "PNG", "WEBP")) as image:
+            if image.width * image.height > 24_000_000:
+                raise ValidationError({"track_image": _("The image must be at most 24 MP.")})
+            image.thumbnail((1920, 1920))
+            ImageOps.exif_transpose(image, in_place=True)
+            image.save(output, "WEBP", quality=88)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise ValidationError(
+            {"track_image": _("Upload a valid JPEG, PNG or WebP image.")}
+        ) from exc
+    return ContentFile(output.getvalue(), name=f"{uuid4().hex}.webp")
+
+
 def save_race(
-    *, actor: User, season_id: int, race_id: int | None, name: str, starts_at: int, laps: int
+    *,
+    actor: User,
+    season_id: int,
+    race_id: int | None,
+    name: str,
+    starts_at: int,
+    laps: int,
+    track_image: UploadedFile | None = None,
+    remove_image: bool = False,
 ) -> Race:
-    operator = _organizer(actor)
-    season = visible_seasons().get(pk=season_id)
-    race = Race(season=season) if race_id is None else visible_races(season).get(pk=race_id)
-    race.name = name.strip()
-    race.starts_at = starts_at
-    race.laps = laps
-    race.full_clean()
-    save_with_audit(race, operator)
+    # Декодируем изображение до захвата блокировки записи SQLite.
+    prepared = _prepare_track_image(track_image) if track_image else None
+    saved_name = None
+    try:
+        with transaction.atomic():
+            operator = _organizer(actor)
+            season = visible_seasons().get(pk=season_id)
+            race = Race(season=season) if race_id is None else visible_races(season).get(pk=race_id)
+            race.name = name.strip()
+            race.starts_at = starts_at
+            race.laps = laps
+            race.full_clean()
+            old_name = race.track_image.name
+            storage = race.track_image.storage
+            if prepared:
+                race.track_image.save(prepared.name, prepared, save=False)
+                saved_name = race.track_image.name
+            elif remove_image:
+                race.track_image = ""
+            save_with_audit(race, operator)
+            if old_name and old_name != race.track_image.name:
+                transaction.on_commit(partial(storage.delete, old_name), robust=True)
+    except Exception:
+        if saved_name:
+            storage.delete(saved_name)
+        raise
     return race
 
 

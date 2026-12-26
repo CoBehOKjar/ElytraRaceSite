@@ -1,17 +1,33 @@
 {% extends "seasons/manage.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% if race %}{% translate "Edit race" %}{% else %}{% translate "Create race" %}{% endif %} · ElytraRace{% endblock %}
 {% block staff_content %}
 <div class="season-actions">
   <h2>{% if race %}{% translate "Edit race" %} | №{{ race.pk }}{% else %}{% translate "Create race" %}{% endif %}</h2>
   <a class="btn btn--ghost btn--sm" data-back href="{% url 'staff:events' %}"><span>{% translate "Seasons and races" %}</span></a>
 </div>
-<form method="post" class="season-settings">
+<form method="post" enctype="multipart/form-data" class="season-settings">
   {% csrf_token %}
   <strong><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong>
   {{ form.non_field_errors }}
   <input type="hidden" name="zone" value="{{ form.zone.key }}">
   {% include "seasons/setting_field.html" with field=form.name %}
+  <div class="track-field">
+    {% if race.track_image %}
+      <img src="{% url 'track_image' race.pk %}" alt="{% translate 'Track image' %}">
+      <label class="season-check">{{ form.remove_image }}<span></span>{{ form.remove_image.label }}</label>
+    {% endif %}
+    <label class="track-file">
+      {{ form.track_image }}
+      <span class="track-file-icon" aria-hidden="true">↑</span>
+      <span>
+        <strong>{% if race.track_image %}{% translate "Replace track image" %}{% else %}{% translate "Upload track image" %}{% endif %}</strong>
+        {% translate "JPEG, PNG or WebP up to 10 MB and 24 MP" %}
+        <output for="{{ form.track_image.id_for_label }}"></output>
+      </span>
+    </label>
+    {{ form.track_image.errors }}
+  </div>
   <div class="season-pair">
     {% include "seasons/setting_field.html" with field=form.starts_at %}
     {% include "seasons/setting_field.html" with field=form.laps %}
@@ -21,4 +37,5 @@
     <a class="btn btn--ghost" href="{% url 'staff:events' %}"><span>{% translate "Cancel" %}</span></a>
   </div>
 </form>
+<script defer src="{% static 'js/track-image.js' %}"></script>
 {% endblock %}

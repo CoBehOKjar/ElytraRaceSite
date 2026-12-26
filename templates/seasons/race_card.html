@@ -1,0 +1,13 @@
+{% load i18n %}
+<section class="profile-card race-card">
+  {% if race.track_image %}
+    <img class="track-image" loading="lazy" src="{% url 'track_image' race.pk %}" alt="{% translate 'Track image' %}">
+  {% endif %}
+  <div class="race-details">
+    {% if preview %}<h2><bdi>{{ race.name }}</bdi></h2>{% else %}<h1><bdi>{{ race.name }}</bdi></h1>{% endif %}
+    {% include "seasons/race_info.html" %}
+    {% if preview %}
+      <a class="btn btn--primary btn--sm" href="{% url 'race_detail' season.pk race.pk %}"><span>{% translate "Details" %}</span></a>
+    {% endif %}
+  </div>
+</section>

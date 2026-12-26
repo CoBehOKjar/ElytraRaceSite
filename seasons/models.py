@@ -63,6 +63,9 @@ class Race(models.Model):
     name = models.CharField(_("name"), max_length=100)
     starts_at = models.BigIntegerField(_("starts at"))
     laps = models.PositiveSmallIntegerField(_("laps"))
+    track_image = models.ImageField(
+        _("track image"), upload_to="tracks/", blank=True, editable=False
+    )
     status = models.CharField(_("status"), max_length=16, choices=Status, default=Status.BUILDING)
     finished_at = models.BigIntegerField(_("finished at"), null=True, blank=True)
     created_at = models.BigIntegerField(_("created at"), default=now_ts)

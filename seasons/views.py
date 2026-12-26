@@ -1,4 +1,4 @@
-from django.http import HttpRequest, HttpResponse
+from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 
@@ -57,3 +57,17 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
     races = visible_races(season)
     race = get_object_or_404(races, pk=race_id)
     return render(request, "seasons/race.html", {"season": season, "races": races, "race": race})
+
+
+@require_safe
+def track_image(request: HttpRequest, race_id: int) -> FileResponse:
+    race = get_object_or_404(visible_races(), pk=race_id, season__archived_at=None)
+    if not race.track_image:
+        raise Http404
+    try:
+        stream = race.track_image.open("rb")
+    except FileNotFoundError as exc:
+        raise Http404 from exc
+    response = FileResponse(stream, content_type="image/webp")
+    response["Cache-Control"] = "no-cache"
+    return response
