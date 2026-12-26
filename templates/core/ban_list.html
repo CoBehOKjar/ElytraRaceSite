@@ -1,0 +1,53 @@
+{% load i18n static notifications event_time %}
+<section id="bans" aria-labelledby="bans-title">
+  <div class="audit-heading">
+    <h2 id="bans-title">{% translate "Bans" %}</h2>
+    <a class="btn btn--danger btn--sm" href="{% url 'staff:ban' %}"><span>{% translate "Issue ban" %}</span></a>
+  </div>
+  {% if bans %}
+    <div class="audit-scroll" tabindex="0" role="region" aria-labelledby="bans-title">
+      <table class="audit-table ban-table">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Player" %}</th>
+            <th scope="col">{% translate "Issued" %}</th>
+            <th scope="col">{% translate "Reason" %}</th>
+            <th scope="col">{% translate "Staff comment" %}</th>
+            <th scope="col">{% translate "Ban ends in" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ban in bans %}
+            <tr>
+              <th scope="row">
+                <bdi>{{ ban.player }}</bdi>{% if ban.user_id %} | №{{ ban.user_id }}{% endif %}
+                <small><bdi>{{ ban.season__name|default:_("All seasons") }}</bdi></small>
+              </th>
+              <td>
+                {{ ban.created_at|notification_date:user.timezone|date:"d.m.Y" }}<br>
+                {{ ban.created_at|player_time:user.timezone }}
+                <small>{% translate "Ban duration" %} · {{ ban.duration|ban_clock }}</small>
+              </td>
+              <td class="ban-text">{{ ban.reason|default:"—" }}</td>
+              <td class="ban-text">{{ ban.comment|default:"—" }}</td>
+              <td>
+                {% if ban.active %}
+                  <span data-ban-id="{{ ban.pk }}" data-seconds="{{ ban.remaining|stringformat:'d' }}">{{ ban.remaining|ban_clock }}</span>
+                  {% include "core/unban.html" with ban_id=ban.pk %}
+                {% elif ban.revoked_at != None %}
+                  {% translate "Lifted" %}
+                  <small>{{ ban.revoked_at|notification_date:user.timezone|date:"d.m.Y" }} {{ ban.revoked_at|player_time:user.timezone }}</small>
+                {% else %}
+                  {% translate "Expired" %}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <script defer src="{% static 'js/staff-bans.js' %}" data-expired="{% translate 'Expired' %}"></script>
+  {% else %}
+    <p>{% translate "No bans yet." %}</p>
+  {% endif %}
+</section>

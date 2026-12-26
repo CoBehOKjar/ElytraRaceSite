@@ -100,7 +100,7 @@
   .audit-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.audit-permissions { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px; }
+.audit-permissions, #bans { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px; }
 
 .audit-heading {
   display: flex;
@@ -111,3 +111,22 @@
   margin-bottom: 20px;
 }
 .audit-heading h2 { margin: 0; }
+
+.ban-table tbody th {
+  color: var(--text);
+  background: transparent;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 15px;
+}
+.ban-table tbody th, .ban-table .ban-text {
+  min-width: 150px;
+  max-width: 280px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ban-table tbody th { white-space: normal; }
+.ban-table small { display: block; margin-top: 6px; color: var(--muted); font-weight: 400; }
+.ban-table td:last-child { text-align: center; }
+.ban-table form { margin-top: 8px; }
+.ban-table [data-seconds] { color: var(--accent); font-weight: 700; }

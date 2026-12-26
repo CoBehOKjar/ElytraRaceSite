@@ -78,7 +78,9 @@ def test_issue_from_roster_and_lift_from_log(client: Client, helper: User) -> No
     assert log.after["removed"][0]["membership_id"] == member.pk
     revoke = reverse("staff:unban", args=[ban.pk])
     page = client.get(reverse("staff:moderation")).text
-    assert revoke in page and "private" not in page and "&lt;spam&gt;" in page
+    journal, listing = page.split('<section id="bans"')
+    assert revoke in journal and "private" not in journal and "&lt;spam&gt;" in journal
+    assert revoke in listing and "private" in listing and "&lt;spam&gt;" in listing
     assert client.get(revoke).status_code == 405
     assert client.post(revoke).status_code == 302
     ban.refresh_from_db()
@@ -304,3 +306,80 @@ def test_kick_notifies_player_in_transaction(helper: User) -> None:
     kick_member(actor=helper, **params)
     notice = player.user.notifications.get()
     assert notice.kind == "team_kicked" and player.team.name in notification_text(notice)
+
+
+@pytest.mark.parametrize("role", ["helper", "organizer", "admin"])
+def test_moderation_lists_all_bans_independently_of_audit_filters(
+    client: Client, role: str
+) -> None:
+    viewer = make_user(role=role, timezone="Asia/Tokyo")
+    client.force_login(viewer)
+    at = 1800000000
+    account = make_account(nickname="SkyOwl")
+    season = make_season(name="Sky <Cup>")
+    active = Ban.objects.create(
+        account=account,
+        season=season,
+        reason="<script>abuse</script>",
+        admin_comment="<staff>",
+        created_at=at - 60,
+        expires_at=at + 3661,
+    )
+    expired = Ban.objects.create(
+        user=make_user(display_name="Pilot"),
+        reason="old",
+        admin_comment="history",
+        created_at=at - 2,
+        expires_at=at,
+    )
+    revoked = Ban.objects.create(
+        account=make_account(nickname=None),
+        reason="forgiven",
+        admin_comment="lifted comment",
+        created_at=at - 30,
+        expires_at=at + 400,
+        revoked_at=at - 1,
+    )
+    with patch("core.services.now_ts", return_value=at):
+        response = client.get(reverse("staff:moderation"), {"object_id": 1234})
+    assert not response.context["page"]
+    assert [row["pk"] for row in response.context["bans"]] == [active.pk, expired.pk, revoked.pk]
+    journal, rest = response.text.split('<section id="bans"')
+    listing, permissions = rest.split('<div class="audit-permissions">')
+    assert reverse("staff:ban") not in journal and reverse("staff:ban") in listing
+    assert "Ваши права" in permissions
+    assert "SkyOwl" in listing and "Sky &lt;Cup&gt;" in listing and "Все сезоны" in listing
+    assert "Pilot" in listing and revoked.account.uuid in listing
+    assert "<script>abuse" not in listing and "&lt;script&gt;abuse" in listing
+    assert "&lt;staff&gt;" in listing and "history" in listing and "lifted comment" in listing
+    assert "01:01:01" in listing and "01:02:01" in listing and "МСК" in listing
+    assert "Истёк" in listing and "Снят" in listing
+    assert reverse("staff:unban", args=[active.pk]) in listing
+    for ban in (expired, revoked):
+        assert reverse("staff:unban", args=[ban.pk]) not in listing
+
+
+def test_banned_moderator_never_receives_own_comment(client: Client, helper: User) -> None:
+    account = make_account(user=helper)
+    Ban.objects.create(
+        user=helper, reason="first", admin_comment="secret-user", expires_at=now_ts() + 600
+    )
+    Ban.objects.create(
+        account=account, reason="second", admin_comment="secret-uuid", expires_at=now_ts() - 1
+    )
+    page = client.get(reverse("staff:moderation")).text
+    assert "first" in page and "second" in page
+    assert "secret-user" not in page and "secret-uuid" not in page
+
+
+def test_ban_list_access_and_empty_state(client: Client, helper: User) -> None:
+    from core.services import staff_bans
+
+    url = reverse("staff:moderation")
+    html = client.get(url).text
+    assert "Банов пока нет." in html and reverse("staff:ban") in html
+    player = make_user()
+    with pytest.raises(PermissionDenied):
+        staff_bans(player)
+    client.force_login(player)
+    assert client.get(url).status_code == 403

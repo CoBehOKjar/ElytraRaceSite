@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Case, CharField, Exists, OuterRef, Q, QuerySet, Value, When
+from django.db.models import Case, CharField, Exists, F, OuterRef, Q, QuerySet, Value, When
 from django.db.models.functions import Coalesce, NullIf
 from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
@@ -56,6 +56,48 @@ def record_audit(
         object_id=object_id,
         before=before,
         after=after,
+    )
+
+
+def staff_bans(viewer: User) -> QuerySet:
+    if not has_role(viewer, UserRole.HELPER):
+        raise PermissionDenied
+    at = now_ts()
+    return (
+        Ban.objects.annotate(
+            active=Q(revoked_at=None, expires_at__gt=at),
+            remaining=F("expires_at") - at,
+            duration=F("expires_at") - F("created_at"),
+            player=Case(
+                When(user__is_anonymized=True, then=Value(_("Anonymous player"))),
+                default=Coalesce(
+                    NullIf("account__nickname", Value("")),
+                    NullIf("user__display_name", Value("")),
+                    "account__uuid",
+                    Value(_("Player")),
+                ),
+                output_field=CharField(),
+            ),
+            comment=Case(
+                When(Q(user=viewer) | Q(account__user=viewer), then=Value("")),
+                default=F("admin_comment"),
+                output_field=CharField(),
+            ),
+        )
+        .order_by("-active", "-created_at", "-pk")
+        .values(
+            "pk",
+            "player",
+            "user_id",
+            "season__name",
+            "created_at",
+            "duration",
+            "remaining",
+            "reason",
+            "comment",
+            "active",
+            "revoked_at",
+        )
     )
 
 

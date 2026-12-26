@@ -1694,3 +1694,18 @@ msgstr "Активные баны"
 
 msgid "Ends"
 msgstr "Окончание"
+
+msgid "Bans"
+msgstr "Баны"
+
+msgid "Issued"
+msgstr "Дата выдачи"
+
+msgid "Lifted"
+msgstr "Снят"
+
+msgid "Expired"
+msgstr "Истёк"
+
+msgid "No bans yet."
+msgstr "Банов пока нет."

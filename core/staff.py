@@ -18,7 +18,7 @@ from accounts import services
 from accounts.models import User, UserRole
 from core.decorators import role_required
 from core.forms import AuditFilters, BanForm
-from core.services import filter_audit, has_role, staff_audit_entries
+from core.services import filter_audit, has_role, staff_audit_entries, staff_bans
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.models import Race, Season
 from seasons.services import (
@@ -144,7 +144,13 @@ def audit_log(request: HttpRequest) -> HttpResponse:
         page = paginator.get_page(request.GET.get("page"))
         numbers = paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1)
     return _render_tab(
-        request, MODERATION, template="core/audit.html", form=form, page=page, numbers=numbers
+        request,
+        MODERATION,
+        template="core/audit.html",
+        form=form,
+        page=page,
+        numbers=numbers,
+        bans=staff_bans(request.user),
     )
 
 

@@ -6,10 +6,7 @@
   <link rel="stylesheet" href="{% static 'css/audit.css' %}">
 {% endblock %}
 {% block staff_content %}
-<div class="audit-heading">
-  <h2>{% translate "Audit log" %}</h2>
-  <a class="btn btn--danger btn--sm" href="{% url 'staff:ban' %}"><span>{% translate "Issue ban" %}</span></a>
-</div>
+<h2>{% translate "Audit log" %}</h2>
 <form class="audit-filters" method="get">
   {% for field in form %}
     <div>
@@ -54,10 +51,7 @@
                 <pre>{{ entry.after|audit_snapshot }}</pre>
               </details>
               {% if entry.object_type == "ban" and entry.action == "ban" and entry.active_ban %}
-                <form method="post" action="{% url 'staff:unban' entry.object_id %}">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn--primary btn--sm"><span>{% translate "Lift ban" %}</span></button>
-                </form>
+                {% include "core/unban.html" with ban_id=entry.object_id %}
               {% endif %}
             </td>
           </tr>
@@ -81,5 +75,6 @@
 {% elif not form.errors %}
   <p>{% translate "No matching entries." %}</p>
 {% endif %}
+{% include "core/ban_list.html" %}
 <div class="audit-permissions">{{ block.super }}</div>
 {% endblock %}
