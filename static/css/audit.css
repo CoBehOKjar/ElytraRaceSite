@@ -53,7 +53,9 @@
   border-collapse: collapse;
   text-align: left;
   font-size: 15px;
-  white-space: nowrap;
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .audit-table th {
@@ -64,12 +66,31 @@
   background: var(--accent);
 }
 .audit-table :is(td, th) { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.audit-table:not([data-sized]) { min-width: 900px; }
+.audit-table thead th { position: relative; }
+.column-handle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 16px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.column-handle::after {
+  content: "";
+  position: absolute;
+  inset: 20% 5px;
+  border-right: 2px solid var(--bg);
+  opacity: .4;
+}
+.column-handle:is(:hover, :focus-visible, :active)::after { opacity: 1; }
+.column-handle:focus-visible { outline: 2px solid var(--bg); outline-offset: -2px; }
 .audit-table tbody tr:nth-child(even) { background: #0000001f; }
 .audit-table tbody tr:hover { background: #323d47; }
 .audit-table summary { cursor: pointer; color: var(--accent); }
 .audit-table strong { display: block; margin-top: 12px; }
 .audit-table pre {
-  width: clamp(180px, 28vw, 320px);
+  max-width: 100%;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 4px 0;
@@ -120,8 +141,6 @@
   font-size: 15px;
 }
 .ban-table tbody th, .ban-table .ban-text {
-  min-width: 150px;
-  max-width: 280px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

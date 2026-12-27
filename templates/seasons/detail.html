@@ -3,7 +3,7 @@
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
-  {% if can_moderate %}<link rel="stylesheet" href="{% static 'css/audit.css' %}">{% endif %}
+  {% if can_moderate %}{% include "core/table_assets.html" %}{% endif %}
   <script defer src="{% static 'js/team-actions.js' %}"></script>
 {% endblock %}
 {% block content %}

@@ -3,7 +3,7 @@
   <h2 id="queue-title">{% translate "Pending roster requests" %}</h2>
   {% if queue %}
     <div class="audit-scroll" tabindex="0" role="region" aria-labelledby="queue-title">
-      <table class="audit-table">
+      <table data-columns="requests" class="audit-table">
         <thead>
           <tr>
             <th scope="col">{% translate "Date and time" %}</th>

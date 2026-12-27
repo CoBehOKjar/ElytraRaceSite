@@ -3,7 +3,7 @@
 {% block title %}{% translate "Audit log" %} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'css/audit.css' %}">
+  {% include "core/table_assets.html" %}
 {% endblock %}
 {% block staff_content %}
 {% include "core/request_queue.html" %}
@@ -24,7 +24,7 @@
 </form>
 {% if page %}
   <div class="audit-scroll" tabindex="0" role="region" aria-label="{% translate 'Audit log' %}">
-    <table class="audit-table">
+    <table data-columns="audit" class="audit-table">
       <thead>
         <tr>
           <th scope="col">{% translate "Date and time" %}</th>
