@@ -1,0 +1,2 @@
+{% load audit %}
+№{{ change.pk }} · {{ change.get_kind_display }} · <bdi>{% if change.target_account.nickname %}{{ change.target_account.nickname }}{% else %}{{ change.target_user|audit_author }}{% endif %}</bdi>{% if change.game_role %} · {{ change.get_game_role_display }}{% endif %}

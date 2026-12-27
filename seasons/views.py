@@ -15,7 +15,7 @@ from seasons.services import (
     visible_seasons,
 )
 from teams.forms import TeamAccessForm
-from teams.services import request_race, role_swap_candidates
+from teams.services import pending_requests, request_race, role_swap_candidates
 
 
 @require_safe
@@ -30,6 +30,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
     now = now_ts()
     can_manage = has_role(request.user, UserRole.ORGANIZER)
     races = season.races.all()
+    can_moderate = has_role(request.user, UserRole.HELPER)
     initial = initial_race_preview(season, at=now)
     if can_manage and (selected := request.GET.get("race")):
         initial = next((race for race in races if str(race.pk) == selected), initial)
@@ -56,7 +57,8 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             "season_statuses": Season.Status.choices if can_manage else None,
             "race_statuses": Race.Status.choices if can_manage else None,
             "teams": season_teams(season),
-            "can_moderate": has_role(request.user, UserRole.HELPER),
+            "can_moderate": can_moderate,
+            "queue": pending_requests().filter(race__season=season) if can_moderate else None,
             "roster_time": now,
             "request_race": request_race(member, at=now) if member else None,
             "my_team_id": member.team_id if member else None,

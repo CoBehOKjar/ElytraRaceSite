@@ -16,7 +16,7 @@ from accounts.models import MinecraftAccount, User, UserRole
 from core.models import AuditLog, RulesVersion
 from core.time import now_ts, valid_timezone
 from seasons.models import Race, Season
-from teams.models import Ban, Membership, Team
+from teams.models import Ban, ChangeRequest, Membership, Team
 
 _ROLE_LEVEL = {
     UserRole.PLAYER: 0,
@@ -106,6 +106,10 @@ def staff_audit_entries() -> QuerySet[AuditLog]:
     return AuditLog.objects.filter(
         Q(object_type__in=("season", "race", "rules_version"))
         | Q(object_type="user", action="role_change")
+        | Q(
+            object_type="change_request",
+            action__in=("request_approved", "request_rejected", "request_cancelled"),
+        )
         | Q(object_type="membership", action__in=("game_role_change", "staff_add"))
         | Q(action__in=("ban", "unban", "kick", "move", "score_change"))
         | Q(object_type__in=("ban", "score_entry"))
@@ -137,6 +141,10 @@ def _audit_object_name() -> Case:
         When(object_type="season", then=Season.objects.filter(pk=pk).values("name")),
         When(object_type="race", then=Race.objects.filter(pk=pk).values("name")),
         When(object_type="team", then=Team.objects.filter(pk=pk).values("name")),
+        When(
+            object_type="change_request",
+            then=ChangeRequest.objects.filter(pk=pk).values("team__name"),
+        ),
         When(object_type="membership", action="kick", before__isnull=False, then=kicked_name),
         When(object_type="membership", then=Membership.objects.filter(pk=pk).values(label=player)),
         When(object_type="ban", then=Ban.objects.filter(pk=pk).values(label=player)),

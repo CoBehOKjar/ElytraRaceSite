@@ -141,3 +141,5 @@
   overflow-wrap: anywhere;
 }
 .ban-account button { margin-top: 8px; }
+
+#request-queue { margin-bottom: 32px; }

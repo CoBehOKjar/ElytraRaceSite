@@ -1,0 +1,42 @@
+{% load i18n notifications event_time audit %}
+<section id="request-queue" aria-labelledby="queue-title">
+  <h2 id="queue-title">{% translate "Pending roster requests" %}</h2>
+  {% if queue %}
+    <div class="audit-scroll" tabindex="0" role="region" aria-labelledby="queue-title">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Date and time" %}</th>
+            <th scope="col">{% translate "Race" %}</th>
+            <th scope="col">{% translate "Team" %}</th>
+            <th scope="col">{% translate "Roster requests" %}</th>
+            <th scope="col">{% translate "Decision" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in queue %}
+            <tr>
+              <td>{{ item.created_at|notification_date:user.timezone|date:"d.m.Y" }}<br>{{ item.created_at|player_time:user.timezone }}</td>
+              <td><bdi>{{ item.race.name }}</bdi>{% if not season %}<br><bdi>{{ item.race.season.name }}</bdi>{% endif %}</td>
+              <td><bdi>{{ item.team.name }}</bdi><br><bdi>{{ item.requested_by|audit_author }}</bdi></td>
+              <td>
+                {% include "core/request_target.html" with change=item only %}
+                {% if item.paired_request_id %}<br>{% include "core/request_target.html" with change=item.paired_request only %}{% endif %}
+              </td>
+              <td>
+                <form class="audit-actions" method="post" action="{% url 'staff:decide_request' item.pk %}">
+                  {% csrf_token %}
+                  {% if season %}<input type="hidden" name="season" value="{{ season.pk }}">{% endif %}
+                  <button class="btn btn--primary btn--sm" name="decision" value="approve"><span>{% translate "Approve" %}</span></button>
+                  <button class="btn btn--danger btn--sm" name="decision" value="reject"><span>{% translate "Reject" %}</span></button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>{% translate "No pending roster requests." %}</p>
+  {% endif %}
+</section>

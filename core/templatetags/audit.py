@@ -9,6 +9,9 @@ from accounts.models import User
 register = template.Library()
 
 ACTIONS = {
+    "request_approved": gettext_noop("Roster request approved"),
+    "request_rejected": gettext_noop("Roster request rejected"),
+    "request_cancelled": gettext_noop("Roster request cancelled"),
     "publish_rules": gettext_noop("Rules publication"),
     "create": gettext_noop("Creation"),
     "settings_change": gettext_noop("Settings change"),
@@ -24,6 +27,7 @@ ACTIONS = {
     "score_change": gettext_noop("Score change"),
 }
 OBJECTS = {
+    "change_request": gettext_noop("Roster request"),
     "rules_version": gettext_noop("Rules version"),
     "user": gettext_noop("User"),
     "season": gettext_noop("Season"),

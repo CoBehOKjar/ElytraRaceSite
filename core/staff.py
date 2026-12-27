@@ -33,7 +33,7 @@ from seasons.services import (
     visible_seasons,
 )
 from teams.models import Membership
-from teams.services import issue_ban, revoke_ban
+from teams.services import decide_request, issue_ban, pending_requests, revoke_ban
 
 
 @dataclass(frozen=True)
@@ -151,6 +151,7 @@ def audit_log(request: HttpRequest) -> HttpResponse:
         form=form,
         page=page,
         numbers=numbers,
+        queue=pending_requests(),
         bans=staff_bans(request.user),
     )
 
@@ -356,8 +357,26 @@ def unban(request: HttpRequest, ban_id: int) -> HttpResponse:
     return redirect("staff:moderation")
 
 
+@role_required(MODERATION.minimum)
+@require_POST
+def review_request(request: HttpRequest, request_id: int) -> HttpResponse:
+    try:
+        decide_request(
+            actor=request.user, request_id=request_id, decision=request.POST.get("decision", "")
+        )
+    except ValidationError as exc:
+        messages.error(request, exc.message)
+    else:
+        messages.success(request, gettext("Roster decision saved."))
+    season = request.POST.get("season", "")
+    if season.isascii() and season.isdecimal():
+        return redirect("season_detail", season)
+    return redirect("staff:moderation")
+
+
 app_name = "staff"
 urlpatterns = [
+    path("requests/<int:request_id>/", review_request, name="decide_request"),
     path("bans/new/", ban_player, name="ban"),
     path("bans/<int:season_id>/<int:team_id>/<int:member_id>/", ban_player, name="ban_member"),
     path("bans/<int:ban_id>/revoke/", unban, name="unban"),

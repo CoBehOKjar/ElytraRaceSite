@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{% static 'css/audit.css' %}">
 {% endblock %}
 {% block staff_content %}
+{% include "core/request_queue.html" %}
 <h2>{% translate "Audit log" %}</h2>
 <form class="audit-filters" method="get">
   {% for field in form %}

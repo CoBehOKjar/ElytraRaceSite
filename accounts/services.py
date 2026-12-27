@@ -35,6 +35,27 @@ DISCORD_CDN = "https://cdn.discordapp.com"
 AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
 
 _NOTIFICATION_MESSAGES = {
+    "request_approved": (
+        gettext_noop(
+            "Roster request #%(request_id)s for team “%(team_name)s” "
+            "in race “%(race_name)s” was approved."
+        ),
+        {"request_id", "team_name", "race_name"},
+    ),
+    "request_rejected": (
+        gettext_noop(
+            "Roster request #%(request_id)s for team “%(team_name)s” "
+            "in race “%(race_name)s” was rejected."
+        ),
+        {"request_id", "team_name", "race_name"},
+    ),
+    "request_cancelled": (
+        gettext_noop(
+            "Roster request #%(request_id)s for team “%(team_name)s” "
+            "was cancelled because race “%(race_name)s” finished."
+        ),
+        {"request_id", "team_name", "race_name"},
+    ),
     "team_kicked": (gettext_noop("You were removed from team “%(team_name)s”."), {"team_name"}),
     "ban_issued": (
         gettext_noop("You have been banned. See your profile for the duration and reason."),

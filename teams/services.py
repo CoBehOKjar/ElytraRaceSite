@@ -380,11 +380,29 @@ def pending_player(
     return pending[0], pending[-1], key
 
 
+def _add_account(team: Team, account: MinecraftAccount, game_role: str, at: int) -> Membership:
+    from accounts.services import create_notification
+
+    player = account.user
+    member = Membership.objects.create(
+        team=team,
+        season=team.season,
+        user=player,
+        account=account,
+        game_role=game_role,
+        joined_at=at,
+    )
+    if player is not None:
+        start_verification_deadline(member.pk, new_entry=True)
+        create_notification(player, "team_added", {"team_name": team.name})
+    return member
+
+
 @transaction.atomic
 def add_player(
     *, season_id: int, team_id: int, user: User, token: str, game_role: str, confirmation: str = ""
 ) -> Membership:
-    from accounts.services import create_notification, preview_id
+    from accounts.services import preview_id
 
     team, actor = addition_target(season_id=season_id, team_id=team_id, user=user)
     profile, synced_at, key = pending_player(
@@ -398,29 +416,12 @@ def add_player(
     account, _created = MinecraftAccount.objects.update_or_create(
         uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": synced_at}
     )
-    player = account.user
-    if has_active_ban(season, player, account):
-        raise ValidationError(_("This player is banned from participating in this season."))
-    occupied = Q(account=account)
-    if player is not None:
-        occupied |= Q(user=player)
-    if season.memberships.filter(occupied).exists():
-        raise ValidationError(_("This player already belongs to a team in this season."))
+    _check_open_seat(season, account)
     if moderating:
         exceeded = _roster_limits(
             None, team, actor, confirmation, game_role=game_role, preview=preview_id(token)
         )
-    member = Membership.objects.create(
-        team=team,
-        season=season,
-        user=player,
-        account=account,
-        game_role=game_role,
-        joined_at=at,
-    )
-    if player is not None:
-        start_verification_deadline(member.pk, new_entry=True)
-        create_notification(player, "team_added", {"team_name": team.name})
+    member = _add_account(team, account, game_role, at)
     if moderating:
         record_audit(
             actor_user=actor,
@@ -1021,7 +1022,7 @@ def change_game_role(
     )
 
 
-def _ban_moderator(actor: User) -> User:
+def _moderator(actor: User) -> User:
     moderator = User.objects.filter(pk=actor.pk, is_anonymized=False).first()
     if not moderator or not has_role(moderator, User.Role.HELPER):
         raise PermissionDenied
@@ -1097,7 +1098,7 @@ def issue_ban(
         if user is None:
             user = account.user
     else:
-        moderator = _ban_moderator(actor)
+        moderator = _moderator(actor)
         profile = pending_ban_target(moderator, token)
         account, _created = MinecraftAccount.objects.update_or_create(
             uuid=profile.uuid, defaults={"nickname": profile.nickname, "nickname_synced_at": at}
@@ -1135,7 +1136,7 @@ def issue_ban(
 
 @transaction.atomic
 def revoke_ban(*, actor: User, ban_id: int) -> None:
-    moderator = _ban_moderator(actor)
+    moderator = _moderator(actor)
     at = now_ts()
     updated = Ban.objects.filter(pk=ban_id, revoked_at=None, expires_at__gt=at).update(
         revoked_at=at, revoked_by=moderator
@@ -1209,14 +1210,18 @@ def _check_request_target(
 
 
 def _check_request_join(captain: Membership, race_id: int, account: MinecraftAccount) -> None:
-    if has_active_ban(captain.season, account.user, account):
+    _check_open_seat(captain.season, account)
+    _check_request_target(race_id, account.user, account)
+
+
+def _check_open_seat(season: Season, account: MinecraftAccount) -> None:
+    if has_active_ban(season, account.user, account):
         raise ValidationError(_("This player is banned from participating in this season."))
     occupied = Q(account=account)
     if account.user_id:
         occupied |= Q(user_id=account.user_id)
-    if captain.season.memberships.filter(occupied).exists():
+    if season.memberships.filter(occupied).exists():
         raise ValidationError(_("This player already belongs to a team in this season."))
-    _check_request_target(race_id, account.user, account)
 
 
 def replacement_options(captain: Membership, game_role: str) -> list[Membership] | None:
@@ -1344,3 +1349,155 @@ def submit_change_request(
             },
         )
     return change
+
+
+def pending_requests() -> QuerySet[ChangeRequest]:
+    """Парную заявку показываем одной строкой со стороны входа."""
+    return (
+        ChangeRequest.objects.filter(status=ChangeRequest.Status.PENDING)
+        .filter(Q(kind=ChangeRequest.Kind.JOIN) | Q(paired_request=None))
+        .select_related(
+            "race__season",
+            "team",
+            "requested_by",
+            "target_account",
+            "target_user",
+            "paired_request__target_account",
+            "paired_request__target_user",
+        )
+        .order_by("created_at", "pk")
+    )
+
+
+def _apply_request(change: ChangeRequest, at: int) -> dict[str, object]:
+    if not change.requested_by or change.requested_by.is_anonymized:
+        raise ValidationError(_("The request author is no longer the team captain."))
+    captain = request_captain(
+        season_id=change.race.season_id,
+        team_id=change.team_id,
+        race_id=change.race_id,
+        user=change.requested_by,
+    )
+    leave = change if change.kind == ChangeRequest.Kind.LEAVE else change.paired_request
+    departing = None
+    result = {}
+    if leave:
+        departing = (
+            request_roster(captain.team)
+            .filter(
+                user_id=leave.target_user_id,
+                account_id=leave.target_account_id,
+                joined_at__lte=leave.created_at,
+            )
+            .first()
+        )
+        if not departing or (departing.account and departing.account.user_id != departing.user_id):
+            raise ValidationError(_("The departing player's place or Minecraft link has changed."))
+        result["removed_member_id"] = departing.pk
+    if change.kind == ChangeRequest.Kind.JOIN:
+        account = change.target_account
+        if (
+            not account
+            or not account.uuid
+            or not account.nickname
+            or account.user_id != change.target_user_id
+        ):
+            raise ValidationError(_("The incoming player's Minecraft link has changed."))
+        _check_open_seat(captain.season, account)
+        options = replacement_options(captain, change.game_role)
+        if options is not None and departing not in options:
+            raise ValidationError(_("The request no longer fits the team or role limit."))
+        if (
+            departing
+            and not account.user_id
+            and not captain.team.memberships.exclude(pk=departing.pk)
+            .filter(user__isnull=False)
+            .exists()
+        ):
+            raise ValidationError(_("The replacement would leave the team without a captain."))
+        # Новичок участвует в выборе преемника капитана.
+        result["added_member_id"] = _add_account(captain.team, account, change.game_role, at).pk
+    if departing:
+        _waiting_for_finish(departing).delete()
+        result["new_captain_id"] = remove_member(departing)
+        result["disbanded"] = departing.team.pk is None
+    return result
+
+
+def _resolve_request(
+    change: ChangeRequest, status: ChangeRequest.Status, actor: User, at: int
+) -> None:
+    from accounts.services import create_notification
+
+    pair = change.paired_request
+    if pair and (
+        pair.paired_request_id != change.pk
+        or pair.kind == change.kind
+        or pair.team_id != change.team_id
+        or pair.race_id != change.race_id
+        or pair.requested_by_id != change.requested_by_id
+        or pair.status != ChangeRequest.Status.PENDING
+    ):
+        raise ValidationError(_("This roster request is no longer pending."))
+    ids = [change.pk, pair.pk] if pair else [change.pk]
+    ChangeRequest.objects.filter(pk__in=ids).update(
+        status=status,
+        decided_at=at,
+        decided_by=None if status == ChangeRequest.Status.CANCELLED else actor,
+    )
+    after = {
+        "status": status,
+        "team_id": change.team_id,
+        "race_id": change.race_id,
+        "paired_request_id": change.paired_request_id,
+        "kind": change.kind,
+        "game_role": change.game_role,
+        "user_id": change.target_user_id,
+        "account_id": change.target_account_id,
+    }
+    if pair:
+        after.update(leaving_user_id=pair.target_user_id, leaving_account_id=pair.target_account_id)
+    if status == ChangeRequest.Status.APPROVED:
+        after.update(_apply_request(change, at))
+    action = f"request_{status}"
+    record_audit(
+        actor_user=actor,
+        action=action,
+        object_type="change_request",
+        object_id=change.pk,
+        before={"status": ChangeRequest.Status.PENDING},
+        after=after,
+    )
+    if change.requested_by and not change.requested_by.is_anonymized:
+        create_notification(
+            change.requested_by,
+            action,
+            {
+                "team_name": change.team.name,
+                "race_name": change.race.name,
+                "request_id": str(change.pk),
+            },
+        )
+
+
+@transaction.atomic
+def decide_request(*, actor: User, request_id: int, decision: str) -> None:
+    moderator = _moderator(actor)
+    status = {
+        "approve": ChangeRequest.Status.APPROVED,
+        "reject": ChangeRequest.Status.REJECTED,
+    }.get(decision)
+    if status is None:
+        raise ValidationError(_("Choose a roster decision."))
+    change = pending_requests().filter(Q(pk=request_id) | Q(paired_request_id=request_id)).first()
+    if not change:
+        raise ValidationError(_("This roster request is no longer pending."))
+    _resolve_request(change, status, moderator, now_ts())
+
+
+@transaction.atomic
+def cancel_race_requests(race: Race, actor: User) -> None:
+    if race.status != Race.Status.FINISHED:
+        return
+    for change in pending_requests().filter(race=race):
+        _resolve_request(change, ChangeRequest.Status.CANCELLED, actor, race.finished_at)

@@ -1781,3 +1781,65 @@ msgstr "Отправить заявку"
 
 msgid "Choose a player"
 msgstr "Выберите игрока"
+msgid "Pending roster requests"
+msgstr "Заявки на изменение состава"
+
+msgid "Decision"
+msgstr "Решение"
+
+msgid "Approve"
+msgstr "Одобрить"
+
+msgid "Reject"
+msgstr "Отклонить"
+
+msgid "No pending roster requests."
+msgstr "Нет заявок на рассмотрении."
+
+msgid "Roster decision saved."
+msgstr "Решение по заявке сохранено."
+
+msgid "Roster request approved"
+msgstr "Заявка на изменение состава одобрена"
+
+msgid "Roster request rejected"
+msgstr "Заявка на изменение состава отклонена"
+
+msgid "Roster request cancelled"
+msgstr "Заявка на изменение состава отменена"
+
+msgid "Roster request"
+msgstr "Заявка на изменение состава"
+
+msgid "The request author is no longer the team captain."
+msgstr "Автор заявки больше не является капитаном команды."
+
+msgid "The departing player's place or Minecraft link has changed."
+msgstr "Место выходящего игрока или его привязка Minecraft изменились."
+
+msgid "The incoming player's Minecraft link has changed."
+msgstr "Привязка Minecraft входящего игрока изменилась."
+
+msgid "The request no longer fits the team or role limit."
+msgstr "Заявка больше не укладывается в лимит команды или роли."
+
+msgid "The replacement would leave the team without a captain."
+msgstr "После замены некому будет передать капитанство."
+
+msgid "This roster request is no longer pending."
+msgstr "Эта заявка больше не ожидает решения."
+
+msgid "Choose a roster decision."
+msgstr "Выберите решение по заявке."
+
+#, python-format
+msgid "Roster request #%(request_id)s for team “%(team_name)s” in race “%(race_name)s” was approved."
+msgstr "Заявка №%(request_id)s на изменение состава команды «%(team_name)s» в гонке «%(race_name)s» одобрена."
+
+#, python-format
+msgid "Roster request #%(request_id)s for team “%(team_name)s” in race “%(race_name)s” was rejected."
+msgstr "Заявка №%(request_id)s на изменение состава команды «%(team_name)s» в гонке «%(race_name)s» отклонена."
+
+#, python-format
+msgid "Roster request #%(request_id)s for team “%(team_name)s” was cancelled because race “%(race_name)s” finished."
+msgstr "Заявка №%(request_id)s на изменение состава команды «%(team_name)s» отменена из-за завершения гонки «%(race_name)s»."

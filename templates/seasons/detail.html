@@ -3,6 +3,7 @@
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
+  {% if can_moderate %}<link rel="stylesheet" href="{% static 'css/audit.css' %}">{% endif %}
   <script defer src="{% static 'js/team-actions.js' %}"></script>
 {% endblock %}
 {% block content %}
@@ -14,6 +15,7 @@
 {% endif %}
 {% include "seasons/race_previews.html" %}
 <h1 class="season-caption"><bdi>{{ season.name }}</bdi> · {{ season.get_status_display }}</h1>
+{% if queue %}{% include "core/request_queue.html" %}{% endif %}
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
 {% if not closed_reason and not my_team_id %}
   <a class="btn btn--primary" href="{% url 'team_create' season.pk %}"><span>{% translate "Create team" %}</span></a>
