@@ -327,6 +327,10 @@ def save_season(
         update_fields=["points"],
     )
     after = _season_snapshot(season)
+    if before is not None and before["points_rules"] != after["points_rules"]:
+        from scores.services import recalculate_season_points
+
+        recalculate_season_points(season=season, actor=operator)
     if before != after:
         record_audit(
             actor_user=operator,

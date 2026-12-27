@@ -8,7 +8,7 @@ from core.models import ApiKey, AuditLog
 from core.services import has_role
 from core.time import now_ts
 from scores.models import RaceRoster, ScoreEntry, ScoreSource
-from seasons.models import Race
+from seasons.models import Race, Season
 from seasons.services import nearest_race
 from teams.models import GameRole, Membership
 
@@ -135,26 +135,54 @@ def _save_standings(
     outsider_place = max(1000, 1 + sum(e.roster_id is not None for e in entries))
     for position, entry in enumerate(entries, start=1):
         if entry.roster_id is None:
-            place, points = outsider_place, 0
+            place = outsider_place
             outsider_place += 1
         else:
             place = position
-            points = rules.get(place, 0) if entry.roster.game_role == GameRole.RACER else 0
+        points = _points_for(entry, place, rules)
         if entry is not changed and (entry.place, entry.points) == (place, points):
             continue
 
         previous = before if entry is changed else _score_state(entry)
         entry.place = place
         entry.points = points
-        entry.updated_at = at
-        entry.save()
-        AuditLog.objects.create(
-            actor_user=actor if isinstance(actor, User) else None,
-            actor_api_key=actor if isinstance(actor, ApiKey) else None,
-            action="score_change",
-            object_type="score_entry",
-            object_id=entry.pk,
-            before=previous,
-            after=_score_state(entry),
-            created_at=at,
-        )
+        _save_score(entry, previous, actor, at)
+
+
+def _points_for(entry: ScoreEntry, place: int, rules: dict[int, int]) -> int:
+    if entry.roster_id is None or entry.roster.game_role != GameRole.RACER:
+        return 0
+    return rules.get(place, 0)
+
+
+def _save_score(
+    entry: ScoreEntry, before: dict[str, object] | None, actor: User | ApiKey, at: int
+) -> None:
+    entry.updated_at = at
+    entry.save()
+    AuditLog.objects.create(
+        actor_user=actor if isinstance(actor, User) else None,
+        actor_api_key=actor if isinstance(actor, ApiKey) else None,
+        action="score_change",
+        object_type="score_entry",
+        object_id=entry.pk,
+        before=before,
+        after=_score_state(entry),
+        created_at=at,
+    )
+
+
+@transaction.atomic
+def recalculate_season_points(*, season: Season, actor: User) -> None:
+    """Применить новую таблицу к сохранённым местам, не меняя порядок финиша."""
+    if not has_role(actor, User.Role.ORGANIZER):
+        raise PermissionDenied
+    rules = dict(season.points_rules.values_list("place", "points"))
+    at = now_ts()
+    entries = ScoreEntry.objects.filter(race__season=season).select_related("roster")
+    for entry in entries:
+        points = _points_for(entry, entry.place, rules)
+        if entry.points != points:
+            before = _score_state(entry)
+            entry.points = points
+            _save_score(entry, before, actor, at)
