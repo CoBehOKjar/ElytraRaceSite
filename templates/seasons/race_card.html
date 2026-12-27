@@ -12,6 +12,7 @@
           {% include "seasons/status_picker.html" with event=race choices=race_statuses source="season" %}
         {% else %}
           {% include "seasons/status_picker.html" with event=race choices=race_statuses source="race" %}
+          {% include "scores/result_button.html" %}
         {% endif %}
     {% endif %}
     {% if preview %}

@@ -20,6 +20,8 @@ from core.decorators import role_required
 from core.forms import AuditFilters, BanForm, BanTargetForm
 from core.htmx import is_htmx
 from core.services import filter_audit, has_role, staff_audit_entries, staff_bans
+from scores.forms import ResultForm
+from scores.services import save_manual_result
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.models import Race, Season
 from seasons.services import (
@@ -183,6 +185,37 @@ def season_settings(request: HttpRequest, season_id: int | None = None) -> HttpR
             return redirect("staff:events")
     return _render_tab(
         request, EVENTS, template="seasons/settings.html", season=season, form=form, points=points
+    )
+
+
+@role_required(EVENTS.minimum)
+@require_http_methods(["GET", "POST"])
+@never_cache
+def race_result(request: HttpRequest, season_id: int, race_id: int) -> HttpResponse:
+    race = get_object_or_404(
+        visible_races().select_related("season"),
+        pk=race_id,
+        season_id=season_id,
+        season__archived_at=None,
+    )
+    form = ResultForm(request.POST if request.method == "POST" else None, race=race)
+    if form.is_valid():
+        try:
+            save_manual_result(race=race, actor=request.user, **form.cleaned_data)
+        except Race.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, gettext("Result saved."))
+            return redirect("staff:race_result", season_id, race_id)
+    return _render_tab(
+        request,
+        EVENTS,
+        template="scores/result_form.html",
+        race=race,
+        form=form,
+        finished=race.status == Race.Status.FINISHED,
     )
 
 
@@ -390,6 +423,7 @@ urlpatterns = [
     path("events/<int:season_id>/races/<int:race_id>/status/", event_status, name="race_status"),
     path("events/<int:season_id>/races/new/", race_settings, name="race_create"),
     path("events/<int:season_id>/races/<int:race_id>/edit/", race_settings, name="race_edit"),
+    path("events/<int:season_id>/races/<int:race_id>/result/", race_result, name="race_result"),
     path("events/new/", season_settings, name="season_create"),
     path("events/<int:season_id>/edit/", season_settings, name="season_edit"),
     path("audit/", redirect_audit, name="audit"),

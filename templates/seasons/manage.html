@@ -30,6 +30,7 @@
             </div>
             {% include "seasons/status_picker.html" with event=race choices=race_statuses source="staff" %}
             <a class="btn btn--ghost btn--sm" href="{% url 'staff:race_edit' season.pk race.pk %}"><span>{% translate "Edit race" %}</span></a>
+            {% include "scores/result_button.html" %}
           </div>
         {% empty %}
           <small>{% translate "No races yet." %}</small>

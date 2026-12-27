@@ -1852,3 +1852,39 @@ msgstr "Штраф можно назначить только после зав�
 
 msgid "Penalty time cannot be negative."
 msgstr "Время штрафа не может быть отрицательным."
+
+msgid "Enter result"
+msgstr "Внести результат"
+
+msgid "Race time"
+msgstr "Время гонки"
+
+msgid "Time penalty"
+msgstr "Штраф"
+
+msgid "Time in minutes, seconds and milliseconds"
+msgstr "Минуты, секунды и миллисекунды"
+
+msgid "Example: 02:15:075. Times are rounded up to the nearest 50 ms."
+msgstr "Например, 02:15:075. Время и штраф округляются вверх до ближайших 50 мс."
+
+msgid "For a new result, enter the race time. Leave a field blank to keep its value. Enter 00:00:000 to clear the penalty."
+msgstr "Для нового результата укажите время гонки. Чтобы сохранить прежнее значение, оставьте поле пустым. Чтобы снять штраф, введите 00:00:000."
+
+msgid "Enter a time like 02:15:075. Seconds must be from 00 to 59."
+msgstr "Введите время в формате 02:15:075. Секунды должны быть от 00 до 59."
+
+msgid "Enter a race time or a penalty."
+msgstr "Укажите время гонки или штраф."
+
+msgid "Enter a race time for the first result."
+msgstr "Для первого результата игрока укажите время гонки."
+
+msgid "Choose a player from the current list."
+msgstr "Выберите игрока из актуального списка."
+
+msgid "Result saved."
+msgstr "Результат сохранён."
+
+msgid "There are no players available for this race yet."
+msgstr "В этой гонке пока нет игроков, которым можно записать результат."

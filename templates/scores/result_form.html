@@ -1,0 +1,41 @@
+{% extends "seasons/manage.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Enter result" %} · {{ race.name }} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/audit.css' %}">
+{% endblock %}
+{% block staff_content %}
+<div class="season-actions">
+  <h2>{% translate "Enter result" %}</h2>
+  <a class="btn btn--ghost btn--sm" href="{% url 'staff:events' %}"><span>{% translate "Seasons and races" %}</span></a>
+</div>
+<form method="post" class="season-settings">
+  {% csrf_token %}
+  <strong><bdi>{{ race.season.name }}</bdi> · <bdi>{{ race.name }}</bdi> | №{{ race.pk }}</strong>
+  {{ form.non_field_errors }}
+  {% if form.account.field.queryset.exists %}
+  {% include "seasons/setting_field.html" with field=form.account %}
+  <fieldset>
+    <legend>{% translate "Time in minutes, seconds and milliseconds" %}</legend>
+    <p>{% translate "Example: 02:15:075. Times are rounded up to the nearest 50 ms." %}</p>
+    <div class="season-pair">
+      {% include "seasons/setting_field.html" with field=form.time_ticks %}
+      {% if finished %}{% include "seasons/setting_field.html" with field=form.penalty_ticks %}{% endif %}
+    </div>
+    {% if finished %}
+      <p>{% translate "For a new result, enter the race time. Leave a field blank to keep its value. Enter 00:00:000 to clear the penalty." %}</p>
+    {% else %}
+      {{ form.penalty_ticks.errors }}
+      <p>{% translate "Penalties can only be set after the race has finished." %}</p>
+    {% endif %}
+  </fieldset>
+  <div class="season-actions">
+    <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
+    <a class="btn btn--ghost" href="{% url 'race_detail' race.season_id race.pk %}"><span>{% translate "Cancel" %}</span></a>
+  </div>
+  {% else %}
+    <p>{% translate "There are no players available for this race yet." %}</p>
+  {% endif %}
+</form>
+{% endblock %}

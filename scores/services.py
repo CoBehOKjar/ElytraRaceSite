@@ -1,6 +1,6 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils.translation import gettext as _
 
 from accounts.models import MinecraftAccount, User
@@ -9,16 +9,28 @@ from core.services import has_role
 from core.time import now_ts
 from scores.models import RaceRoster, ScoreEntry, ScoreSource
 from seasons.models import Race, Season
-from seasons.services import nearest_race
+from seasons.services import nearest_race, visible_races
 from teams.models import GameRole, Membership
 
 
-def _snapshot_roster(race: Race, at: int) -> None:
-    members = (
-        Membership.objects.filter(season_id=race.season_id)
-        .filter(Q(rebind_deadline_at=None) | Q(rebind_deadline_at__gt=at))
-        .select_related("team")
+def _active_members(race: Race, at: int) -> QuerySet[Membership]:
+    return Membership.objects.filter(season_id=race.season_id).filter(
+        Q(rebind_deadline_at=None) | Q(rebind_deadline_at__gt=at)
     )
+
+
+def result_accounts(race: Race) -> QuerySet[MinecraftAccount]:
+    if race.scores.exists():
+        eligible = Q(pk__in=race.roster.values("account_id")) | Q(
+            pk__in=race.scores.values("account_id")
+        )
+    else:
+        eligible = Q(pk__in=_active_members(race, now_ts()).values("account_id"))
+    return MinecraftAccount.objects.filter(eligible).order_by("nickname", "pk")
+
+
+def _snapshot_roster(race: Race, at: int) -> None:
+    members = _active_members(race, at).select_related("team")
     RaceRoster.objects.bulk_create(
         [
             RaceRoster(
@@ -57,6 +69,7 @@ def store_result(
     account: MinecraftAccount,
     actor: User | ApiKey,
     time_ticks: int,
+    penalty_ticks: int | None = None,
 ) -> ScoreEntry:
     """Записать время, сохранив ручной штраф, и пересчитать гонку."""
     at = now_ts()
@@ -72,6 +85,11 @@ def store_result(
             raise PermissionDenied
         source = ScoreSource.MANUAL
 
+    if penalty_ticks is not None:
+        if source == ScoreSource.API:
+            raise PermissionDenied
+        _validate_penalty(race, penalty_ticks)
+
     # Даже пустой состав зафиксирован, если уже есть результат.
     if not race.scores.exists():
         _snapshot_roster(race, at)
@@ -85,12 +103,47 @@ def store_result(
             roster=race.roster.filter(account=account).first(),
             created_at=at,
         )
+    if penalty_ticks is not None:
+        entry.penalty_ticks = penalty_ticks
     entry.time_ticks = time_ticks
     entry.source = source
     entry.created_by_user = actor if isinstance(actor, User) else None
     entry.created_by_key = actor if isinstance(actor, ApiKey) else None
     _save_standings(entry, before, actor, at)
     return entry
+
+
+def _validate_penalty(race: Race, penalty_ticks: int) -> None:
+    if race.status != Race.Status.FINISHED:
+        raise ValidationError(_("Penalties can only be set after the race has finished."))
+    if penalty_ticks < 0:
+        raise ValidationError(_("Penalty time cannot be negative."))
+
+
+@transaction.atomic
+def save_manual_result(
+    *,
+    race: Race,
+    actor: User,
+    account: MinecraftAccount,
+    time_ticks: int | None,
+    penalty_ticks: int | None,
+) -> ScoreEntry:
+    race = visible_races().get(pk=race.pk, season_id=race.season_id, season__archived_at=None)
+    if not result_accounts(race).filter(pk=account.pk).exists():
+        raise ValidationError(_("Choose a player from the current list."))
+    if time_ticks is not None:
+        return store_result(
+            race=race,
+            actor=actor,
+            account=account,
+            time_ticks=time_ticks,
+            penalty_ticks=penalty_ticks,
+        )
+    entry = race.scores.filter(account=account).first()
+    if entry is None or penalty_ticks is None:
+        raise ValidationError(_("Enter a race time for the first result."))
+    return set_penalty(entry=entry, actor=actor, penalty_ticks=penalty_ticks)
 
 
 @transaction.atomic
@@ -100,10 +153,7 @@ def set_penalty(*, entry: ScoreEntry, actor: User, penalty_ticks: int) -> ScoreE
         User.objects.get(pk=actor.pk), User.Role.ORGANIZER
     ):
         raise PermissionDenied
-    if entry.race.status != Race.Status.FINISHED:
-        raise ValidationError(_("Penalties can only be set after the race has finished."))
-    if penalty_ticks < 0:
-        raise ValidationError(_("Penalty time cannot be negative."))
+    _validate_penalty(entry.race, penalty_ticks)
 
     before = _score_state(entry)
     entry.penalty_ticks = penalty_ticks
