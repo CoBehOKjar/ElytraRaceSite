@@ -1,0 +1,4 @@
+<div class="season-teams" hx-get="{% url 'season_detail' season.pk %}?teams_version={{ teams_version }}"
+     hx-trigger="every 10s" hx-swap="outerHTML">
+  {{ team_cards }}
+</div>

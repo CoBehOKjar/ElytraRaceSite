@@ -4,7 +4,9 @@
 {% block head %}
   {{ block.super }}
   {% if can_moderate %}{% include "core/table_assets.html" %}{% endif %}
+  <script defer src="{% static 'js/live-updates.js' %}"></script>
   <script defer src="{% static 'js/team-actions.js' %}"></script>
+  {% if can_moderate %}<script defer src="{% static 'js/team-move.js' %}"></script>{% endif %}
 {% endblock %}
 {% block content %}
 {% if season_statuses %}<div class="event-actions">{% endif %}
@@ -16,53 +18,5 @@
 {% include "seasons/race_previews.html" %}
 <h1 class="season-caption"><bdi>{{ season.name }}</bdi> · {{ season.get_status_display }}</h1>
 {% if queue %}{% include "core/request_queue.html" %}{% endif %}
-{% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
-{% if not closed_reason and not my_team_id %}
-  <a class="btn btn--primary" href="{% url 'team_create' season.pk %}"><span>{% translate "Create team" %}</span></a>
-{% endif %}
-<div class="profile-grid rosters">
-  {% for team, color in teams %}
-    <section class="profile-card"{% if can_moderate %} data-team-id="{{ team.pk }}"{% endif %}>
-      <h2>
-        {% if team.pk == my_team_id and is_captain and not closed_reason %}
-          {% translate "Edit team name and color" as edit_label %}
-          <a class="btn btn--primary btn--icon team-edit" href="{% url 'team_edit' season.pk team.pk %}"
-             style="--team-color: {{ color }}"
-             aria-label="{{ edit_label }} · {{ team.get_color_display }}" title="{{ edit_label }} · {{ team.get_color_display }}">
-            <span data-color="{{ team.color }}" aria-hidden="true"></span>
-          </a>
-        {% else %}
-          <span class="team-color" style="background-color: {{ color }}" role="img"
-                aria-label="{{ team.get_color_display }}" title="{{ team.get_color_display }}"></span>
-        {% endif %}
-        <bdi>{{ team.name }}</bdi>
-      </h2>
-      <p class="team-access">{{ team.get_access_mode_display }}</p>
-      <ul>
-        {% for member in team.memberships.all %}
-          <li{% if can_moderate and teams|length > 1 %}{% if member.rebind_deadline_at == None or member.rebind_deadline_at > roster_time %} draggable="true"{% endif %}{% endif %}>
-            <strong class="player-nickname">
-              {% if not member.user_id %}
-                {% translate "This player was added manually and is not registered on the site" as manual %}
-                <span class="manual" role="img" aria-label="{{ manual }}" title="{{ manual }}">●</span>
-              {% endif %}
-              {% include "partials/minecraft_nickname.html" with account=member.account only %}
-            </strong>
-            <span class="role">{{ member.get_game_role_display }}{% if member.is_captain %} · <b>{% translate "Captain" %}</b>{% endif %}</span>
-            {% if can_moderate %}{% include "teams/member_actions.html" %}{% endif %}
-          </li>
-        {% empty %}
-          <li>{% translate "No players yet." %}</li>
-        {% endfor %}
-      </ul>
-      {% include "teams/card_actions.html" %}
-    </section>
-  {% empty %}
-    <p>{% translate "No teams yet." %}</p>
-  {% endfor %}
-</div>
-{% if can_moderate and teams|length > 1 %}
-  {% include "teams/move_dialog.html" %}
-  <script defer src="{% static 'js/team-move.js' %}"></script>
-{% endif %}
+{% include "seasons/team_list.html" %}
 {% endblock %}

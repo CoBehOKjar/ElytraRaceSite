@@ -17,9 +17,9 @@ function positionActionMenu() {
 window.addEventListener("resize", positionActionMenu);
 window.addEventListener("scroll", positionActionMenu, { passive: true });
 
-for (const menu of document.querySelectorAll(".status-menu, .member-actions")) {
-  menu.addEventListener("toggle", positionActionMenu);
-}
+document.addEventListener("toggle", (event) => {
+  if (event.target.matches(".status-menu, .member-actions")) positionActionMenu();
+}, true);
 
 for (const form of document.querySelectorAll(".event-status")) {
   const menu = form.querySelector(".status-menu");

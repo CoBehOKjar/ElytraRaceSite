@@ -1,12 +1,18 @@
+from hashlib import sha256
+
 from django.db.models import Prefetch
 from django.http import FileResponse, Http404, HttpRequest, HttpResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, render
+from django.template.loader import render_to_string
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from accounts.models import UserRole
+from core.htmx import is_htmx
 from core.services import has_role
 from core.time import now_ts
-from scores.services import race_results
+from scores.services import race_results, results_version
 from seasons.models import Race, Season
 from seasons.services import (
     initial_race_preview,
@@ -25,6 +31,7 @@ def season_list(request: HttpRequest) -> HttpResponse:
 
 
 @require_safe
+@never_cache
 def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
     seasons = visible_seasons().prefetch_related(Prefetch("races", queryset=visible_races()))
     season = get_object_or_404(seasons, pk=season_id)
@@ -48,44 +55,59 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             racers, reserves = role_swap_candidates(member)
             if season.status == Season.Status.RUNNING:
                 access_form = TeamAccessForm(initial={"access_mode": member.team.access_mode})
-    return render(
-        request,
-        "seasons/detail.html",
-        {
-            "season": season,
-            "races": races,
-            "initial_race": initial,
-            "season_statuses": Season.Status.choices if can_manage else None,
-            "race_statuses": Race.Status.choices if can_manage else None,
-            "teams": season_teams(season),
-            "can_moderate": can_moderate,
-            "queue": pending_requests().filter(race__season=season) if can_moderate else None,
-            "roster_time": now,
-            "request_race": request_race(member, at=now) if member else None,
-            "my_team_id": member.team_id if member else None,
-            "access_form": access_form,
-            "racers": racers,
-            "reserves": reserves,
-            "is_captain": member and member.is_captain,
-            "closed_reason": registration_closed_reason(season, request.user, at=now),
-        },
+    context = {
+        "season": season,
+        "teams": season_teams(season),
+        "can_moderate": can_moderate,
+        "queue": pending_requests().filter(race__season=season) if can_moderate else None,
+        "roster_time": now,
+        "request_race": request_race(member, at=now) if member else None,
+        "my_team_id": member.team_id if member else None,
+        "access_form": access_form,
+        "racers": racers,
+        "reserves": reserves,
+        "is_captain": member and member.is_captain,
+        "closed_reason": registration_closed_reason(season, request.user, at=now),
+    }
+    # Маска CSRF меняется при каждом запросе и не должна влиять на версию карточек.
+    token = get_token(request)
+    cards = render_to_string("seasons/team_cards.html", {**context, "csrf_token": token}, request)
+    version = sha256(cards.replace(token, "").encode()).hexdigest()
+    context.update(team_cards=cards, teams_version=version)
+    if is_htmx(request) and "teams_version" in request.GET:
+        if request.GET["teams_version"] == version:
+            return HttpResponse(status=204, content_type="text/plain")
+        return render(request, "seasons/team_list.html", context)
+    context.update(
+        races=races,
+        initial_race=initial,
+        season_statuses=Season.Status.choices if can_manage else None,
+        race_statuses=Race.Status.choices if can_manage else None,
     )
+    return render(request, "seasons/detail.html", context)
 
 
 @require_safe
+@never_cache
 def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpResponse:
     season = get_object_or_404(visible_seasons(), pk=season_id)
     races = visible_races(season)
     race = get_object_or_404(races, pk=race_id)
     can_manage = has_role(request.user, UserRole.ORGANIZER)
+    results = race_results(race)
+    version = results_version(results, can_manage=can_manage)
+    polling = is_htmx(request) and "results_version" in request.GET
+    if polling and request.GET["results_version"] == version:
+        return HttpResponse(status=204, content_type="text/plain")
     return render(
         request,
-        "seasons/race.html",
+        "scores/race_results.html" if polling else "seasons/race.html",
         {
             "season": season,
             "races": races,
             "race": race,
-            "results": race_results(race),
+            "results": results,
+            "results_version": version,
             "race_statuses": Race.Status.choices if can_manage else None,
         },
     )

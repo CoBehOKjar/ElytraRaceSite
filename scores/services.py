@@ -1,4 +1,6 @@
+import json
 from dataclasses import dataclass
+from hashlib import sha256
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -358,3 +360,9 @@ def race_results(race: Race) -> list[RaceResult]:
             )
         )
     return results
+
+
+def results_version(results: list[RaceResult], *, can_manage: bool) -> str:
+    """Учитываем видимые данные и доступность меню без зависимости от времени записи."""
+    data = json.dumps([can_manage, results], default=vars, separators=(",", ":"))
+    return sha256(data.encode()).hexdigest()

@@ -16,6 +16,11 @@ function fitTeamActions(row) {
 const actionObserver = new ResizeObserver(entries => {
   for (const { target } of entries) fitTeamActions(target);
 });
-const actionRows = document.querySelectorAll(".team-actions");
-for (const row of actionRows) actionObserver.observe(row);
-document.fonts.ready.then(() => actionRows.forEach(fitTeamActions));
+document.addEventListener("htmx:load", (event) => {
+  for (const row of event.detail.elt.querySelectorAll(".team-actions")) actionObserver.observe(row);
+});
+document.addEventListener("htmx:beforeCleanupElement", (event) => {
+  const row = event.detail.elt;
+  if (row.matches(".team-actions")) actionObserver.unobserve(row);
+});
+document.fonts.ready.then(() => document.querySelectorAll(".team-actions").forEach(fitTeamActions));

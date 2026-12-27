@@ -1,5 +1,7 @@
 {% load i18n event_time %}
-<section class="race-results" aria-labelledby="results-title">
+<section class="race-results" aria-labelledby="results-title"
+         hx-get="{% url 'race_detail' season.pk race.pk %}?results_version={{ results_version }}"
+         hx-trigger="every 10s" hx-swap="outerHTML">
   <h2 id="results-title">{% translate "Race results" %}</h2>
   {% if results %}
     <div class="results-scroll" tabindex="0" role="region" aria-labelledby="results-title">
