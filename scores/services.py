@@ -5,7 +5,7 @@ from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q, QuerySet
+from django.db.models import F, Q, QuerySet, Sum
 from django.utils.translation import gettext as _
 
 from accounts import mojang
@@ -366,3 +366,39 @@ def results_version(results: list[RaceResult], *, can_manage: bool) -> str:
     """Учитываем видимые данные и доступность меню без зависимости от времени записи."""
     data = json.dumps([can_manage, results], default=vars, separators=(",", ":"))
     return sha256(data.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class SeasonResult:
+    place: int
+    account_id: int
+    player: str
+    points: int
+
+
+def season_results(season: Season) -> list[SeasonResult]:
+    """Суммируем сохранённые очки всех гонок, включая архивные."""
+    totals = (
+        ScoreEntry.objects.filter(race__season=season)
+        .exclude(roster__game_role=GameRole.PIT_STOPPER)
+        .values("account_id", nickname=F("account__nickname"), uuid=F("account__uuid"))
+        .annotate(total=Sum("points"))
+    )
+    ordered = sorted(
+        totals,
+        key=lambda row: (
+            -row["total"],
+            not row["nickname"],
+            (row["nickname"] or "").casefold(),
+            row["account_id"],
+        ),
+    )
+    return [
+        SeasonResult(
+            place=place,
+            account_id=row["account_id"],
+            player=(row["nickname"] or row["uuid"]) if row["uuid"] else _("Anonymous player"),
+            points=row["total"],
+        )
+        for place, row in enumerate(ordered, start=1)
+    ]
