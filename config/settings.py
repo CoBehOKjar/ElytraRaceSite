@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     "accounts",
     "seasons",
     "teams",
+    "scores",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",

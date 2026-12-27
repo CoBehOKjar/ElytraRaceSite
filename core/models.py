@@ -10,6 +10,7 @@ class AuditLog(models.Model):
     """Журнал действий. Записи добавляются вместе с изменением объекта."""
 
     actor_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    actor_api_key = models.ForeignKey("ApiKey", on_delete=models.SET_NULL, null=True)
     action = models.CharField(max_length=64)
     object_type = models.CharField(max_length=64)
     object_id = models.BigIntegerField(null=True)
@@ -39,3 +40,47 @@ class RulesVersion(models.Model):
 
     def __str__(self) -> str:
         return f"rules_version #{self.pk}"
+
+
+class ApiKey(models.Model):
+    name = models.TextField()
+    prefix = models.TextField(unique=True)
+    key_hash = models.TextField(unique=True)
+    can_read = models.BooleanField()
+    can_write_scores = models.BooleanField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    created_at = models.BigIntegerField(default=now_ts)
+    last_used_at = models.BigIntegerField(null=True)
+    revoked_at = models.BigIntegerField(null=True)
+
+    class Meta:
+        db_table = "api_key"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(can_read__in=[False, True]), name="api_key_read_valid"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(can_write_scores__in=[False, True]), name="api_key_write_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.prefix})"
+
+
+class IdempotencyKey(models.Model):
+    api_key = models.ForeignKey(ApiKey, on_delete=models.CASCADE)
+    key = models.TextField()
+    request_hash = models.TextField()
+    response_status = models.IntegerField()
+    response_body = models.TextField()
+    created_at = models.BigIntegerField(default=now_ts)
+
+    class Meta:
+        db_table = "idempotency_key"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["api_key", "key"], name="idempotency_per_api_key")
+        ]
+
+    def __str__(self) -> str:
+        return f"idempotency_key #{self.pk}"
