@@ -15,7 +15,6 @@ from django.utils.translation import gettext as _
 from accounts.models import MinecraftAccount, User, UserRole
 from core.models import AuditLog, RulesVersion
 from core.time import now_ts, valid_timezone
-from scores.models import ScoreEntry
 from seasons.models import Race, Season
 from teams.models import Ban, ChangeRequest, Membership, Team
 
@@ -131,9 +130,9 @@ def _audit_object_name() -> Case:
         default=Coalesce("account__nickname", "user__display_name"),
     )
     score_player = Case(
-        When(account__uuid=None, then=Value(_("Anonymous player"))),
-        When(account__user__is_anonymized=True, then=Value(_("Anonymous player"))),
-        default=F("account__nickname"),
+        When(uuid=None, then=Value(_("Anonymous player"))),
+        When(user__is_anonymized=True, then=Value(_("Anonymous player"))),
+        default=F("nickname"),
     )
     # После исключения самой записи membership уже нет.
     kicked_user = User.objects.filter(pk=OuterRef("before__user_id"))
@@ -149,7 +148,9 @@ def _audit_object_name() -> Case:
         When(object_type="team", then=Team.objects.filter(pk=pk).values("name")),
         When(
             object_type="score_entry",
-            then=ScoreEntry.objects.filter(pk=pk).values(label=score_player),
+            then=MinecraftAccount.objects.filter(
+                pk=Coalesce(OuterRef("after__account_id"), OuterRef("before__account_id"))
+            ).values(label=score_player),
         ),
         When(
             object_type="change_request",

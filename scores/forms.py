@@ -6,6 +6,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import MinecraftAccount
+from core.templatetags.event_time import race_time
+from scores.models import ScoreEntry
 from scores.services import result_accounts
 from seasons.models import Race
 
@@ -55,9 +57,18 @@ class ResultForm(forms.Form):
         widget=forms.TextInput(attrs={"placeholder": "00:00:000"}),
     )
 
-    def __init__(self, *args: Any, race: Race, **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, race: Race, entry: ScoreEntry | None = None, **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["account"].queryset = result_accounts(race)
+        players = result_accounts(race)
+        if entry is not None:
+            players = players.filter(pk=entry.account_id)
+            self.fields["account"].disabled = True
+            self.initial.update(account=entry.account_id, time_ticks=race_time(entry.time_ticks))
+            if race.status == Race.Status.FINISHED:
+                self.initial["penalty_ticks"] = race_time(entry.penalty_ticks)
+        self.fields["account"].queryset = players
         self.fields["time_ticks"].required = race.status != Race.Status.FINISHED
 
     def clean(self) -> dict[str, Any]:

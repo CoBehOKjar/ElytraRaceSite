@@ -8,6 +8,7 @@ from core.time import now_ts
 from scores.forms import RaceTimeField
 from scores.services import store_result
 from seasons.models import Race
+from teams.models import GameRole
 from tests.factories import (
     make_account,
     make_membership,
@@ -268,3 +269,33 @@ def test_unit_suffixes_on_manual_result(client: Client) -> None:
     assert client.post(result_url(race), data).status_code == 302
     entry = race.scores.get()
     assert (entry.time_ticks, entry.penalty_ticks) == (8600, 1)
+
+
+def test_result_picker_excludes_pit_stoppers_even_with_scores(client: Client) -> None:
+    actor = make_user(role="organizer")
+    client.force_login(actor)
+    race = make_race(make_season(), status=Race.Status.FINISHED)
+    team = make_team(race.season)
+    racer = make_account(nickname="SkyRacer")
+    reserve = make_account(nickname="PitCrew")
+    pilot = make_membership(team, account=racer)
+    pit = make_membership(team, account=reserve, game_role=GameRole.PIT_STOPPER)
+    url = result_url(race)
+    page = client.get(url).text
+    assert racer.nickname in page and reserve.nickname not in page
+    rejected = client.post(url, {"account": reserve.pk, "time_ticks": "5s"})
+    assert "account" in rejected.context["form"].errors
+    assert not race.roster.exists()
+
+    result = store_result(race=race, account=reserve, actor=actor, time_ticks=50)
+    pilot.game_role = GameRole.PIT_STOPPER
+    pilot.save()
+    pit.game_role = GameRole.RACER
+    pit.save()
+    page = client.get(url).text
+    assert racer.nickname in page and reserve.nickname not in page
+    rejected = client.post(url, {"account": reserve.pk, "penalty_ticks": "1s"})
+    assert "account" in rejected.context["form"].errors
+    result.refresh_from_db()
+    assert result.penalty_ticks == 0
+    assert client.post(url, {"account": racer.pk, "time_ticks": "5s"}).status_code == 302

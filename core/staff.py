@@ -21,7 +21,8 @@ from core.forms import AuditFilters, BanForm, BanTargetForm
 from core.htmx import is_htmx
 from core.services import filter_audit, has_role, staff_audit_entries, staff_bans
 from scores.forms import ResultForm
-from scores.services import save_manual_result
+from scores.models import ScoreEntry
+from scores.services import delete_result, save_manual_result
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.models import Race, Season
 from seasons.services import (
@@ -34,7 +35,7 @@ from seasons.services import (
     visible_races,
     visible_seasons,
 )
-from teams.models import Membership
+from teams.models import GameRole, Membership
 from teams.services import decide_request, issue_ban, pending_requests, revoke_ban
 
 
@@ -191,32 +192,57 @@ def season_settings(request: HttpRequest, season_id: int | None = None) -> HttpR
 @role_required(EVENTS.minimum)
 @require_http_methods(["GET", "POST"])
 @never_cache
-def race_result(request: HttpRequest, season_id: int, race_id: int) -> HttpResponse:
+def race_result(
+    request: HttpRequest, season_id: int, race_id: int, entry_id: int | None = None
+) -> HttpResponse:
     race = get_object_or_404(
         visible_races().select_related("season"),
         pk=race_id,
         season_id=season_id,
         season__archived_at=None,
     )
-    form = ResultForm(request.POST if request.method == "POST" else None, race=race)
+    entry = None
+    if entry_id is not None:
+        entry = get_object_or_404(
+            race.scores.exclude(roster__game_role=GameRole.PIT_STOPPER), pk=entry_id
+        )
+    form = ResultForm(request.POST if request.method == "POST" else None, race=race, entry=entry)
     if form.is_valid():
         try:
-            save_manual_result(race=race, actor=request.user, **form.cleaned_data)
-        except Race.DoesNotExist as exc:
+            save_manual_result(
+                race=race, actor=request.user, entry_id=entry_id, **form.cleaned_data
+            )
+        except (Race.DoesNotExist, ScoreEntry.DoesNotExist) as exc:
             raise Http404 from exc
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
             messages.success(request, gettext("Result saved."))
+            if entry is not None:
+                return redirect("race_detail", season_id, race_id)
             return redirect("staff:race_result", season_id, race_id)
     return _render_tab(
         request,
         EVENTS,
         template="scores/result_form.html",
+        editing=entry is not None,
         race=race,
         form=form,
         finished=race.status == Race.Status.FINISHED,
     )
+
+
+@role_required(EVENTS.minimum)
+@require_POST
+def remove_result(
+    request: HttpRequest, season_id: int, race_id: int, entry_id: int
+) -> HttpResponse:
+    try:
+        delete_result(season_id=season_id, race_id=race_id, entry_id=entry_id, actor=request.user)
+    except (Race.DoesNotExist, ScoreEntry.DoesNotExist) as exc:
+        raise Http404 from exc
+    messages.success(request, gettext("Result deleted."))
+    return redirect("race_detail", season_id, race_id)
 
 
 @role_required(EVENTS.minimum)
@@ -423,6 +449,16 @@ urlpatterns = [
     path("events/<int:season_id>/races/<int:race_id>/status/", event_status, name="race_status"),
     path("events/<int:season_id>/races/new/", race_settings, name="race_create"),
     path("events/<int:season_id>/races/<int:race_id>/edit/", race_settings, name="race_edit"),
+    path(
+        "events/<int:season_id>/races/<int:race_id>/result/<int:entry_id>/edit/",
+        race_result,
+        name="edit_result",
+    ),
+    path(
+        "events/<int:season_id>/races/<int:race_id>/result/<int:entry_id>/delete/",
+        remove_result,
+        name="delete_result",
+    ),
     path("events/<int:season_id>/races/<int:race_id>/result/", race_result, name="race_result"),
     path("events/new/", season_settings, name="season_create"),
     path("events/<int:season_id>/edit/", season_settings, name="season_edit"),

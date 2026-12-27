@@ -23,13 +23,27 @@ def _active_members(race: Race, at: int) -> QuerySet[Membership]:
     )
 
 
+def _roster_fixed(race: Race) -> bool:
+    # Журнал сохраняет факт фиксации даже для пустого снимка после удаления всех строк.
+    return (
+        race.scores.exists()
+        or AuditLog.objects.filter(
+            object_type="score_entry",
+            action="score_change",
+            before__race_id=race.pk,
+            after__isnull=True,
+        ).exists()
+    )
+
+
 def result_accounts(race: Race) -> QuerySet[MinecraftAccount]:
-    if race.scores.exists():
-        eligible = Q(pk__in=race.roster.values("account_id")) | Q(
-            pk__in=race.scores.values("account_id")
-        )
+    if _roster_fixed(race):
+        racers = race.roster.filter(game_role=GameRole.RACER)
+        outsiders = race.scores.filter(roster__isnull=True)
+        eligible = Q(pk__in=racers.values("account_id")) | Q(pk__in=outsiders.values("account_id"))
     else:
-        eligible = Q(pk__in=_active_members(race, now_ts()).values("account_id"))
+        racers = _active_members(race, now_ts()).filter(game_role=GameRole.RACER)
+        eligible = Q(pk__in=racers.values("account_id"))
     return MinecraftAccount.objects.filter(eligible).order_by("nickname", "pk")
 
 
@@ -128,8 +142,7 @@ def store_result(
             raise PermissionDenied
         _validate_penalty(race, penalty_ticks)
 
-    # Даже пустой состав зафиксирован, если уже есть результат.
-    if not race.scores.exists():
+    if not _roster_fixed(race):
         _snapshot_roster(race, at)
 
     entry = race.scores.select_related("account", "roster").filter(account=account).first()
@@ -147,7 +160,7 @@ def store_result(
     entry.source = source
     entry.created_by_user = actor if isinstance(actor, User) else None
     entry.created_by_key = actor if isinstance(actor, ApiKey) else None
-    _save_standings(entry, before, actor, at)
+    _save_standings(entry.race, actor, at, entry, before)
     return entry
 
 
@@ -166,8 +179,11 @@ def save_manual_result(
     account: MinecraftAccount,
     time_ticks: int | None,
     penalty_ticks: int | None,
+    entry_id: int | None = None,
 ) -> ScoreEntry:
     race = visible_races().get(pk=race.pk, season_id=race.season_id, season__archived_at=None)
+    if entry_id is not None:
+        race.scores.get(pk=entry_id, account=account)
     if not result_accounts(race).filter(pk=account.pk).exists():
         raise ValidationError(_("Choose a player from the current list."))
     if time_ticks is not None:
@@ -195,8 +211,32 @@ def set_penalty(*, entry: ScoreEntry, actor: User, penalty_ticks: int) -> ScoreE
 
     before = _score_state(entry)
     entry.penalty_ticks = penalty_ticks
-    _save_standings(entry, before, actor, now_ts())
+    _save_standings(entry.race, actor, now_ts(), entry, before)
     return entry
+
+
+@transaction.atomic
+def delete_result(*, race_id: int, season_id: int, entry_id: int, actor: User) -> None:
+    if not has_role(User.objects.get(pk=actor.pk), User.Role.ORGANIZER):
+        raise PermissionDenied
+    race = (
+        visible_races()
+        .select_related("season")
+        .get(pk=race_id, season_id=season_id, season__archived_at=None)
+    )
+    entry = race.scores.get(pk=entry_id)
+    at = now_ts()
+    AuditLog.objects.create(
+        actor_user=actor,
+        action="score_change",
+        object_type="score_entry",
+        object_id=entry.pk,
+        before=_score_state(entry),
+        after=None,
+        created_at=at,
+    )
+    entry.delete()
+    _save_standings(race, actor, at)
 
 
 def _finish_order(entry: ScoreEntry) -> tuple[bool, int, bool, str, int]:
@@ -211,12 +251,19 @@ def _finish_order(entry: ScoreEntry) -> tuple[bool, int, bool, str, int]:
 
 
 def _save_standings(
-    changed: ScoreEntry, before: dict[str, object] | None, actor: User | ApiKey, at: int
+    race: Race,
+    actor: User | ApiKey,
+    at: int,
+    changed: ScoreEntry | None = None,
+    before: dict[str, object] | None = None,
 ) -> None:
-    race = changed.race
     rules = dict(race.season.points_rules.values_list("place", "points"))
-    entries = list(race.scores.exclude(pk=changed.pk).select_related("account", "roster"))
-    entries.append(changed)
+    scores = race.scores.select_related("account", "roster")
+    if changed is not None:
+        scores = scores.exclude(pk=changed.pk)
+    entries = list(scores)
+    if changed is not None:
+        entries.append(changed)
     entries.sort(key=_finish_order)
 
     # Вне состава нумерация начинается с 1000, но места не должны пересекаться.
@@ -278,6 +325,8 @@ def recalculate_season_points(*, season: Season, actor: User) -> None:
 
 @dataclass(frozen=True)
 class RaceResult:
+    entry_id: int
+    editable: bool
     place: int
     player: str
     team_name: str | None
@@ -297,6 +346,8 @@ def race_results(race: Race) -> list[RaceResult]:
         player = (account.nickname or account.uuid) if account.uuid else _("Anonymous player")
         results.append(
             RaceResult(
+                entry_id=entry.pk,
+                editable=roster is None or roster.game_role == GameRole.RACER,
                 place=entry.place,
                 player=player,
                 team_name=roster.team_name if roster else None,

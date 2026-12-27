@@ -46,7 +46,7 @@
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 
-.results-table tr:first-child:not(.outside-roster) .result-place { background: var(--accent); color: var(--bg); }
+.results-table tr:first-child:not(.outside-roster) .result-place { background: #f5c542; color: var(--bg); }
 .results-table tr:nth-child(2):not(.outside-roster) .result-place { background: #c9d3db; color: var(--bg); }
 .results-table tr:nth-child(3):not(.outside-roster) .result-place { background: #c98a4b; color: var(--bg); }
 .outside-roster .result-place { background: #732f37; }
@@ -58,13 +58,6 @@
   gap: 12px;
   font-weight: 500;
   cursor: help;
-}
-
-.result-color {
-  width: 16px;
-  height: 16px;
-  border: 1px solid #ffffff59;
-  border-radius: 50%;
 }
 
 .result-team {
@@ -90,9 +83,12 @@
   content: "";
   position: absolute;
   top: 100%;
-  left: 14px;
+  left: 23px;
   border: 6px solid transparent;
   border-top-color: var(--accent);
 }
 
 .result-player:is(:hover, :focus) .result-team { opacity: 1; }
+
+.results-table .result-actions { width: 1%; padding-block: 8px; white-space: normal; }
+.result-actions .member-actions .edit-result { color: var(--text); }

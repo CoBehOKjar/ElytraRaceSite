@@ -11,6 +11,7 @@
             <th scope="col" class="num">{% translate "Points" %}</th>
             <th scope="col" class="num">{% translate "Time" %}</th>
             <th scope="col" class="num">{% translate "Time penalty" %}</th>
+            {% if race_statuses %}<th scope="col" aria-label="{% translate 'Result actions' %}"></th>{% endif %}
           </tr>
         </thead>
         <tbody>
@@ -26,7 +27,7 @@
               <td>
                 {% if result.team_color %}
                   <span class="result-player" tabindex="0" aria-describedby="team-{{ forloop.counter }}">
-                    <span class="result-color" style="background-color: {{ result.team_color }}" aria-hidden="true"></span>
+                    <span class="team-color" style="background-color: {{ result.team_color }}" aria-hidden="true"></span>
                     <bdi>{{ result.player }}</bdi>
                     <span class="result-team" role="tooltip" id="team-{{ forloop.counter }}"><bdi>{{ result.team_name }}</bdi></span>
                   </span>
@@ -37,6 +38,7 @@
               <td class="num"><b>{{ result.points }}</b></td>
               <td class="num">{{ result.time_ticks|race_time }}</td>
               <td class="num">{{ result.penalty_ticks|race_time }}</td>
+              {% if race_statuses %}<td class="result-actions">{% include "scores/result_actions.html" %}</td>{% endif %}
             </tr>
           {% endfor %}
         </tbody>

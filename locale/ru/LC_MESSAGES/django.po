@@ -1921,3 +1921,19 @@ msgstr "Вне состава гонки"
 
 msgid "No results yet."
 msgstr "Результатов пока нет."
+
+msgid "Result actions"
+msgstr "Действия с результатом"
+
+msgid "Edit result"
+msgstr "Редактировать результат"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Result deleted."
+msgstr "Результат удалён."
+
+#, python-format
+msgid "Delete the result for <bdi>%(player)s</bdi> (%(time)s)? Places and points will be recalculated."
+msgstr "Удалить результат игрока <bdi>%(player)s</bdi> (%(time)s)? Места и очки будут пересчитаны."

@@ -55,6 +55,7 @@ def test_public_results_use_snapshot_and_current_names(
     assert "PrivateAuthor" not in html and winner.uuid not in html
     assert html.count('role="tooltip"') == 2
     assert html.count("&lt;Comets&gt;") == 2 and "<Comets>" not in html
+    assert html.count('class="team-color"') == 2
     assert html.count(TEAM_COLOR_HEX["blue"]) == 2
     assert "<b>25</b>" in html and html.count("<b>0</b>") == 3
     assert "01:02:100" in html and "00:00:250" in html and "00:00:000" in html

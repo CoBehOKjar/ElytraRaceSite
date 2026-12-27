@@ -1,0 +1,21 @@
+{% load i18n event_time %}
+<button type="button" class="btn btn--dark btn--sm member-toggle" popovertarget="result-actions-{{ result.entry_id }}"
+        aria-label="{% translate 'Result actions' %} — {{ result.player }}">
+  <span aria-hidden="true">•••</span>
+</button>
+<div popover class="member-actions" id="result-actions-{{ result.entry_id }}">
+  <strong><bdi>{{ result.player }}</bdi></strong>
+  {% if result.editable %}
+    <form method="get" action="{% url 'staff:edit_result' season.pk race.pk result.entry_id %}">
+      <button type="submit" class="edit-result">{% translate "Edit" %}</button>
+    </form>
+  {% endif %}
+  <button type="button" popovertarget="delete-result-{{ result.entry_id }}">{% translate "Delete" %}</button>
+</div>
+<form popover id="delete-result-{{ result.entry_id }}" class="kick-confirm" method="post"
+      action="{% url 'staff:delete_result' season.pk race.pk result.entry_id %}">
+  {% csrf_token %}
+  <p>{% blocktranslate with player=result.player time=result.time_ticks|race_time %}Delete the result for <bdi>{{ player }}</bdi> ({{ time }})? Places and points will be recalculated.{% endblocktranslate %}</p>
+  <button type="submit" class="btn btn--danger btn--sm"><span>{% translate "Confirm deletion" %}</span></button>
+  <button type="button" class="btn btn--ghost btn--sm" popovertarget="delete-result-{{ result.entry_id }}" popovertargetaction="hide"><span>{% translate "Cancel" %}</span></button>
+</form>

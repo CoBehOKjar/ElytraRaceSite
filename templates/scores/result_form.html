@@ -1,6 +1,6 @@
 {% extends "seasons/manage.html" %}
 {% load i18n static %}
-{% block title %}{% translate "Enter result" %} · {{ race.name }} · ElytraRace{% endblock %}
+{% block title %}{% if editing %}{% translate "Edit result" %}{% else %}{% translate "Enter result" %}{% endif %} · {{ race.name }} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
   <script defer src="{% static 'js/race-time.js' %}"></script>
@@ -8,7 +8,7 @@
 {% endblock %}
 {% block staff_content %}
 <div class="season-actions">
-  <h2>{% translate "Enter result" %}</h2>
+  <h2>{% if editing %}{% translate "Edit result" %}{% else %}{% translate "Enter result" %}{% endif %}</h2>
   <a class="btn btn--ghost btn--sm" href="{% url 'staff:events' %}"><span>{% translate "Seasons and races" %}</span></a>
 </div>
 <form method="post" class="season-settings">
