@@ -1937,3 +1937,18 @@ msgstr "Результат удалён."
 #, python-format
 msgid "Delete the result for <bdi>%(player)s</bdi> (%(time)s)? Places and points will be recalculated."
 msgstr "Удалить результат игрока <bdi>%(player)s</bdi> (%(time)s)? Места и очки будут пересчитаны."
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "Copy"
+msgstr "Копировать"
+
+msgid "Could not load CSV. Try again."
+msgstr "Не удалось загрузить CSV. Попробуйте ещё раз."
+
+msgid "Copy the selected text"
+msgstr "Скопируйте выделенный текст"

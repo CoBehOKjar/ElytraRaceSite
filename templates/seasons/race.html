@@ -3,6 +3,8 @@
 {% block head %}
   {{ block.super }}
   <script defer src="{% static 'js/live-updates.js' %}"></script>
+  {% if not race_statuses %}<script defer src="{% static 'js/event-status.js' %}"></script>{% endif %}
+  <script defer src="{% static 'js/results-csv.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/results.css' %}">
 {% endblock %}
 {% block title %}{{ race.name }} · {{ season.name }} · ElytraRace{% endblock %}

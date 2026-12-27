@@ -1,5 +1,13 @@
 .race-results { margin-top: 32px; }
-.race-results h2 { margin: 0 0 20px; font-size: 24px; }
+.results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.race-results h2 { margin: 0; font-size: 24px; }
 .race-results p { color: var(--muted); }
 
 .results-scroll {
@@ -92,3 +100,28 @@
 
 .results-table .result-actions { width: 1%; padding-block: 8px; white-space: normal; }
 .result-actions .member-actions .edit-result { color: var(--text); }
+
+.csv-toggle { margin-left: auto; gap: 10px; }
+.btn.csv-toggle:is(:hover, :active) { transform: skewX(var(--skew)); }
+.csv-toggle::after {
+  content: "";
+  border-inline: 5px solid transparent;
+  border-top: 6px solid currentColor;
+  transform: skewX(12deg);
+}
+.csv-toggle:has(+ .csv-menu:popover-open)::after { transform: skewX(12deg) rotate(180deg); }
+.csv-menu button, .csv-menu a {
+  display: block;
+  padding: 10px 18px;
+  color: var(--text);
+  font: 15px/1.55 var(--font);
+  text-decoration: none;
+  border-left: 4px solid transparent;
+}
+.csv-menu a:is(:hover, :focus-visible) { background: #323d47; border-left-color: var(--accent); }
+.csv-menu [role="status"]:not(:empty), .csv-menu label:not([hidden]) {
+  display: block;
+  padding: 6px 18px;
+  font-size: 14px;
+}
+.csv-menu textarea { display: block; width: 100%; margin-top: 6px; }

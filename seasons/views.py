@@ -12,6 +12,7 @@ from accounts.models import UserRole
 from core.htmx import is_htmx
 from core.services import has_role
 from core.time import now_ts
+from scores.exports import race_csv
 from scores.services import race_results, results_version
 from seasons.models import Race, Season
 from seasons.services import (
@@ -111,6 +112,15 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
             "race_statuses": Race.Status.choices if can_manage else None,
         },
     )
+
+
+@require_safe
+@never_cache
+def race_results_csv(request: HttpRequest, season_id: int, race_id: int) -> HttpResponse:
+    race = get_object_or_404(
+        visible_races(), pk=race_id, season_id=season_id, season__archived_at=None
+    )
+    return race_csv(race)
 
 
 @require_safe

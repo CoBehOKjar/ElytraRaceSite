@@ -45,6 +45,11 @@ urlpatterns = [
     path(
         "seasons/<int:season_id>/races/<int:race_id>/", season_views.race_detail, name="race_detail"
     ),
+    path(
+        "seasons/<int:season_id>/races/<int:race_id>/results.csv",
+        season_views.race_results_csv,
+        name="race_results_csv",
+    ),
     path("races/<int:race_id>/track.webp", season_views.track_image, name="track_image"),
     path("seasons/<int:season_id>/teams/new/", team_create, name="team_create"),
     path("seasons/<int:season_id>/teams/<int:team_id>/edit/", team_edit, name="team_edit"),
