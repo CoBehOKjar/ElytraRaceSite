@@ -1,8 +1,11 @@
+from uuid import UUID
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils.translation import gettext as _
 
+from accounts import mojang
 from accounts.models import MinecraftAccount, User
 from core.models import ApiKey, AuditLog
 from core.services import has_role
@@ -60,6 +63,40 @@ def _score_state(entry: ScoreEntry) -> dict[str, object]:
         "points": entry.points,
         "source": entry.source,
     }
+
+
+def store_result_by_uuid(*, race: Race, uuid: str, actor: ApiKey, time_ticks: int) -> ScoreEntry:
+    """Найти ник до транзакции. При записи store_result повторно проверит ключ и гонку."""
+    if (
+        not isinstance(actor, ApiKey)
+        or not ApiKey.objects.filter(pk=actor.pk, can_write_scores=True, revoked_at=None).exists()
+    ):
+        raise PermissionDenied
+    race = Race.objects.select_related("season").get(pk=race.pk)
+    if nearest_race(race.season) != race:
+        raise PermissionDenied
+    if time_ticks < 0:
+        raise ValidationError(_("Race time cannot be negative."))
+
+    try:
+        parsed = UUID(uuid)
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise ValidationError(_("Minecraft account not found. Check the UUID.")) from exc
+    if uuid.lower() not in (parsed.hex, str(parsed)):
+        raise ValidationError(_("Minecraft account not found. Check the UUID."))
+    uuid = parsed.hex
+
+    profile = None
+    if not MinecraftAccount.objects.filter(uuid=uuid).values_list("nickname", flat=True).first():
+        profile = mojang.by_uuid(uuid)
+
+    with transaction.atomic():
+        account, _created = MinecraftAccount.objects.get_or_create(uuid=uuid)
+        if not account.nickname and isinstance(profile, mojang.Profile):
+            account.nickname = profile.nickname
+            account.nickname_synced_at = now_ts()
+            account.save(update_fields=["nickname", "nickname_synced_at"])
+        return store_result(race=race, account=account, actor=actor, time_ticks=time_ticks)
 
 
 @transaction.atomic

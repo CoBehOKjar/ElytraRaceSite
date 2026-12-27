@@ -1894,3 +1894,6 @@ msgstr "Можно ввести секунды (5s или 430с) или милл
 
 msgid "Enter a time below 100 minutes."
 msgstr "Введите время меньше 100 минут."
+
+msgid "Race time cannot be negative."
+msgstr "Время гонки не может быть отрицательным."
