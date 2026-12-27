@@ -15,6 +15,7 @@ from django.utils.translation import gettext as _
 from accounts.models import MinecraftAccount, User, UserRole
 from core.models import AuditLog, RulesVersion
 from core.time import now_ts, valid_timezone
+from scores.models import ScoreEntry
 from seasons.models import Race, Season
 from teams.models import Ban, ChangeRequest, Membership, Team
 
@@ -129,6 +130,11 @@ def _audit_object_name() -> Case:
         When(user__is_anonymized=True, then=Value(_("Anonymous player"))),
         default=Coalesce("account__nickname", "user__display_name"),
     )
+    score_player = Case(
+        When(account__uuid=None, then=Value(_("Anonymous player"))),
+        When(account__user__is_anonymized=True, then=Value(_("Anonymous player"))),
+        default=F("account__nickname"),
+    )
     # После исключения самой записи membership уже нет.
     kicked_user = User.objects.filter(pk=OuterRef("before__user_id"))
     kicked_account = MinecraftAccount.objects.filter(pk=OuterRef("before__account_id"))
@@ -141,6 +147,10 @@ def _audit_object_name() -> Case:
         When(object_type="season", then=Season.objects.filter(pk=pk).values("name")),
         When(object_type="race", then=Race.objects.filter(pk=pk).values("name")),
         When(object_type="team", then=Team.objects.filter(pk=pk).values("name")),
+        When(
+            object_type="score_entry",
+            then=ScoreEntry.objects.filter(pk=pk).values(label=score_player),
+        ),
         When(
             object_type="change_request",
             then=ChangeRequest.objects.filter(pk=pk).values("team__name"),
@@ -165,8 +175,12 @@ def filter_audit(
 ) -> QuerySet[AuditLog]:
     if action:
         entries = entries.filter(action=action)
-    if actor:
-        entries = entries.filter(actor_user_id=None if actor == "unknown" else int(actor))
+    if actor == "unknown":
+        entries = entries.filter(actor_user=None, actor_api_key=None)
+    elif actor.startswith("key:"):
+        entries = entries.filter(actor_api_key_id=int(actor.removeprefix("key:")))
+    elif actor:
+        entries = entries.filter(actor_user_id=int(actor))
     if object_type:
         entries = entries.filter(object_type=object_type)
     if object_id is not None:
@@ -181,7 +195,7 @@ def filter_audit(
             created_at__lt=datetime.combine(tomorrow, time.min, tz).timestamp()
         )
     return (
-        entries.select_related("actor_user")
+        entries.select_related("actor_user", "actor_api_key")
         .annotate(
             object_name=_audit_object_name(),
             active_ban=Exists(

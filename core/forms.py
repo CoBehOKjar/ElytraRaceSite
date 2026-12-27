@@ -5,8 +5,8 @@ from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import User
-from core.models import AuditLog
-from core.templatetags.audit import audit_action, audit_author, audit_object
+from core.models import ApiKey, AuditLog
+from core.templatetags.audit import audit_action, audit_author, audit_key, audit_object
 from seasons.models import Season
 from seasons.services import visible_seasons
 
@@ -44,7 +44,11 @@ class AuditFilters(forms.Form):
                 # В option нельзя вставить bdi. Изолируем направление имени символами FSI и PDI.
                 label = f"\u2068{label}\u2069 | №{user.pk}"
             choices.append((str(user.pk), label))
-        if entries.filter(actor_user=None).exists():
+        keys = ApiKey.objects.filter(pk__in=entries.values("actor_api_key_id")).order_by(
+            "name", "pk"
+        )
+        choices.extend((f"key:{key.pk}", audit_key(key)) for key in keys)
+        if entries.filter(actor_user=None, actor_api_key=None).exists():
             choices.append(("unknown", audit_author(None)))
         self.fields["actor"].choices = choices
 

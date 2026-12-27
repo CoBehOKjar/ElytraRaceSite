@@ -5,6 +5,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 
 from accounts.models import User
+from core.models import ApiKey
 
 register = template.Library()
 
@@ -49,6 +50,11 @@ def audit_author(user: User | None) -> str:
 
 
 @register.filter
+def audit_key(key: ApiKey) -> str:
+    return f"{_('API key')} \u2068{key.name}\u2069 | №{key.pk}"
+
+
+@register.filter
 def audit_action(value: str) -> str:
     return _(ACTIONS[value]) if value in ACTIONS else value
 
@@ -58,6 +64,30 @@ def audit_object(value: str) -> str:
     return _(OBJECTS[value]) if value in OBJECTS else value
 
 
+def _race_time(ticks: int) -> str:
+    seconds, milliseconds = divmod(ticks * 50, 1000)
+    minutes, seconds = divmod(seconds, 60)
+    return f"{minutes:02}:{seconds:02}:{milliseconds:03}"
+
+
 @register.filter
-def audit_snapshot(value: object) -> str:
+def audit_snapshot(value: object, object_type: str = "") -> str:
+    if object_type == "score_entry" and isinstance(value, dict):
+        fields = ("race_id", "account_id", "time_ticks", "penalty_ticks", "place", "points")
+        if value.get("source") in ("manual", "api") and all(
+            isinstance(value.get(field), int) for field in fields
+        ):
+            place = "999+" if value.get("roster_id") is None else str(value["place"])
+            source = _("Via API") if value["source"] == "api" else _("Manual entry")
+            return "\n".join(
+                (
+                    f"{_('Race')} №{value['race_id']}",
+                    f"{_('Minecraft account')} №{value['account_id']}",
+                    f"{_('Race time')} · {_race_time(value['time_ticks'])}",
+                    f"{_('Time penalty')} · {_race_time(value['penalty_ticks'])}",
+                    f"{_('Place')} · {place}",
+                    f"{_('Points')} · {value['points']}",
+                    f"{_('Result source')} · {source}",
+                )
+            )
     return "—" if value is None else json.dumps(value, ensure_ascii=False, indent=2)

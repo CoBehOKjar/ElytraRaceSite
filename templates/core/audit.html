@@ -40,16 +40,22 @@
             <td>{{ entry.created_at|notification_date:user.timezone|date:"d.m.Y" }}<br>
               {{ entry.created_at|player_time:user.timezone }}
             </td>
-            <td><bdi>{{ entry.actor_user|audit_author }}</bdi>{% if entry.actor_user and not entry.actor_user.is_anonymized %} | №{{ entry.actor_user_id }}{% endif %}</td>
+            <td>
+              {% if entry.actor_api_key %}
+                {{ entry.actor_api_key|audit_key }}
+              {% else %}
+                <bdi>{{ entry.actor_user|audit_author }}</bdi>{% if entry.actor_user and not entry.actor_user.is_anonymized %} | №{{ entry.actor_user_id }}{% endif %}
+              {% endif %}
+            </td>
             <td>{{ entry.action|audit_action }}</td>
             <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}{% if entry.object_name %}<br><bdi>{{ entry.object_name }}</bdi>{% endif %}</td>
             <td>
               <details>
                 <summary>{% translate "Details" %}</summary>
                 <strong>{% translate "Before" %}</strong>
-                <pre>{{ entry.before|audit_snapshot }}</pre>
+                <pre>{{ entry.before|audit_snapshot:entry.object_type }}</pre>
                 <strong>{% translate "After" %}</strong>
-                <pre>{{ entry.after|audit_snapshot }}</pre>
+                <pre>{{ entry.after|audit_snapshot:entry.object_type }}</pre>
               </details>
               {% if entry.object_type == "ban" and entry.action == "ban" and entry.active_ban %}
                 {% include "core/unban.html" with ban_id=entry.object_id %}

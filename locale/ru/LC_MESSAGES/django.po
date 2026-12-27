@@ -1897,3 +1897,15 @@ msgstr "Введите время меньше 100 минут."
 
 msgid "Race time cannot be negative."
 msgstr "Время гонки не может быть отрицательным."
+
+msgid "API key"
+msgstr "API-ключ"
+
+msgid "Via API"
+msgstr "Через API"
+
+msgid "Manual entry"
+msgstr "Вручную"
+
+msgid "Result source"
+msgstr "Источник результата"
