@@ -1,0 +1,48 @@
+{% load i18n event_time %}
+<section class="season-results" aria-labelledby="standings-title">
+  <h2 id="standings-title">{% translate "Season results" %}</h2>
+  {% if standings %}
+    <div class="results-scroll" tabindex="0" role="region" aria-labelledby="standings-title">
+      <table class="results-table" id="season-standings" aria-labelledby="standings-title">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Place" %}</th>
+            <th scope="col">{% translate "Player" %}</th>
+            <th scope="col" class="num">{% translate "Best time" %}</th>
+            <th scope="col" class="num">{% translate "Total points" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for result, player_teams in standings %}
+            <tr>
+              <td><span class="result-place">{{ result.place }}</span></td>
+              <td>
+                <div class="season-player">
+                  {% for team in player_teams %}
+                    <span class="result-player" tabindex="0" aria-describedby="standing-team-{{ result.place }}-{{ forloop.counter }}">
+                      <span class="team-color" style="background-color: {{ team.color }}" aria-hidden="true"></span>
+                      <span class="result-team" role="tooltip" id="standing-team-{{ result.place }}-{{ forloop.counter }}"><bdi>{{ team.name }}</bdi></span>
+                    </span>
+                  {% endfor %}
+                  <bdi>{{ result.player }}</bdi>
+                </div>
+              </td>
+              <td class="num">{{ result.best_time_ticks|race_time }}</td>
+              <td class="num"><b>{{ result.points }}</b></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if standings|length > 3 %}
+      <details class="standings-toggle">
+        <summary class="btn btn--ghost btn--sm" aria-controls="season-standings">
+          <span class="expand">{% translate "Expand" %}</span>
+          <span class="collapse">{% translate "Collapse" %}</span>
+        </summary>
+      </details>
+    {% endif %}
+  {% else %}
+    <p>{% translate "No results yet." %}</p>
+  {% endif %}
+</section>

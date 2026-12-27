@@ -13,7 +13,7 @@ from core.htmx import is_htmx
 from core.services import has_role
 from core.time import now_ts
 from scores.exports import race_csv
-from scores.services import race_results, results_version
+from scores.services import race_results, results_version, season_standings
 from seasons.models import Race, Season
 from seasons.services import (
     initial_race_preview,
@@ -80,6 +80,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             return HttpResponse(status=204, content_type="text/plain")
         return render(request, "seasons/team_list.html", context)
     context.update(
+        standings=season_standings(season),
         races=races,
         initial_race=initial,
         season_statuses=Season.Status.choices if can_manage else None,

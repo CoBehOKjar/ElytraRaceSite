@@ -3,6 +3,7 @@
 {% block title %}{{ season.name }} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/results.css' %}">
   {% if can_moderate %}{% include "core/table_assets.html" %}{% endif %}
   <script defer src="{% static 'js/live-updates.js' %}"></script>
   <script defer src="{% static 'js/team-actions.js' %}"></script>
@@ -17,6 +18,7 @@
 {% endif %}
 {% include "seasons/race_previews.html" %}
 <h1 class="season-caption"><bdi>{{ season.name }}</bdi> · {{ season.get_status_display }}</h1>
+{% include "scores/season_results.html" %}
 {% if queue %}{% include "core/request_queue.html" %}{% endif %}
 {% include "seasons/team_list.html" %}
 {% endblock %}

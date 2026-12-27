@@ -1952,3 +1952,18 @@ msgstr "Не удалось загрузить CSV. Попробуйте ещё 
 
 msgid "Copy the selected text"
 msgstr "Скопируйте выделенный текст"
+
+msgid "Season results"
+msgstr "Результаты сезона"
+
+msgid "Total points"
+msgstr "Сумма очков"
+
+msgid "Expand"
+msgstr "Развернуть"
+
+msgid "Collapse"
+msgstr "Свернуть"
+
+msgid "Best time"
+msgstr "Лучшее время"

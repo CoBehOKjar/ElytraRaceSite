@@ -5,7 +5,7 @@ from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import F, Q, QuerySet, Sum
+from django.db.models import F, Min, Q, QuerySet, Sum
 from django.utils.translation import gettext as _
 
 from accounts import mojang
@@ -56,6 +56,7 @@ def _snapshot_roster(race: Race, at: int) -> None:
             RaceRoster(
                 race=race,
                 team_id=member.team_id,
+                original_team_id=member.team_id,
                 team_name=member.team.name,
                 team_color=member.team.color,
                 user_id=member.user_id,
@@ -373,6 +374,7 @@ class SeasonResult:
     place: int
     account_id: int
     player: str
+    best_time_ticks: int
     points: int
 
 
@@ -382,7 +384,7 @@ def season_results(season: Season) -> list[SeasonResult]:
         ScoreEntry.objects.filter(race__season=season)
         .exclude(roster__game_role=GameRole.PIT_STOPPER)
         .values("account_id", nickname=F("account__nickname"), uuid=F("account__uuid"))
-        .annotate(total=Sum("points"))
+        .annotate(total=Sum("points"), best_time=Min("time_ticks"))
     )
     ordered = sorted(
         totals,
@@ -398,7 +400,34 @@ def season_results(season: Season) -> list[SeasonResult]:
             place=place,
             account_id=row["account_id"],
             player=(row["nickname"] or row["uuid"]) if row["uuid"] else _("Anonymous player"),
+            best_time_ticks=row["best_time"],
             points=row["total"],
         )
         for place, row in enumerate(ordered, start=1)
     ]
+
+
+@dataclass(frozen=True)
+class StandingTeam:
+    name: str
+    color: str
+
+
+def season_standings(season: Season) -> list[tuple[SeasonResult, list[StandingTeam]]]:
+    """Для каждой команды берём последний финиш игрока за неё в роли гонщика."""
+    results = season_results(season)
+    if not results:
+        return []
+    finishes = (
+        ScoreEntry.objects.filter(race__season=season, roster__game_role=GameRole.RACER)
+        .order_by("race__starts_at", "race_id")
+        .values_list(
+            "account_id", "roster__original_team_id", "roster__team_name", "roster__team_color"
+        )
+    )
+    teams: dict[int, dict[int | tuple[str, str], StandingTeam]] = {}
+    for account_id, team_id, name, color in finishes:
+        # У команд, расформированных до миграции, остались только название и цвет.
+        key = team_id if team_id is not None else (name, color)
+        teams.setdefault(account_id, {})[key] = StandingTeam(name, TEAM_COLOR_HEX[color])
+    return [(result, list(teams.get(result.account_id, {}).values())) for result in results]

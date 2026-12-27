@@ -14,6 +14,7 @@ from teams.models import GameRole, Team, TeamColor
 class RaceRoster(models.Model):
     race = models.ForeignKey(Race, on_delete=models.CASCADE, related_name="roster")
     team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True)
+    original_team_id = models.BigIntegerField(null=True)
     team_name = models.TextField()
     team_color = models.TextField(choices=TeamColor)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True)

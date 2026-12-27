@@ -125,3 +125,22 @@
   font-size: 14px;
 }
 .csv-menu textarea { display: block; width: 100%; margin-top: 6px; }
+
+.season-results { margin-bottom: 24px; }
+.season-results h2 { margin: 0 0 20px; font-size: 24px; }
+.season-results p { color: var(--muted); }
+.season-results th:first-child { width: 1%; }
+.season-player { min-width: 90px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.season-player > bdi { white-space: normal; overflow-wrap: anywhere; }
+.season-player .result-player + bdi { margin-left: 6px; }
+.standings-toggle { margin-top: 12px; text-align: right; }
+.standings-toggle summary { list-style: none; }
+.standings-toggle summary::-webkit-details-marker { display: none; }
+.standings-toggle[open] .expand,
+.standings-toggle:not([open]) .collapse,
+.season-results:has(.standings-toggle:not([open])) tbody tr:nth-child(n+4) { display: none; }
+
+@media (max-width: 560px) {
+  .season-results :is(th, td) { padding: 12px 8px; }
+  .season-results th.num { white-space: normal; overflow-wrap: normal; width: 1%; }
+}
