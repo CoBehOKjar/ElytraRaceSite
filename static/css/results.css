@@ -127,7 +127,7 @@
 .csv-menu textarea { display: block; width: 100%; margin-top: 6px; }
 
 .season-results { margin-bottom: 24px; }
-.season-results h2 { margin: 0 0 20px; font-size: 24px; }
+.season-results h2 { margin: 0; font-size: 24px; }
 .season-results p { color: var(--muted); }
 .season-results th:first-child { width: 1%; }
 .season-player { min-width: 90px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }

@@ -48,7 +48,7 @@ def test_public_standings_between_caption_and_teams(client: Client) -> None:
     assert "Pilot" in section and unknown.uuid in section and player.uuid not in section
     assert section.count('class="team-color"') == 1
     assert "&lt;Comets&gt;" in section and "<Comets>" not in section
-    assert '<details class="standings-toggle">' in section
+    assert '<details class="standings-toggle" id="standings-toggle" hx-preserve>' in section
     assert 'class="btn btn--ghost btn--sm" aria-controls="season-standings"' in section
     assert "Развернуть" in section and "Свернуть" in section
 

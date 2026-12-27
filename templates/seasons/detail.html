@@ -6,6 +6,8 @@
   <link rel="stylesheet" href="{% static 'css/results.css' %}">
   {% if can_moderate %}{% include "core/table_assets.html" %}{% endif %}
   <script defer src="{% static 'js/live-updates.js' %}"></script>
+  {% if not can_moderate %}<script defer src="{% static 'js/event-status.js' %}"></script>{% endif %}
+  <script defer src="{% static 'js/results-csv.js' %}"></script>
   <script defer src="{% static 'js/team-actions.js' %}"></script>
   {% if can_moderate %}<script defer src="{% static 'js/team-move.js' %}"></script>{% endif %}
 {% endblock %}

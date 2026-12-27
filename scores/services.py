@@ -363,7 +363,9 @@ def race_results(race: Race) -> list[RaceResult]:
     return results
 
 
-def results_version(results: list[RaceResult], *, can_manage: bool) -> str:
+def results_version(
+    results: list[RaceResult] | SeasonStandings, *, can_manage: bool = False
+) -> str:
     """Учитываем видимые данные и доступность меню без зависимости от времени записи."""
     data = json.dumps([can_manage, results], default=vars, separators=(",", ":"))
     return sha256(data.encode()).hexdigest()
@@ -413,7 +415,10 @@ class StandingTeam:
     color: str
 
 
-def season_standings(season: Season) -> list[tuple[SeasonResult, list[StandingTeam]]]:
+type SeasonStandings = list[tuple[SeasonResult, list[StandingTeam]]]
+
+
+def season_standings(season: Season) -> SeasonStandings:
     """Для каждой команды берём последний финиш игрока за неё в роли гонщика."""
     results = season_results(season)
     if not results:

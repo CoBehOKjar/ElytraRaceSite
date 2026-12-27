@@ -1,0 +1,11 @@
+{% load i18n %}
+<button class="btn btn--ghost btn--sm csv-toggle" type="button" popovertarget="csv-menu">
+  <span>{% translate "CSV" %}</span>
+</button>
+<div popover class="member-actions csv-menu" id="csv-menu">
+  <a href="{{ csv_url }}" download>{% translate "Download" %}</a>
+  <button type="button" data-copy-csv data-done="{% translate 'Copied' %}"
+          data-error="{% translate 'Could not load CSV. Try again.' %}">{% translate "Copy" %}</button>
+  <span role="status"></span>
+  <label hidden>{% translate "Copy the selected text" %}<textarea readonly rows="3"></textarea></label>
+</div>

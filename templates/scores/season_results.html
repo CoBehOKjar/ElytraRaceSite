@@ -1,6 +1,12 @@
 {% load i18n event_time %}
-<section class="season-results" aria-labelledby="standings-title">
-  <h2 id="standings-title">{% translate "Season results" %}</h2>
+<section class="season-results" aria-labelledby="standings-title"
+         hx-get="{% url 'season_detail' season.pk %}?standings_version={{ standings_version }}"
+         hx-trigger="every 10s" hx-swap="outerHTML">
+  <div class="results-heading">
+    <h2 id="standings-title">{% translate "Season results" %}</h2>
+    {% url 'season_results_csv' season.pk as csv_url %}
+    {% include "scores/csv_menu.html" %}
+  </div>
   {% if standings %}
     <div class="results-scroll" tabindex="0" role="region" aria-labelledby="standings-title">
       <table class="results-table" id="season-standings" aria-labelledby="standings-title">
@@ -35,7 +41,7 @@
       </table>
     </div>
     {% if standings|length > 3 %}
-      <details class="standings-toggle">
+      <details class="standings-toggle" id="standings-toggle" hx-preserve>
         <summary class="btn btn--ghost btn--sm" aria-controls="season-standings">
           <span class="expand">{% translate "Expand" %}</span>
           <span class="collapse">{% translate "Collapse" %}</span>
