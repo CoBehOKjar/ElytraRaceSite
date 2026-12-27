@@ -9,7 +9,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Case, Prefetch, QuerySet, When
 from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 
@@ -145,7 +145,12 @@ def season_teams(season: Season) -> list[tuple[Team, str]]:
     members = (
         Membership.objects.filter(season=season)
         .select_related("account", "user")
-        .order_by("-is_captain", "joined_at", "pk")
+        .order_by(
+            Case(When(game_role=GameRole.RACER, then=0), default=1),
+            "-is_captain",
+            "joined_at",
+            "pk",
+        )
     )
     teams = season.teams.order_by("pk").prefetch_related(Prefetch("memberships", queryset=members))
     return [(team, TEAM_COLOR_HEX[team.color]) for team in teams]

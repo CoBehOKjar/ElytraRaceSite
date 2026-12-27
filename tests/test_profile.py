@@ -45,7 +45,7 @@ def test_verified_account_has_accessible_checkmark(client: Client) -> None:
     make_account(user=player, nickname="SkyRacer", verified=True)
     client.force_login(player)
     html = client.get(reverse("profile")).content.decode()
-    assert 'aria-label="Аккаунт подтверждён"' in html
+    assert 'aria-label="Подтверждён через Microsoft" title="Подтверждён через Microsoft"' in html
     assert html.index('class="verified"') < html.index("SkyRacer")
     assert reverse("verify_minecraft") not in html
 

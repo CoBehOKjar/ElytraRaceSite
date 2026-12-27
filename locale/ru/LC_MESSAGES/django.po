@@ -581,11 +581,11 @@ msgstr "Анонимный игрок"
 msgid "Minecraft"
 msgstr "Minecraft"
 
-#: templates/partials/minecraft_nickname.html:2
-msgid "Verified"
-msgstr "Аккаунт подтверждён"
+#: templates/partials/minecraft_nickname.html:3
+msgid "Verified via Microsoft"
+msgstr "Подтверждён через Microsoft"
 
-#: templates/account/verify_minecraft.html:10 templates/partials/minecraft_nickname.html:3
+#: templates/account/verify_minecraft.html:10 templates/partials/minecraft_nickname.html:6
 msgid "Nickname unavailable"
 msgstr "Ник недоступен"
 

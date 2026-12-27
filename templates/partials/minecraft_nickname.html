@@ -1,5 +1,8 @@
 {% load i18n %}
-{% if account.verified %}<span class="verified" role="img" aria-label="{% translate 'Verified' %}"></span>{% endif %}
+{% if account.verified %}
+  {% translate "Verified via Microsoft" as verified %}
+  <span class="verified" role="img" aria-label="{{ verified }}" title="{{ verified }}"></span>
+{% endif %}
 {% with name=account.nickname|default:_("Nickname unavailable") %}
   <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
 {% endwith %}

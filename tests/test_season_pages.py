@@ -43,7 +43,7 @@ def test_public_roster(client):
     assert "&lt;Orange&gt;" in html and "#F9801D" in html
     assert 'class="btn btn--ghost btn--sm"' in html and 'class="team-color"' in html
     assert html.count('class="verified"') == 1
-    assert 'aria-label="Аккаунт подтверждён"' in html
+    assert 'aria-label="Подтверждён через Microsoft" title="Подтверждён через Microsoft"' in html
     assert (
         html.index('class="verified"')
         < html.index("Pilot")
@@ -57,6 +57,29 @@ def test_public_roster(client):
     assert "Ник недоступен" in html
     assert "OtherTeam" not in html and "Outsider" not in html
     assert captain.uuid not in html and user.username not in html
+
+
+def test_racers_above_pit_stopper_captain(client: Client) -> None:
+    team = make_team(make_season())
+    make_membership(team, account=make_account(nickname="PitCrew"), game_role=GameRole.PIT_STOPPER)
+    captain = make_user()
+    make_membership(
+        team,
+        user=captain,
+        account=make_account(user=captain, nickname="PitCaptain"),
+        game_role=GameRole.PIT_STOPPER,
+        is_captain=True,
+    )
+    make_membership(team, account=make_account(nickname="LateRacer"), joined_at=20)
+    make_membership(team, account=make_account(nickname="EarlyRacer"), joined_at=10)
+    url = reverse("season_detail", args=[team.season_id])
+    for response in (
+        client.get(url),
+        client.get(url, {"teams_version": "old"}, HTTP_HX_REQUEST="true"),
+    ):
+        html = response.text
+        assert html.index("EarlyRacer") < html.index("LateRacer") < html.index("PitCaptain")
+        assert html.index("PitCaptain") < html.index("PitCrew")
 
 
 def test_roster_queries(django_assert_num_queries):
