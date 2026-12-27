@@ -34,6 +34,34 @@ def result_url(race: Race) -> str:
         ("00:00:051", 2),
         ("00:59:999", 1200),
         ("02:15:075", 2702),
+        ("2:15:075", 2702),
+        ("2:15", 2700),
+        ("25:04", 30080),
+        ("00:01.000", 20),
+        ("2.04,5", 2490),
+        ("2,04.05", 2481),
+        ("2504,5", 30090),
+        ("2,04", 2480),
+        ("2504", 30080),
+        ("02045", 2490),
+        ("250405", 30081),
+        ("2504051", 30082),
+        ("0:00", 0),
+        ("01:00:00", 1200),
+        ("0:00:5", 10),
+        ("0:00:05", 1),
+        ("0:00:01", 1),
+        ("0:00:1", 2),
+        ("5s", 100),
+        ("5с", 100),
+        ("14ms", 1),
+        ("14мс", 1),
+        ("430s", 8600),
+        ("430с", 8600),
+        ("0с", 0),
+        ("60001мс", 1201),
+        ("1250MS", 25),
+        ("5999999мс", 120000),
     ],
 )
 def test_times_round_up_to_whole_ticks(value: str, ticks: int) -> None:
@@ -42,7 +70,25 @@ def test_times_round_up_to_whole_ticks(value: str, ticks: int) -> None:
 
 @pytest.mark.parametrize(
     "value",
-    ["-01:00:000", "00:-1:000", "00:00:-01", "00:60:000", "00:00:1000", "00:01.000", "abc"],
+    [
+        "-01:00:000",
+        "00:-1:000",
+        "00:00:-01",
+        "00:60:000",
+        "00:00:1000",
+        "00:01..000",
+        "abc",
+        "204",
+        "20:4",
+        "2560",
+        "125:01",
+        "25040000",
+        "-5s",
+        "5.5s",
+        "14м",
+        "6000с",
+        "6000000ms",
+    ],
 )
 def test_invalid_race_time(value: str) -> None:
     with pytest.raises(ValidationError):
@@ -122,7 +168,7 @@ def test_bad_input_never_freezes_roster(client: Client) -> None:
         {"time_ticks": "-01:00:000"},
         {"penalty_ticks": "00:00:100"},
         {"time_ticks": "00:01:000", "penalty_ticks": "00:00:-01"},
-        {"time_ticks": "01:00:00"},
+        {"time_ticks": "01:00:"},
         {"account": make_account().pk, "time_ticks": "00:01:000"},
     ):
         response = client.post(url, {"account": account.pk, **data})
@@ -194,3 +240,31 @@ def test_empty_race_and_csrf() -> None:
         client.post(url, data, HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value).status_code
         == 302
     )
+
+
+def test_short_times_in_both_fields(client: Client) -> None:
+    client.force_login(make_user(role="organizer"))
+    race = make_race(make_season(), status="finished")
+    account = make_account()
+    make_membership(make_team(race.season), account=account)
+    url = result_url(race)
+    page = client.get(url)
+    assert "js/race-time.js" in page.text and page.text.count("data-race-time") == 2
+    data = {"account": account.pk, "time_ticks": "2504", "penalty_ticks": "0.00,05"}
+    assert client.post(url, data).status_code == 302
+    entry = race.scores.get()
+    assert (entry.time_ticks, entry.penalty_ticks) == (30080, 1)
+    assert client.post(url, {"account": account.pk, "penalty_ticks": "0:00"}).status_code == 302
+    entry.refresh_from_db()
+    assert (entry.time_ticks, entry.penalty_ticks) == (30080, 0)
+
+
+def test_unit_suffixes_on_manual_result(client: Client) -> None:
+    client.force_login(make_user(role="organizer"))
+    race = make_race(make_season(), status="finished")
+    account = make_account()
+    make_membership(make_team(race.season), account=account)
+    data = {"account": account.pk, "time_ticks": "430с", "penalty_ticks": "14ms"}
+    assert client.post(result_url(race), data).status_code == 302
+    entry = race.scores.get()
+    assert (entry.time_ticks, entry.penalty_ticks) == (8600, 1)

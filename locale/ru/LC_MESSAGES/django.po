@@ -1865,14 +1865,14 @@ msgstr "Штраф"
 msgid "Time in minutes, seconds and milliseconds"
 msgstr "Минуты, секунды и миллисекунды"
 
-msgid "Example: 02:15:075. Times are rounded up to the nearest 50 ms."
-msgstr "Например, 02:15:075. Время и штраф округляются вверх до ближайших 50 мс."
+msgid "Type 2504 for 25:04. A period or comma also works as a colon. For example, 2:04:5 means 2:04:500. Times round up to the nearest 50 ms."
+msgstr "Наберите 2504 для 25:04. Вместо двоеточия можно поставить точку или запятую. Например, 2:04:5 = 2:04:500. Время округляется вверх с шагом 50 мс."
 
 msgid "For a new result, enter the race time. Leave a field blank to keep its value. Enter 00:00:000 to clear the penalty."
 msgstr "Для нового результата укажите время гонки. Чтобы сохранить прежнее значение, оставьте поле пустым. Чтобы снять штраф, введите 00:00:000."
 
-msgid "Enter a time like 02:15:075. Seconds must be from 00 to 59."
-msgstr "Введите время в формате 02:15:075. Секунды должны быть от 00 до 59."
+msgid "Enter a time like 2:15 or 2:15:05. Seconds must be from 00 to 59."
+msgstr "Введите время, например 2:15 или 2:15:05. Секунды должны быть от 00 до 59."
 
 msgid "Enter a race time or a penalty."
 msgstr "Укажите время гонки или штраф."
@@ -1888,3 +1888,9 @@ msgstr "Результат сохранён."
 
 msgid "There are no players available for this race yet."
 msgstr "В этой гонке пока нет игроков, которым можно записать результат."
+
+msgid "You can also enter seconds (5s, 430s) or milliseconds (14ms)."
+msgstr "Можно ввести секунды (5s или 430с) или миллисекунды (14ms или 14мс)."
+
+msgid "Enter a time below 100 minutes."
+msgstr "Введите время меньше 100 минут."

@@ -3,6 +3,7 @@
 {% block title %}{% translate "Enter result" %} · {{ race.name }} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
+  <script defer src="{% static 'js/race-time.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/audit.css' %}">
 {% endblock %}
 {% block staff_content %}
@@ -18,7 +19,8 @@
   {% include "seasons/setting_field.html" with field=form.account %}
   <fieldset>
     <legend>{% translate "Time in minutes, seconds and milliseconds" %}</legend>
-    <p>{% translate "Example: 02:15:075. Times are rounded up to the nearest 50 ms." %}</p>
+    <p>{% translate "Type 2504 for 25:04. A period or comma also works as a colon. For example, 2:04:5 means 2:04:500. Times round up to the nearest 50 ms." %}</p>
+    <p>{% translate "You can also enter seconds (5s, 430s) or milliseconds (14ms)." %}</p>
     <div class="season-pair">
       {% include "seasons/setting_field.html" with field=form.time_ticks %}
       {% if finished %}{% include "seasons/setting_field.html" with field=form.penalty_ticks %}{% endif %}

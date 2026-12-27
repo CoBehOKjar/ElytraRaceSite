@@ -11,15 +11,31 @@ from seasons.models import Race
 
 
 class RaceTimeField(forms.Field):
-    widget = forms.TextInput
+    def widget_attrs(self, widget: forms.Widget) -> dict[str, str]:
+        return {"data-race-time": "", "autocomplete": "off"}
 
     def to_python(self, value: str | None) -> int | None:
         if not value:
             return None
-        match = re.fullmatch(r"([0-9]{2}):([0-5][0-9]):([0-9]{3})", value.strip())
+        value = value.strip()
+        duration = re.fullmatch(r"([0-9]{1,7})(ms|мс|s|с)", value.lower())
+        if duration:
+            total_ms = int(duration[1]) * (1000 if duration[2] in ("s", "с") else 1)
+            if total_ms >= 100 * 60 * 1000:
+                raise ValidationError(_("Enter a time below 100 minutes."))
+            return (total_ms + 49) // 50
+
+        value = value.replace(",", ":").replace(".", ":")
+        compact = re.fullmatch(r"([0-9]{2})([0-9]{2})(?::?([0-9]{1,3}))?", value)
+        if compact:
+            value = ":".join(part for part in compact.groups() if part)
+        match = re.fullmatch(r"([0-9]{1,2}):([0-5][0-9])(?::([0-9]{1,3}))?", value)
         if not match:
-            raise ValidationError(_("Enter a time like 02:15:075. Seconds must be from 00 to 59."))
-        minutes, seconds, milliseconds = map(int, match.groups())
+            raise ValidationError(
+                _("Enter a time like 2:15 or 2:15:05. Seconds must be from 00 to 59.")
+            )
+        minutes, seconds = int(match[1]), int(match[2])
+        milliseconds = int((match[3] or "").ljust(3, "0"))
         return (minutes * 60 + seconds) * 20 + (milliseconds + 49) // 50
 
 
@@ -31,7 +47,7 @@ class PlayerField(forms.ModelChoiceField):
 class ResultForm(forms.Form):
     account = PlayerField(label=_("Player"), queryset=None, empty_label=_("Choose a player"))
     time_ticks = RaceTimeField(
-        label=_("Race time"), widget=forms.TextInput(attrs={"placeholder": "02:15:075"})
+        label=_("Race time"), widget=forms.TextInput(attrs={"placeholder": "2:15:075"})
     )
     penalty_ticks = RaceTimeField(
         label=_("Time penalty"),
