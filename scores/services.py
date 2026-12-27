@@ -1,6 +1,7 @@
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import gettext as _
 
 from accounts.models import MinecraftAccount, User
 from core.models import ApiKey, AuditLog
@@ -9,7 +10,7 @@ from core.time import now_ts
 from scores.models import RaceRoster, ScoreEntry, ScoreSource
 from seasons.models import Race
 from seasons.services import nearest_race
-from teams.models import Membership
+from teams.models import GameRole, Membership
 
 
 def _snapshot_roster(race: Race, at: int) -> None:
@@ -56,10 +57,8 @@ def store_result(
     account: MinecraftAccount,
     actor: User | ApiKey,
     time_ticks: int,
-    place: int,
-    points: int,
 ) -> ScoreEntry:
-    """Сохранить результат с местом и очками, рассчитанными на сервере."""
+    """Записать время, сохранив ручной штраф, и пересчитать гонку."""
     at = now_ts()
     race = Race.objects.select_related("season").get(pk=race.pk)
     if isinstance(actor, ApiKey):
@@ -77,30 +76,85 @@ def store_result(
     if not race.scores.exists():
         _snapshot_roster(race, at)
 
-    entry = race.scores.filter(account=account).first()
+    entry = race.scores.select_related("account", "roster").filter(account=account).first()
     before = _score_state(entry) if entry else None
     if entry is None:
         entry = ScoreEntry(
             race=race,
-            account=account,
+            account_id=account.pk,
             roster=race.roster.filter(account=account).first(),
             created_at=at,
         )
     entry.time_ticks = time_ticks
-    entry.place = place
-    entry.points = points
     entry.source = source
     entry.created_by_user = actor if isinstance(actor, User) else None
     entry.created_by_key = actor if isinstance(actor, ApiKey) else None
-    entry.updated_at = at
-    entry.save()
-    AuditLog.objects.create(
-        actor_user=entry.created_by_user,
-        actor_api_key=entry.created_by_key,
-        action="score_change",
-        object_type="score_entry",
-        object_id=entry.pk,
-        before=before,
-        after=_score_state(entry),
-    )
+    _save_standings(entry, before, actor, at)
     return entry
+
+
+@transaction.atomic
+def set_penalty(*, entry: ScoreEntry, actor: User, penalty_ticks: int) -> ScoreEntry:
+    entry = ScoreEntry.objects.select_related("race__season", "account", "roster").get(pk=entry.pk)
+    if not isinstance(actor, User) or not has_role(
+        User.objects.get(pk=actor.pk), User.Role.ORGANIZER
+    ):
+        raise PermissionDenied
+    if entry.race.status != Race.Status.FINISHED:
+        raise ValidationError(_("Penalties can only be set after the race has finished."))
+    if penalty_ticks < 0:
+        raise ValidationError(_("Penalty time cannot be negative."))
+
+    before = _score_state(entry)
+    entry.penalty_ticks = penalty_ticks
+    _save_standings(entry, before, actor, now_ts())
+    return entry
+
+
+def _finish_order(entry: ScoreEntry) -> tuple[bool, int, bool, str, int]:
+    nickname = entry.account.nickname or ""
+    return (
+        entry.roster_id is None,
+        entry.time_ticks + entry.penalty_ticks,
+        not nickname,
+        nickname.casefold(),
+        entry.account_id,
+    )
+
+
+def _save_standings(
+    changed: ScoreEntry, before: dict[str, object] | None, actor: User | ApiKey, at: int
+) -> None:
+    race = changed.race
+    rules = dict(race.season.points_rules.values_list("place", "points"))
+    entries = list(race.scores.exclude(pk=changed.pk).select_related("account", "roster"))
+    entries.append(changed)
+    entries.sort(key=_finish_order)
+
+    # Вне состава нумерация начинается с 1000, но места не должны пересекаться.
+    outsider_place = max(1000, 1 + sum(e.roster_id is not None for e in entries))
+    for position, entry in enumerate(entries, start=1):
+        if entry.roster_id is None:
+            place, points = outsider_place, 0
+            outsider_place += 1
+        else:
+            place = position
+            points = rules.get(place, 0) if entry.roster.game_role == GameRole.RACER else 0
+        if entry is not changed and (entry.place, entry.points) == (place, points):
+            continue
+
+        previous = before if entry is changed else _score_state(entry)
+        entry.place = place
+        entry.points = points
+        entry.updated_at = at
+        entry.save()
+        AuditLog.objects.create(
+            actor_user=actor if isinstance(actor, User) else None,
+            actor_api_key=actor if isinstance(actor, ApiKey) else None,
+            action="score_change",
+            object_type="score_entry",
+            object_id=entry.pk,
+            before=previous,
+            after=_score_state(entry),
+            created_at=at,
+        )

@@ -1846,3 +1846,9 @@ msgstr "Заявка №%(request_id)s на изменение состава к
 
 msgid "Drag or use arrow keys to resize. Double-click or press Enter to reset this column."
 msgstr "Перетащите границу или используйте стрелки для изменения ширины. Двойной щелчок или Enter сбрасывает ширину столбца."
+
+msgid "Penalties can only be set after the race has finished."
+msgstr "Штраф можно назначить только после завершения гонки."
+
+msgid "Penalty time cannot be negative."
+msgstr "Время штрафа не может быть отрицательным."

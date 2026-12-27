@@ -34,7 +34,7 @@ def key() -> ApiKey:
 
 
 def submit(race: Race, account: MinecraftAccount, actor: User | ApiKey) -> ScoreEntry:
-    return store_result(race=race, account=account, actor=actor, time_ticks=20, place=1, points=5)
+    return store_result(race=race, account=account, actor=actor, time_ticks=20)
 
 
 @pytest.mark.parametrize("source", list(ScoreSource))
@@ -93,9 +93,7 @@ def test_changes_only_affect_next_race(organizer: User, key: ApiKey) -> None:
     make_membership(team, account=late)
     assert submit(race, captain, key).pk == first.pk
     assert submit(race, reserve, key).roster.game_role == GameRole.PIT_STOPPER
-    outsider = store_result(
-        race=race, account=late, actor=organizer, time_ticks=25, place=1000, points=0
-    )
+    outsider = store_result(race=race, account=late, actor=organizer, time_ticks=25)
     assert outsider.roster is None
     assert list(race.roster.order_by("pk").values()) == frozen
 
@@ -134,9 +132,7 @@ def test_empty_snapshot_stays_empty(organizer: User) -> None:
         account = make_account()
         if i:
             make_membership(make_team(race.season), account=account)
-        result = store_result(
-            race=race, account=account, actor=organizer, time_ticks=20 + i, place=1000 + i, points=0
-        )
+        result = store_result(race=race, account=account, actor=organizer, time_ticks=20 + i)
         assert result.roster is None
     assert not race.roster.exists()
 
@@ -147,7 +143,7 @@ def test_failed_first_result_rolls_back_snapshot(organizer: User) -> None:
     account = make_account()
     make_membership(team, account=account)
     with pytest.raises(IntegrityError, match="score_time_nonnegative"):
-        store_result(race=race, account=account, actor=organizer, time_ticks=-1, place=1, points=5)
+        store_result(race=race, account=account, actor=organizer, time_ticks=-1)
     assert not race.roster.exists() and not race.scores.exists()
     assert not AuditLog.objects.exists()
     team.name = "Retry"
@@ -176,9 +172,7 @@ def test_outsider_first_still_freezes_members(key: ApiKey, organizer: User) -> N
     team = make_team(race.season)
     account = make_account()
     member = make_membership(team, account=account)
-    outsider = store_result(
-        race=race, account=make_account(), actor=key, time_ticks=25, place=1000, points=0
-    )
+    outsider = store_result(race=race, account=make_account(), actor=key, time_ticks=25)
     assert outsider.roster is None
     frozen = race.roster.get(account=account)
     member.delete()
