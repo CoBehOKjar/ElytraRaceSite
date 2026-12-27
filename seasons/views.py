@@ -6,6 +6,7 @@ from django.views.decorators.http import require_safe
 from accounts.models import UserRole
 from core.services import has_role
 from core.time import now_ts
+from scores.services import race_results
 from seasons.models import Race, Season
 from seasons.services import (
     initial_race_preview,
@@ -84,6 +85,7 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
             "season": season,
             "races": races,
             "race": race,
+            "results": race_results(race),
             "race_statuses": Race.Status.choices if can_manage else None,
         },
     )

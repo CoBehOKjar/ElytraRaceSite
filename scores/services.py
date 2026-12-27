@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -13,7 +14,7 @@ from core.time import now_ts
 from scores.models import RaceRoster, ScoreEntry, ScoreSource
 from seasons.models import Race, Season
 from seasons.services import nearest_race, visible_races
-from teams.models import GameRole, Membership
+from teams.models import TEAM_COLOR_HEX, GameRole, Membership
 
 
 def _active_members(race: Race, at: int) -> QuerySet[Membership]:
@@ -273,3 +274,36 @@ def recalculate_season_points(*, season: Season, actor: User) -> None:
             before = _score_state(entry)
             entry.points = points
             _save_score(entry, before, actor, at)
+
+
+@dataclass(frozen=True)
+class RaceResult:
+    place: int
+    player: str
+    team_name: str | None
+    team_color: str | None
+    points: int
+    time_ticks: int
+    penalty_ticks: int
+
+
+def race_results(race: Race) -> list[RaceResult]:
+    """Места уже рассчитаны при записи. Данные команды берём только из снимка."""
+    entries = race.scores.select_related("account", "roster").order_by("place", "pk")
+    results = []
+    for entry in entries:
+        roster = entry.roster
+        account = entry.account
+        player = (account.nickname or account.uuid) if account.uuid else _("Anonymous player")
+        results.append(
+            RaceResult(
+                place=entry.place,
+                player=player,
+                team_name=roster.team_name if roster else None,
+                team_color=TEAM_COLOR_HEX[roster.team_color] if roster else None,
+                points=entry.points,
+                time_ticks=entry.time_ticks,
+                penalty_ticks=entry.penalty_ticks,
+            )
+        )
+    return results

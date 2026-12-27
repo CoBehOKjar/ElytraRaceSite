@@ -1,0 +1,98 @@
+.race-results { margin-top: 32px; }
+.race-results h2 { margin: 0 0 20px; font-size: 24px; }
+.race-results p { color: var(--muted); }
+
+.results-scroll {
+  overflow-x: auto;
+  border: 2px solid var(--border);
+  background: var(--surface);
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.results-table th {
+  padding: 14px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.results-table td { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.results-table tbody tr:last-child td { border-bottom: 0; }
+.results-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.results-table tbody tr:nth-child(even) { background: #0000001f; }
+.results-table tbody tr:hover { background: #323d47; }
+.results-table tbody tr.outside-roster { background: #491e24; }
+.results-table tbody tr.outside-roster:hover { background: #5a272e; }
+
+.result-place {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 28px;
+  padding-inline: 8px;
+  font-weight: 900;
+  background: #323d47;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+.results-table tr:first-child:not(.outside-roster) .result-place { background: var(--accent); color: var(--bg); }
+.results-table tr:nth-child(2):not(.outside-roster) .result-place { background: #c9d3db; color: var(--bg); }
+.results-table tr:nth-child(3):not(.outside-roster) .result-place { background: #c98a4b; color: var(--bg); }
+.outside-roster .result-place { background: #732f37; }
+
+.result-player {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  cursor: help;
+}
+
+.result-color {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #ffffff59;
+  border-radius: 50%;
+}
+
+.result-team {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: -12px;
+  z-index: 1;
+  box-shadow: 0 0 0 1px var(--bg), 0 4px 10px #0004;
+  width: max-content;
+  max-width: 245px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--bg);
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.result-team::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 14px;
+  border: 6px solid transparent;
+  border-top-color: var(--accent);
+}
+
+.result-player:is(:hover, :focus) .result-team { opacity: 1; }

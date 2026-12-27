@@ -1909,3 +1909,15 @@ msgstr "Вручную"
 
 msgid "Result source"
 msgstr "Источник результата"
+
+msgid "Race results"
+msgstr "Результаты гонки"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "Outside the roster"
+msgstr "Вне состава гонки"
+
+msgid "No results yet."
+msgstr "Результатов пока нет."

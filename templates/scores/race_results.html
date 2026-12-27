@@ -1,0 +1,48 @@
+{% load i18n event_time %}
+<section class="race-results" aria-labelledby="results-title">
+  <h2 id="results-title">{% translate "Race results" %}</h2>
+  {% if results %}
+    <div class="results-scroll" tabindex="0" role="region" aria-labelledby="results-title">
+      <table class="results-table" aria-labelledby="results-title">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Place" %}</th>
+            <th scope="col">{% translate "Player" %}</th>
+            <th scope="col" class="num">{% translate "Points" %}</th>
+            <th scope="col" class="num">{% translate "Time" %}</th>
+            <th scope="col" class="num">{% translate "Time penalty" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for result in results %}
+            <tr{% if not result.team_color %} class="outside-roster"{% endif %}>
+              <td>
+                {% if result.team_color %}
+                  <span class="result-place">{{ result.place }}</span>
+                {% else %}
+                  <span class="result-place" title="{% translate 'Outside the roster' %}">999+</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if result.team_color %}
+                  <span class="result-player" tabindex="0" aria-describedby="team-{{ forloop.counter }}">
+                    <span class="result-color" style="background-color: {{ result.team_color }}" aria-hidden="true"></span>
+                    <bdi>{{ result.player }}</bdi>
+                    <span class="result-team" role="tooltip" id="team-{{ forloop.counter }}"><bdi>{{ result.team_name }}</bdi></span>
+                  </span>
+                {% else %}
+                  <bdi>{{ result.player }}</bdi>
+                {% endif %}
+              </td>
+              <td class="num"><b>{{ result.points }}</b></td>
+              <td class="num">{{ result.time_ticks|race_time }}</td>
+              <td class="num">{{ result.penalty_ticks|race_time }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>{% translate "No results yet." %}</p>
+  {% endif %}
+</section>

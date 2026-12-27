@@ -6,6 +6,7 @@ from django.utils.translation import gettext_noop
 
 from accounts.models import User
 from core.models import ApiKey
+from core.templatetags.event_time import race_time
 
 register = template.Library()
 
@@ -64,12 +65,6 @@ def audit_object(value: str) -> str:
     return _(OBJECTS[value]) if value in OBJECTS else value
 
 
-def _race_time(ticks: int) -> str:
-    seconds, milliseconds = divmod(ticks * 50, 1000)
-    minutes, seconds = divmod(seconds, 60)
-    return f"{minutes:02}:{seconds:02}:{milliseconds:03}"
-
-
 @register.filter
 def audit_snapshot(value: object, object_type: str = "") -> str:
     if object_type == "score_entry" and isinstance(value, dict):
@@ -83,8 +78,8 @@ def audit_snapshot(value: object, object_type: str = "") -> str:
                 (
                     f"{_('Race')} №{value['race_id']}",
                     f"{_('Minecraft account')} №{value['account_id']}",
-                    f"{_('Race time')} · {_race_time(value['time_ticks'])}",
-                    f"{_('Time penalty')} · {_race_time(value['penalty_ticks'])}",
+                    f"{_('Race time')} · {race_time(value['time_ticks'])}",
+                    f"{_('Time penalty')} · {race_time(value['penalty_ticks'])}",
                     f"{_('Place')} · {place}",
                     f"{_('Points')} · {value['points']}",
                     f"{_('Result source')} · {source}",

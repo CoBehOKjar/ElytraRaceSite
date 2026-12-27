@@ -1,8 +1,13 @@
 {% extends "seasons/list.html" %}
-{% load i18n %}
+{% load i18n static %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/results.css' %}">
+{% endblock %}
 {% block title %}{{ race.name }} · {{ season.name }} · ElytraRace{% endblock %}
 {% block content %}
 <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_detail' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
 {% include "seasons/race_buttons.html" %}
 {% include "seasons/race_card.html" with preview=False %}
+{% include "scores/race_results.html" %}
 {% endblock %}

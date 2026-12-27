@@ -20,3 +20,10 @@ def player_time(timestamp: int | None, zone: str | None = None) -> str:
         return moscow.strftime("%H:%M")
     local = moscow.astimezone(ZoneInfo(zone))
     return f"{local:%H:%M} ({moscow:%H:%M} {_('MSK')})"
+
+
+@register.filter
+def race_time(ticks: int) -> str:
+    seconds, milliseconds = divmod(ticks * 50, 1000)
+    minutes, seconds = divmod(seconds, 60)
+    return f"{minutes:02}:{seconds:02}:{milliseconds:03}"
