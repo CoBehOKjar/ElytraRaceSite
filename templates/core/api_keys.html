@@ -1,0 +1,69 @@
+{% extends "core/staff.html" %}
+{% load i18n static notifications audit %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
+  {% include "core/table_assets.html" %}
+{% endblock %}
+{% block staff_content %}
+<h2>{% translate "Create API key" %}</h2>
+<form method="post" class="season-settings api-key-form">
+  {% csrf_token %}
+  {% include "seasons/setting_field.html" with field=form.name %}
+  <fieldset>
+    <legend>{% translate "Key permissions" %}</legend>
+    <p>{% translate "Choose one or both permissions." %}</p>
+    <div class="season-actions">
+      <label class="season-check">{{ form.can_read }}<span></span>{{ form.can_read.label }}</label>
+      <label class="season-check">{{ form.can_write_scores }}<span></span>{{ form.can_write_scores.label }}</label>
+    </div>
+    {{ form.non_field_errors }}
+  </fieldset>
+  <div class="season-actions">
+    <button class="btn btn--primary" type="submit"><span>{% translate "Create key" %}</span></button>
+  </div>
+</form>
+<h2 id="keys-heading">{% translate "API keys" %}</h2>
+{% if keys %}
+  <div class="audit-scroll" tabindex="0" role="region" aria-labelledby="keys-heading">
+    <table class="audit-table" data-columns="api-keys">
+      <thead>
+        <tr>
+          <th scope="col">{% translate "API key" %}</th>
+          <th scope="col">{% translate "Key permissions" %}</th>
+          <th scope="col">{% translate "Created by" %}</th>
+          <th scope="col">{% translate "Last used" %}</th>
+          <th scope="col">{% translate "Action" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key in keys %}
+          <tr>
+            <td><bdi>{{ key.name }}</bdi> · №{{ key.pk }}<br><code>{{ key.prefix }}…</code></td>
+            <td>
+              {% if key.can_read %}{% translate "Read data" %}{% endif %}
+              {% if key.can_read and key.can_write_scores %}<br>{% endif %}
+              {% if key.can_write_scores %}{% translate "Write scores" %}{% endif %}
+            </td>
+            <td><bdi>{{ key.created_by|audit_author }}</bdi>{% if key.created_by_id %} · №{{ key.created_by_id }}{% endif %}<br>
+              {{ key.created_at|notification_date:user.timezone|date:"d.m.Y" }} · {% include "partials/event_time.html" with timestamp=key.created_at %}</td>
+            <td>{% if key.last_used_at != None %}
+              {{ key.last_used_at|notification_date:user.timezone|date:"d.m.Y" }} · {% include "partials/event_time.html" with timestamp=key.last_used_at %}
+            {% else %}—{% endif %}</td>
+            <td>
+              {% if key.revoked_at != None %}
+                {% translate "Revoked" %}<br>
+                {{ key.revoked_at|notification_date:user.timezone|date:"d.m.Y" }} · {% include "partials/event_time.html" with timestamp=key.revoked_at %}
+              {% else %}
+                <a class="btn btn--danger btn--sm" href="{% url 'staff:api_key_revoke' key.pk %}"><span>{% translate "Revoke" %}</span></a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p>{% translate "No API keys yet." %}</p>
+{% endif %}
+{% endblock %}

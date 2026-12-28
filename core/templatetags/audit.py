@@ -26,6 +26,7 @@ ACTIONS = {
     "unban": gettext_noop("Unban"),
     "kick": gettext_noop("Kick"),
     "move": gettext_noop("Move"),
+    "revoke_api_key": gettext_noop("API key revocation"),
     "score_change": gettext_noop("Score change"),
 }
 OBJECTS = {
@@ -37,6 +38,7 @@ OBJECTS = {
     "team": gettext_noop("Team"),
     "membership": gettext_noop("Team member"),
     "ban": gettext_noop("Ban"),
+    "api_key": gettext_noop("API key"),
     "score_entry": gettext_noop("Score"),
 }
 
@@ -67,6 +69,14 @@ def audit_object(value: str) -> str:
 
 @register.filter
 def audit_snapshot(value: object, object_type: str = "") -> str:
+    if object_type == "api_key" and isinstance(value, dict):
+        rights = []
+        if value.get("can_read"):
+            rights.append(_("Read data"))
+        if value.get("can_write_scores"):
+            rights.append(_("Write scores"))
+        status = _("Revoked") if value.get("revoked_at") is not None else _("Active")
+        return "\n".join((str(value.get("name", "")), ", ".join(rights), status))
     if object_type == "score_entry" and isinstance(value, dict):
         fields = ("race_id", "account_id", "time_ticks", "penalty_ticks", "place", "points")
         if value.get("source") in ("manual", "api") and all(

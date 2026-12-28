@@ -361,16 +361,18 @@ CHECK запрещает отсутствие сразу обоих иденти
 
 ### api\_key
 
+Ключ состоит из префикса `er_` и 32 случайных байтов в кодировке Base64 URL без заполнения. При выдаче сервис проверяет, что выбрано хотя бы одно право.
+
 | Поле | Тип | Описание |
 | --- | --- | --- |
 | name | TEXT | Название ключа |
-| prefix | TEXT UNIQUE | Первые символы, чтобы опознать ключ в списке |
-| key\_hash | TEXT UNIQUE | Хэш ключа, сам ключ не хранится |
+| prefix | TEXT UNIQUE | Первые 12 символов ключа |
+| key\_hash | TEXT UNIQUE | SHA-256 полного ключа в шестнадцатеричном виде. Сам ключ не хранится |
 | can\_read | INTEGER | Право чтения |
 | can\_write\_scores | INTEGER | Право записи результатов |
 | created\_by | FK user NULL, SET NULL | Кто создал ключ |
 | created\_at | INTEGER |  |
-| last\_used\_at | INTEGER NULL |  |
+| last\_used\_at | INTEGER NULL | Последняя успешная аутентификация. Ошибочные и отозванные ключи время не обновляют |
 | revoked\_at | INTEGER NULL |  |
 
 ### idempotency\_key

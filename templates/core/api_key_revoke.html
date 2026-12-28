@@ -1,0 +1,21 @@
+{% extends "core/staff.html" %}
+{% load i18n static %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
+{% endblock %}
+{% block staff_content %}
+<h2>{% translate "Revoke API key?" %}</h2>
+<p><strong><bdi>{{ key.name }}</bdi> · №{{ key.pk }}</strong> · <code>{{ key.prefix }}…</code></p>
+{% if key.revoked_at != None %}
+  <p>{% translate "This API key has already been revoked." %}</p>
+  <a class="btn btn--ghost" href="{% url 'staff:api_keys' %}"><span>{% translate "Back to keys" %}</span></a>
+{% else %}
+  <p>{% translate "This key will stop working immediately. Revocation cannot be undone." %}</p>
+  <form class="season-actions" method="post">
+    {% csrf_token %}
+    <a class="btn btn--ghost" href="{% url 'staff:api_keys' %}"><span>{% translate "Cancel" %}</span></a>
+    <button class="btn btn--danger" type="submit" name="confirm" value="yes"><span>{% translate "Confirm revocation" %}</span></button>
+  </form>
+{% endif %}
+{% endblock %}

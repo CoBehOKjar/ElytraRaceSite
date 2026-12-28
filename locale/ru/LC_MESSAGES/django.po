@@ -1967,3 +1967,78 @@ msgstr "Свернуть"
 
 msgid "Best time"
 msgstr "Лучшее время"
+
+msgid "API keys"
+msgstr "API-ключи"
+
+msgid "Create API key"
+msgstr "Создать API-ключ"
+
+msgid "Key name"
+msgstr "Название ключа"
+
+msgid "Key permissions"
+msgstr "Права ключа"
+
+msgid "Read data"
+msgstr "Чтение"
+
+msgid "Write scores"
+msgstr "Запись счёта"
+
+msgid "Choose one or both permissions."
+msgstr "Выберите одно или оба права."
+
+msgid "Create key"
+msgstr "Создать ключ"
+
+msgid "Created by"
+msgstr "Кто создал"
+
+msgid "Last used"
+msgstr "Последнее использование"
+
+msgid "Revoke"
+msgstr "Отозвать"
+
+msgid "Revoked"
+msgstr "Отозван"
+
+msgid "Active"
+msgstr "Действует"
+
+msgid "No API keys yet."
+msgstr "API-ключей пока нет."
+
+msgid "API key created"
+msgstr "API-ключ создан"
+
+msgid "Save this key now. It will not be shown again."
+msgstr "Сохраните ключ сейчас. Повторно посмотреть его не получится."
+
+msgid "Back to keys"
+msgstr "К списку ключей"
+
+msgid "Revoke API key?"
+msgstr "Отозвать API-ключ?"
+
+msgid "This key will stop working immediately. Revocation cannot be undone."
+msgstr "Ключ сразу перестанет работать. Отменить отзыв нельзя."
+
+msgid "Confirm revocation"
+msgstr "Подтвердить отзыв"
+
+msgid "API key revoked."
+msgstr "API-ключ отозван."
+
+msgid "This API key has already been revoked."
+msgstr "Этот API-ключ уже отозван."
+
+msgid "API key revocation"
+msgstr "Отзыв API-ключа"
+
+msgid "Enter a key name."
+msgstr "Укажите название ключа."
+
+msgid "Select at least one permission."
+msgstr "Выберите хотя бы одно право."

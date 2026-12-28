@@ -97,3 +97,9 @@ class BanForm(forms.Form):
             if data["duration"] < 1:
                 self.add_error("hours", _("Enter a duration of at least one hour."))
         return data
+
+
+class ApiKeyForm(forms.Form):
+    name = forms.CharField(label=_("Key name"))
+    can_read = forms.BooleanField(label=_("Read data"), required=False)
+    can_write_scores = forms.BooleanField(label=_("Write scores"), required=False)

@@ -1,0 +1,23 @@
+{% extends "core/staff.html" %}
+{% load i18n static %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
+  <script defer src="{% static 'js/invites.js' %}"></script>
+  <script defer src="{% static 'js/api-key.js' %}"></script>
+{% endblock %}
+{% block staff_content %}
+<h2>{% translate "API key created" %}</h2>
+<div class="season-settings" hx-history="false">
+  <strong><bdi>{{ key.name }}</bdi> · №{{ key.pk }}</strong>
+  <div class="setting-field">
+    <label for="api-secret">{% translate "API key" %}</label>
+    <input id="api-secret" type="text" value="{{ secret }}" readonly autocomplete="off" spellcheck="false">
+    <p>{% translate "Save this key now. It will not be shown again." %}</p>
+  </div>
+  <div class="season-actions invite-actions">
+    <button class="btn btn--primary" type="button" data-copy="api-secret" data-done="{% translate 'Copied' %}" data-manual="{% translate 'Copy the selected text' %}"><span aria-live="polite">{% translate "Copy" %}</span></button>
+    <a class="btn btn--ghost" href="{% url 'staff:api_keys' %}"><span>{% translate "Back to keys" %}</span></a>
+  </div>
+</div>
+{% endblock %}

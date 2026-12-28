@@ -151,3 +151,6 @@
 @media (min-width: 821px) {
   .role-picker { width: 264px; }
 }
+
+.api-key-form { margin-bottom: 32px; }
+#api-secret { font-family: monospace; }

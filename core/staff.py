@@ -12,14 +12,23 @@ from django.utils.functional import Promise
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts import services
 from accounts.models import User, UserRole
 from core.decorators import role_required
-from core.forms import AuditFilters, BanForm, BanTargetForm
+from core.forms import ApiKeyForm, AuditFilters, BanForm, BanTargetForm
 from core.htmx import is_htmx
-from core.services import filter_audit, has_role, staff_audit_entries, staff_bans
+from core.models import ApiKey
+from core.services import (
+    create_api_key,
+    filter_audit,
+    has_role,
+    revoke_api_key,
+    staff_audit_entries,
+    staff_bans,
+)
 from scores.forms import ResultForm
 from scores.models import ScoreEntry
 from scores.services import delete_result, save_manual_result
@@ -49,10 +58,12 @@ class StaffTab:
 
 MODERATION = StaffTab("moderation", "", _("Moderation"), UserRole.HELPER)
 EVENTS = StaffTab("events", "events/", _("Seasons and races"), UserRole.ORGANIZER)
+API_KEYS = StaffTab("api_keys", "api-keys/", _("API keys"), UserRole.ORGANIZER)
 ACCESS = StaffTab("access", "access/", _("Roles and archives"), UserRole.ADMIN)
 TABS = (
     MODERATION,
     EVENTS,
+    API_KEYS,
     ACCESS,
 )
 
@@ -85,6 +96,39 @@ def overview(request: HttpRequest, tab: StaffTab) -> HttpResponse:
             race_statuses=Race.Status.choices,
         )
     return _render_tab(request, tab)
+
+
+@role_required(API_KEYS.minimum)
+@require_http_methods(["GET", "POST"])
+@never_cache
+@sensitive_variables()
+def api_keys(request: HttpRequest) -> HttpResponse:
+    form = ApiKeyForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        try:
+            key, secret = create_api_key(actor=request.user, **form.cleaned_data)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            return _render_tab(
+                request, API_KEYS, template="core/api_key_created.html", key=key, secret=secret
+            )
+    keys = ApiKey.objects.defer("key_hash").select_related("created_by").order_by("-pk")
+    return _render_tab(request, API_KEYS, template="core/api_keys.html", form=form, keys=keys)
+
+
+@role_required(API_KEYS.minimum)
+@require_http_methods(["GET", "POST"])
+@never_cache
+def api_key_revoke(request: HttpRequest, key_id: int) -> HttpResponse:
+    key = get_object_or_404(ApiKey.objects.defer("key_hash"), pk=key_id)
+    if request.method == "POST" and request.POST.get("confirm") == "yes":
+        if revoke_api_key(actor=request.user, key_id=key_id):
+            messages.success(request, gettext("API key revoked."))
+        else:
+            messages.info(request, gettext("This API key has already been revoked."))
+        return redirect("staff:api_keys")
+    return _render_tab(request, API_KEYS, template="core/api_key_revoke.html", key=key)
 
 
 @role_required(UserRole.ADMIN)
@@ -435,6 +479,8 @@ def review_request(request: HttpRequest, request_id: int) -> HttpResponse:
 
 app_name = "staff"
 urlpatterns = [
+    path(API_KEYS.route, api_keys, name=API_KEYS.name),
+    path("api-keys/<int:key_id>/revoke/", api_key_revoke, name="api_key_revoke"),
     path("requests/<int:request_id>/", review_request, name="decide_request"),
     path("bans/new/", ban_player, name="ban"),
     path("bans/<int:season_id>/<int:team_id>/<int:member_id>/", ban_player, name="ban_member"),
@@ -469,4 +515,5 @@ urlpatterns = [
 ] + [
     path(tab.route, role_required(tab.minimum)(overview), {"tab": tab}, name=tab.name)
     for tab in TABS
+    if tab != API_KEYS
 ]

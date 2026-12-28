@@ -1,7 +1,9 @@
 import re
+import secrets
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from difflib import unified_diff
+from hashlib import sha256
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import AnonymousUser
@@ -11,9 +13,10 @@ from django.db.models import Case, CharField, Exists, F, OuterRef, Q, QuerySet, 
 from django.db.models.functions import Coalesce, NullIf
 from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.models import MinecraftAccount, User, UserRole
-from core.models import AuditLog, RulesVersion
+from core.models import ApiKey, AuditLog, RulesVersion
 from core.time import now_ts, valid_timezone
 from seasons.models import Race, Season
 from teams.models import Ban, ChangeRequest, Membership, Team
@@ -112,7 +115,7 @@ def staff_audit_entries() -> QuerySet[AuditLog]:
         )
         | Q(object_type="membership", action__in=("game_role_change", "staff_add"))
         | Q(action__in=("ban", "unban", "kick", "move", "score_change"))
-        | Q(object_type__in=("ban", "score_entry"))
+        | Q(object_type__in=("ban", "score_entry", "api_key"))
     )
 
 
@@ -146,6 +149,7 @@ def _audit_object_name() -> Case:
         When(object_type="season", then=Season.objects.filter(pk=pk).values("name")),
         When(object_type="race", then=Race.objects.filter(pk=pk).values("name")),
         When(object_type="team", then=Team.objects.filter(pk=pk).values("name")),
+        When(object_type="api_key", then=ApiKey.objects.filter(pk=pk).values("name")),
         When(
             object_type="score_entry",
             then=MinecraftAccount.objects.filter(
@@ -259,3 +263,87 @@ def rules_diff(previous: RulesVersion | None, version: RulesVersion) -> list[str
     before = previous.body.split("\n") if previous else []
     # Имена файлов заменяет заголовок с номерами версий.
     return list(unified_diff(before, version.body.split("\n"), lineterm=""))[2:]
+
+
+_API_KEY_PREFIX_LENGTH = 12
+
+
+def _api_key_state(key: ApiKey) -> dict[str, object]:
+    return {
+        "name": key.name,
+        "can_read": key.can_read,
+        "can_write_scores": key.can_write_scores,
+        "revoked_at": key.revoked_at,
+    }
+
+
+def _require_key_manager(actor: User) -> None:
+    if not isinstance(actor, User) or not has_role(
+        User.objects.get(pk=actor.pk), UserRole.ORGANIZER
+    ):
+        raise PermissionDenied
+
+
+@sensitive_variables()
+@transaction.atomic
+def create_api_key(
+    *, actor: User, name: str, can_read: bool, can_write_scores: bool
+) -> tuple[ApiKey, str]:
+    _require_key_manager(actor)
+    name = name.strip()
+    if not name:
+        raise ValidationError(_("Enter a key name."))
+    if not can_read and not can_write_scores:
+        raise ValidationError(_("Select at least one permission."))
+
+    secret = "er_" + secrets.token_urlsafe(32)
+    key = ApiKey.objects.create(
+        name=name,
+        prefix=secret[:_API_KEY_PREFIX_LENGTH],
+        key_hash=sha256(secret.encode()).hexdigest(),
+        can_read=can_read,
+        can_write_scores=can_write_scores,
+        created_by=actor,
+    )
+    record_audit(
+        actor_user=actor,
+        action="create",
+        object_type="api_key",
+        object_id=key.pk,
+        after=_api_key_state(key),
+    )
+    return key, secret
+
+
+@sensitive_variables()
+def authenticate_api_key(secret: str) -> ApiKey | None:
+    """Обновляем время только у действующего ключа с совпадающим секретом."""
+    if not isinstance(secret, str) or not re.fullmatch(r"er_[A-Za-z0-9_-]{43}", secret):
+        return None
+    key = ApiKey.objects.filter(prefix=secret[:_API_KEY_PREFIX_LENGTH], revoked_at=None).first()
+    if key is None or not secrets.compare_digest(key.key_hash, sha256(secret.encode()).hexdigest()):
+        return None
+    key.last_used_at = now_ts()
+    if not ApiKey.objects.filter(pk=key.pk, revoked_at=None).update(last_used_at=key.last_used_at):
+        return None
+    return key
+
+
+@transaction.atomic
+def revoke_api_key(*, actor: User, key_id: int) -> bool:
+    _require_key_manager(actor)
+    key = ApiKey.objects.get(pk=key_id)
+    if key.revoked_at is not None:
+        return False
+    before = _api_key_state(key)
+    key.revoked_at = now_ts()
+    key.save(update_fields=["revoked_at"])
+    record_audit(
+        actor_user=actor,
+        action="revoke_api_key",
+        object_type="api_key",
+        object_id=key.pk,
+        before=before,
+        after=_api_key_state(key),
+    )
+    return True
