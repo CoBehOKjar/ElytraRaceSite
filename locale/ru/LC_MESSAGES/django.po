@@ -2042,3 +2042,18 @@ msgstr "Укажите название ключа."
 
 msgid "Select at least one permission."
 msgstr "Выберите хотя бы одно право."
+
+msgid "Only uuid and time_ticks are accepted."
+msgstr "Разрешены только поля uuid и time_ticks."
+
+msgid "Expected an integer."
+msgstr "Укажите целое число."
+
+msgid "This Idempotency-Key was used for another request."
+msgstr "Этот Idempotency-Key уже использован для другого запроса."
+
+msgid "Only the current or next race accepts results."
+msgstr "Результат можно записать только в текущую гонку или, если её нет, в ближайшую будущую."
+
+msgid "The Idempotency-Key header is required."
+msgstr "Укажите непустой заголовок Idempotency-Key."

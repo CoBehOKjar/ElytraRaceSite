@@ -45,7 +45,19 @@ class ParticipantList(ListAPIView):
 
 
 class RaceResultList(ListAPIView):
+    accepts_scores = True
     serializer_class = serializers.ResultSerializer
 
     def get_queryset(self) -> QuerySet[ScoreEntry]:
         return services.race_results(self.kwargs["race_id"])
+
+    def post(self, request: Request, race_id: int) -> Response:
+        serializer = serializers.ScoreSubmissionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        status, body = services.submit_result(
+            actor=request.auth,
+            race_id=race_id,
+            key=request.headers.get("Idempotency-Key", "").strip(),
+            **serializer.validated_data,
+        )
+        return Response(body, status=status)

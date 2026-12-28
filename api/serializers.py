@@ -1,6 +1,8 @@
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from scores.models import RaceRoster
+from scores.services import normalize_result_uuid
 from seasons.models import Race, Season
 from teams.models import TEAM_COLOR_HEX, Team
 
@@ -67,3 +69,25 @@ class ResultSerializer(PlayerSerializer):
     points = serializers.IntegerField()
     time_ticks = serializers.IntegerField()
     penalty_ticks = serializers.IntegerField()
+
+
+class ScoreSubmissionSerializer(serializers.Serializer):
+    uuid = serializers.CharField(trim_whitespace=False)
+    time_ticks = serializers.IntegerField(min_value=0, max_value=2**63 - 1)
+
+    def to_internal_value(self, data: object) -> dict[str, object]:
+        if isinstance(data, dict):
+            if data.keys() - self.fields.keys():
+                raise serializers.ValidationError(
+                    {"non_field_errors": [_("Only uuid and time_ticks are accepted.")]}
+                )
+            if "uuid" in data and not isinstance(data["uuid"], str):
+                raise serializers.ValidationError(
+                    {"uuid": _("Minecraft account not found. Check the UUID.")}
+                )
+            if "time_ticks" in data and type(data["time_ticks"]) is not int:
+                raise serializers.ValidationError({"time_ticks": _("Expected an integer.")})
+        return super().to_internal_value(data)
+
+    def validate_uuid(self, value: str) -> str:
+        return normalize_result_uuid(value)

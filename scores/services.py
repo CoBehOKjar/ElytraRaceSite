@@ -96,25 +96,40 @@ def store_result_by_uuid(*, race: Race, uuid: str, actor: ApiKey, time_ticks: in
     if time_ticks < 0:
         raise ValidationError(_("Race time cannot be negative."))
 
+    uuid = normalize_result_uuid(uuid)
+    profile = lookup_result_profile(uuid)
+    return save_uuid_result(
+        race=race, uuid=uuid, actor=actor, time_ticks=time_ticks, profile=profile
+    )
+
+
+def normalize_result_uuid(uuid: str) -> str:
     try:
         parsed = UUID(uuid)
     except (ValueError, AttributeError, TypeError) as exc:
         raise ValidationError(_("Minecraft account not found. Check the UUID.")) from exc
     if uuid.lower() not in (parsed.hex, str(parsed)):
         raise ValidationError(_("Minecraft account not found. Check the UUID."))
-    uuid = parsed.hex
+    return parsed.hex
 
-    profile = None
-    if not MinecraftAccount.objects.filter(uuid=uuid).values_list("nickname", flat=True).first():
-        profile = mojang.by_uuid(uuid)
 
-    with transaction.atomic():
-        account, _created = MinecraftAccount.objects.get_or_create(uuid=uuid)
-        if not account.nickname and isinstance(profile, mojang.Profile):
-            account.nickname = profile.nickname
-            account.nickname_synced_at = now_ts()
-            account.save(update_fields=["nickname", "nickname_synced_at"])
-        return store_result(race=race, account=account, actor=actor, time_ticks=time_ticks)
+def lookup_result_profile(uuid: str) -> mojang.Profile | None:
+    if MinecraftAccount.objects.filter(uuid=uuid).values_list("nickname", flat=True).first():
+        return None
+    profile = mojang.by_uuid(uuid)
+    return profile if isinstance(profile, mojang.Profile) else None
+
+
+@transaction.atomic
+def save_uuid_result(
+    *, race: Race, uuid: str, actor: ApiKey, time_ticks: int, profile: mojang.Profile | None
+) -> ScoreEntry:
+    account, _created = MinecraftAccount.objects.get_or_create(uuid=uuid)
+    if not account.nickname and profile is not None:
+        account.nickname = profile.nickname
+        account.nickname_synced_at = now_ts()
+        account.save(update_fields=["nickname", "nickname_synced_at"])
+    return store_result(race=race, account=account, actor=actor, time_ticks=time_ticks)
 
 
 @transaction.atomic
