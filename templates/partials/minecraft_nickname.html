@@ -4,5 +4,9 @@
   <span class="verified" role="img" aria-label="{{ verified }}" title="{{ verified }}"></span>
 {% endif %}
 {% with name=account.nickname|default:_("Nickname unavailable") %}
-  <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
+  {% if popup_id %}
+    {% include "account/profile_name.html" with popup_id=popup_id name=name only %}
+  {% else %}
+    <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
+  {% endif %}
 {% endwith %}

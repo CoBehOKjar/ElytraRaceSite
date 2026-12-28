@@ -479,3 +479,34 @@ main > h1::before, .profile-heading h1::before, #notifications h2::before {
 #profile-bans article { padding: 16px 0; border-top: 1px solid var(--border); }
 #profile-bans article div { color: var(--muted); font-size: 14px; }
 #profile-bans p { display: block; margin-top: 8px; color: var(--text); white-space: pre-wrap; }
+
+button.player-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.profile-name-popup {
+  max-width: min(320px, 100vw - 32px);
+  padding: 8px 12px;
+  border: 0;
+  background: var(--accent);
+  color: var(--bg);
+  font: 500 13px/1.5 var(--font);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@supports (position-area: top) {
+  .profile-name-popup {
+    inset: auto;
+    position-area: top;
+    position-try-fallbacks: flip-block;
+    margin: 12px 0;
+    justify-self: anchor-center;
+  }
+}

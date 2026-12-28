@@ -72,3 +72,18 @@ def test_header_actions_and_separate_avatar(client: Client) -> None:
     for menu in menus:
         assert menu.index(f'src="{avatar}"') < menu.index('<a class="profile-link btn btn--ghost"')
         assert '<button class="btn btn--ghost" type="submit">' in menu
+
+
+def test_profile_names_open_escaped_full_text(client: Client) -> None:
+    player = make_user(display_name='Пилот <Сокол> "Первый"')
+    make_account(user=player, nickname="SkyPilot_1234567", verified=True)
+    client.force_login(player)
+    html = client.get(reverse("profile")).text
+    for target, name in (
+        ("discord-full-name", "Пилот &lt;Сокол&gt; &quot;Первый&quot;"),
+        ("minecraft-full-name", "SkyPilot_1234567"),
+    ):
+        assert f'popovertarget="{target}" title="{name}"' in html
+        assert html.count(f'id="{target}"') == 1
+        assert f'id="{target}" class="profile-name-popup" popover><bdi>{name}</bdi>' in html
+    assert "<Сокол>" not in html

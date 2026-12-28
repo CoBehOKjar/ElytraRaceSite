@@ -28,7 +28,7 @@
         <img class="avatar" src="{{ user.avatar_url }}" width="96" height="96" alt="">
       {% endif %}
       {% with name=user.display_name|default:_("Anonymous player") %}
-        <bdi class="player-name" title="{{ name }}">{{ name }}</bdi>
+        {% include "account/profile_name.html" with popup_id="discord-full-name" name=name only %}
       {% endwith %}
     </div>
   </section>
@@ -40,7 +40,7 @@
           {% include "account/minecraft_head.html" only %}
           <div class="player-details">
             <div class="player-nickname">
-              {% include "partials/minecraft_nickname.html" with account=account only %}
+              {% include "partials/minecraft_nickname.html" with account=account popup_id="minecraft-full-name" only %}
             </div>
             {% if account.uuid and not account.verified and not unlinking and not changing %}
               <a class="secondary-action" href="{% url 'verify_minecraft' %}">
