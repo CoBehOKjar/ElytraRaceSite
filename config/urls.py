@@ -35,6 +35,7 @@ from teams.views import (
 )
 
 urlpatterns = [
+    path("api/", include("api.urls")),
     path("", views.home, name="home"),
     path("rules/", views.rules, name="rules"),
     path("rules/history/", views.rules_history, name="rules_history"),
