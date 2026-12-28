@@ -36,7 +36,10 @@ def test_dm_queued_by_id_and_rolled_back_with_notification() -> None:
 @pytest.mark.parametrize("channel", [NotifyChannel.SITE, NotifyChannel.CHANNEL])
 def test_other_channels_do_not_queue_dms(channel: str) -> None:
     create_notification(make_user(notify_channel=channel), "minecraft_account_transferred")
-    assert not OrmQ.objects.exists()
+    if channel == NotifyChannel.CHANNEL:
+        assert OrmQ.objects.get().func() == "accounts.services.deliver_channel_message"
+    else:
+        assert not OrmQ.objects.exists()
 
 
 @pytest.mark.parametrize(

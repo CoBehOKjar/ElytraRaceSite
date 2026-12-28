@@ -162,11 +162,16 @@ def create_notification(
         if user.notify_channel == User.NotifyChannel.SITE
         else DiscordStatus.PENDING,
     )
-    if user.notify_channel == User.NotifyChannel.DM:
+    if user.notify_channel in (User.NotifyChannel.DM, User.NotifyChannel.CHANNEL):
+        task = (
+            "accounts.services.deliver_direct_message"
+            if user.notify_channel == User.NotifyChannel.DM
+            else "accounts.services.deliver_channel_message"
+        )
         # ORM-брокер пишет в ту же БД. При откате уведомления исчезнет и задача.
         try:
             with transaction.atomic():
-                async_task("accounts.services.deliver_direct_message", notification.pk)
+                async_task(task, notification.pk)
         except DatabaseError:
             notification.discord_status = DiscordStatus.FAILED
             notification.save(update_fields=["discord_status"])
@@ -185,7 +190,47 @@ def notification_text(notification: Notification) -> str:
     return _(message) % data
 
 
+def ensure_notification_channel(user: User) -> str | None:
+    """Создаёт канал при выборе в профиле. Во время HTTP база остаётся свободной."""
+    key = f"discord:channel:create:{user.pk}"
+    if not cache.add(key, True, timeout=120):
+        return None
+    try:
+        try:
+            account = SocialAccount.objects.select_related("user").get(
+                provider="discord", user_id=user.pk, user__is_anonymized=False
+            )
+        except SocialAccount.DoesNotExist, SocialAccount.MultipleObjectsReturned:
+            return None
+        channel_id = account.user.discord_channel_id
+        if not channel_id:
+            channel_id = discord.ensure_private_channel(account.uid)
+            if not channel_id:
+                return None
+            updated = User.objects.filter(
+                pk=user.pk,
+                is_anonymized=False,
+                discord_channel_id__isnull=True,
+                socialaccount__provider="discord",
+                socialaccount__uid=account.uid,
+            ).update(discord_channel_id=channel_id)
+            if not updated:
+                return None
+        user.discord_channel_id = channel_id
+        return channel_id
+    finally:
+        cache.delete(key)
+
+
 def deliver_direct_message(notification_id: int) -> None:
+    _deliver(notification_id, User.NotifyChannel.DM)
+
+
+def deliver_channel_message(notification_id: int) -> None:
+    _deliver(notification_id, User.NotifyChannel.CHANNEL)
+
+
+def _deliver(notification_id: int, channel: str) -> None:
     """Воркер читает актуальные данные перед отправкой, без блокировки БД на время HTTP."""
     pending = Notification.objects.filter(pk=notification_id, discord_status=DiscordStatus.PENDING)
     notification = pending.first()
@@ -194,16 +239,22 @@ def deliver_direct_message(notification_id: int) -> None:
 
     status = DiscordStatus.FAILED
     try:
-        discord_id = SocialAccount.objects.values_list("uid", flat=True).get(
+        discord_id, channel_id = SocialAccount.objects.values_list(
+            "uid", "user__discord_channel_id"
+        ).get(
             provider="discord",
             user_id=notification.user_id,
-            user__notify_channel=User.NotifyChannel.DM,
+            user__notify_channel=channel,
             user__is_anonymized=False,
         )
     except SocialAccount.DoesNotExist, SocialAccount.MultipleObjectsReturned:
         pass
     else:
-        result = discord.send_direct_message(discord_id, notification_text(notification))
+        content = notification_text(notification)
+        if channel == User.NotifyChannel.DM:
+            result = discord.send_direct_message(discord_id, content)
+        else:
+            result = discord.send_private_message(discord_id, channel_id, content)
         if result == discord.DeliveryResult.SENT:
             status = DiscordStatus.SENT
     pending.update(discord_status=status)
