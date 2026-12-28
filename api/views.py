@@ -1,8 +1,51 @@
+from django.db.models import QuerySet
+from rest_framework.generics import ListAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from api import serializers, services
+from scores.models import ScoreEntry
+from seasons.models import Race, Season
+from seasons.services import visible_seasons
+from teams.models import Membership, Team
 
 
 class ApiVersionView(APIView):
     def get(self, request: Request) -> Response:
         return Response({"version": "v1"})
+
+
+class SeasonList(ListAPIView):
+    serializer_class = serializers.SeasonSerializer
+
+    def get_queryset(self) -> QuerySet[Season]:
+        return visible_seasons()
+
+
+class RaceList(ListAPIView):
+    serializer_class = serializers.RaceSerializer
+
+    def get_queryset(self) -> QuerySet[Race]:
+        return services.season_races(self.kwargs["season_id"])
+
+
+class TeamList(ListAPIView):
+    serializer_class = serializers.TeamSerializer
+
+    def get_queryset(self) -> QuerySet[Team]:
+        return services.season_teams(self.kwargs["season_id"])
+
+
+class ParticipantList(ListAPIView):
+    serializer_class = serializers.ParticipantSerializer
+
+    def get_queryset(self) -> QuerySet[Membership]:
+        return services.season_participants(self.kwargs["season_id"])
+
+
+class RaceResultList(ListAPIView):
+    serializer_class = serializers.ResultSerializer
+
+    def get_queryset(self) -> QuerySet[ScoreEntry]:
+        return services.race_results(self.kwargs["race_id"])
