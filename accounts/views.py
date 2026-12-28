@@ -24,6 +24,8 @@ from teams.services import account_change_blocker, current_seats
 @require_safe
 @never_cache
 def profile(request: HttpRequest) -> HttpResponse:
+    if is_htmx(request) and request.headers.get("HX-Target") == "profile-notifications":
+        return render(request, "account/profile_notifications.html")
     context = {}
     if hasattr(request.user, "minecraft_account"):
         context["change_blocker"] = account_change_blocker(request.user)
@@ -226,4 +228,7 @@ def read_notification(request: HttpRequest, notification_id: int) -> HttpRespons
         raise Http404 from exc
     if is_htmx(request):
         return render(request, "account/notification.html", {"item": item, "oob": True})
+    page = request.POST.get("notifications")
+    if page and page.isdecimal():
+        return redirect(reverse("profile", query={"notifications": page}, fragment="notifications"))
     return redirect(reverse("profile", fragment="notifications"))

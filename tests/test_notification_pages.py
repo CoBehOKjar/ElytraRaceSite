@@ -98,3 +98,55 @@ def test_popup_and_profile_share_notifications(client: Client) -> None:
     assert 'id="notification-count"' in popup
     update = client.post(read_url(event), headers={"HX-Request": "true"}).content.decode()
     assert f'hx-swap-oob="outerHTML:.notification-{event.pk}"' in update
+
+
+@pytest.mark.parametrize("count", [3, 4, 20, 21, 41])
+def test_profile_notification_pages(client: Client, count: int) -> None:
+    user = make_user()
+    client.force_login(user)
+    create_notification(make_user(), "team_added", {"team_name": "Секрет"})
+    Notification.objects.bulk_create(
+        Notification(
+            user=user, kind="team_added", payload={"team_name": f"Team-{n:03}"}, created_at=100
+        )
+        for n in range(1, count + 1)
+    )
+    url = reverse("profile")
+    compact = client.get(url).text
+    assert compact.count("Team-") == 3 and "Секрет" not in compact
+    assert f"Team-{count:03}" in compact and f"Team-{count - 2:03}" in compact
+    assert ("Развернуть" in compact) == (count > 3)
+    assert 'class="notification-pages"' not in compact
+    headers = {"HX-Request": "true", "HX-Target": "profile-notifications"}
+    expanded = client.get(url, {"notifications": 1}, headers=headers).text
+    assert 'id="profile-notifications"' in expanded and "<html" not in expanded
+    assert 'class="notification-list"' not in expanded
+    assert expanded.count("Team-") == min(20, count)
+    assert expanded.index(f"Team-{count:03}") < expanded.index(f"Team-{count - 1:03}")
+    assert ("Свернуть" in expanded) == (count > 3)
+    assert ('class="notification-pages"' in expanded) == (count > 20)
+    assert "Секрет" not in expanded
+    if count > 20:
+        assert 'href="/profile/?notifications=2#notifications"' in expanded
+        second = client.get(url, {"notifications": 2}, headers=headers).text
+        assert second.count("Team-") == min(count - 20, 20)
+        assert f"Team-{count - 20:03}" in second and f"Team-{count - 19:03}" not in second
+        assert '<span aria-current="page">2</span>' in second
+        assert 'name="notifications" value="2"' in second
+        assert "Секрет" not in second
+    assert not user.notifications.filter(is_read=True).exists()
+    assert client.get(url, headers=headers).text.count("Team-") == 3
+    popup = client.get(reverse("notifications"), headers={"HX-Request": "true"}).text
+    assert popup.count("Team-") == count and "profile-notifications" not in popup
+
+
+def test_read_on_second_page_without_htmx(client: Client) -> None:
+    user = make_user()
+    client.force_login(user)
+    oldest = create_notification(user, "team_added", {"team_name": "Ветер"})
+    for _ in range(20):
+        create_notification(user, "minecraft_account_transferred")
+    response = client.post(read_url(oldest), {"notifications": "2"}, follow=True)
+    assert response.redirect_chain == [("/profile/?notifications=2#notifications", 302)]
+    assert "Ветер" in response.text and "Прочитано" in response.text
+    assert "<b>20</b>" in response.text

@@ -1,0 +1,32 @@
+{% load i18n notifications %}
+{% url "profile" as profile_url %}
+{% with expanded=request.GET.notifications %}
+{% notification_page user expanded as page %}
+<div id="profile-notifications">
+  {% include "account/notifications.html" with notifications=page %}
+  {% if page.paginator.count > 3 %}
+    <div class="notification-controls" hx-target="#profile-notifications" hx-swap="outerHTML show:#notifications:top">
+      {% if expanded %}
+        {% if page.has_other_pages %}
+          {% notification_pages page as numbers %}
+          <nav class="notification-pages" aria-label="{% translate 'Pages' %}">
+            {% for number in numbers %}
+              {% if number == page.number %}
+                <span aria-current="page">{{ number }}</span>
+              {% elif number == page.paginator.ELLIPSIS %}
+                <span>{{ number }}</span>
+              {% else %}
+                <a href="{{ profile_url }}?notifications={{ number }}#notifications"
+                   hx-get="{{ profile_url }}?notifications={{ number }}">{{ number }}</a>
+              {% endif %}
+            {% endfor %}
+          </nav>
+        {% endif %}
+        <a class="btn btn--outline btn--sm" href="{{ profile_url }}#notifications" hx-get="{{ profile_url }}"><span>{% translate "Collapse" %}</span></a>
+      {% else %}
+        <a class="btn btn--outline btn--sm" href="{{ profile_url }}?notifications=1#notifications" hx-get="{{ profile_url }}?notifications=1"><span>{% translate "Expand" %}</span></a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endwith %}

@@ -3,6 +3,7 @@ from zoneinfo import ZoneInfo
 
 from django import template
 from django.conf import settings
+from django.core.paginator import Page, Paginator
 from django.db.models import QuerySet
 
 from accounts.models import Notification, User
@@ -37,6 +38,16 @@ def notification_date(timestamp: int, zone: str | None) -> date:
 @register.simple_tag
 def notification_list(user: User) -> QuerySet[Notification]:
     return user.notifications.order_by("-created_at", "-pk")
+
+
+@register.simple_tag
+def notification_page(user: User, number: str | None) -> Page:
+    return Paginator(notification_list(user), 20 if number else 3).get_page(number or 1)
+
+
+@register.simple_tag
+def notification_pages(page: Page) -> list:
+    return list(page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1))
 
 
 @register.simple_tag
