@@ -91,3 +91,11 @@ class ScoreSubmissionSerializer(serializers.Serializer):
 
     def validate_uuid(self, value: str) -> str:
         return normalize_result_uuid(value)
+
+
+class SavedScoreSerializer(serializers.Serializer):
+    uuid = serializers.CharField()
+    time_ticks = serializers.IntegerField(min_value=0)
+    penalty_ticks = serializers.IntegerField(min_value=0)
+    place = serializers.IntegerField()
+    points = serializers.IntegerField()

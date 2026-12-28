@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.utils.functional import Promise
@@ -17,6 +17,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from accounts import services
 from accounts.models import User, UserRole
+from api.schema import documentation, openapi_schema
 from core.decorators import role_required
 from core.forms import ApiKeyForm, AuditFilters, BanForm, BanTargetForm
 from core.htmx import is_htmx
@@ -114,7 +115,24 @@ def api_keys(request: HttpRequest) -> HttpResponse:
                 request, API_KEYS, template="core/api_key_created.html", key=key, secret=secret
             )
     keys = ApiKey.objects.defer("key_hash").select_related("created_by").order_by("-pk")
-    return _render_tab(request, API_KEYS, template="core/api_keys.html", form=form, keys=keys)
+    return _render_tab(
+        request,
+        API_KEYS,
+        template="core/api_keys.html",
+        form=form,
+        keys=keys,
+        operations=documentation(),
+    )
+
+
+@role_required(API_KEYS.minimum)
+@require_safe
+def api_schema(request: HttpRequest) -> JsonResponse:
+    return JsonResponse(
+        openapi_schema(),
+        json_dumps_params={"ensure_ascii": False, "indent": 2},
+        headers={"Content-Disposition": 'attachment; filename="elytrarace-openapi.json"'},
+    )
 
 
 @role_required(API_KEYS.minimum)
@@ -480,6 +498,7 @@ def review_request(request: HttpRequest, request_id: int) -> HttpResponse:
 app_name = "staff"
 urlpatterns = [
     path(API_KEYS.route, api_keys, name=API_KEYS.name),
+    path("api-keys/openapi.json", api_schema, name="api_schema"),
     path("api-keys/<int:key_id>/revoke/", api_key_revoke, name="api_key_revoke"),
     path("requests/<int:request_id>/", review_request, name="decide_request"),
     path("bans/new/", ban_player, name="ban"),

@@ -8,6 +8,7 @@ dependencies = [
     "django-allauth[socialaccount]>=65.23.2",
     "django-q2>=1.11.1",
     "djangorestframework>=3.18.3,<3.19",
+    "drf-spectacular>=0.30.0,<0.31",
     "gunicorn>=27.0.1",
     "httpx>=0.29.0",
     "markdown-it-py>=4.4.0",

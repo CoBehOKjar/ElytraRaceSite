@@ -1,0 +1,32 @@
+{% load i18n %}
+<section class="api-docs" aria-labelledby="api-docs-title">
+  <header>
+    <h2 id="api-docs-title">{% translate "API documentation" %}</h2>
+    <a class="btn btn--ghost btn--sm" href="{% url 'staff:api_schema' %}"><span>{% translate "Download OpenAPI JSON" %}</span></a>
+  </header>
+  <p>{% translate "Send the key in the Authorization header. Each key allows 60 requests per minute across all endpoints." %}</p>
+  <pre><code>Authorization: Bearer &lt;{% translate "API key" %}&gt;</code></pre>
+  {% for op in operations %}
+    <details>
+      <summary><strong>{{ op.method }}</strong> <code>{{ op.path }}</code> <span>{{ op.summary }}</span></summary>
+      <div class="api-docs__body">
+        <p><b>{% translate "Required permission" %}</b> · {% if op.method == "POST" %}{% translate "Write scores" %}{% else %}{% translate "Read data" %}{% endif %}</p>
+        <p>{{ op.description }}</p>
+        {% if op.request %}
+          <b>{% translate "Request example" %}</b>
+          <pre><code>Content-Type: application/json
+Idempotency-Key: finish-42-1
+
+{{ op.request }}</code></pre>
+        {% endif %}
+        <b>{% translate "Example response" %} · 200</b>
+        <pre><code>{{ op.response }}</code></pre>
+        <dl>
+          {% for status, description in op.errors.items %}
+            <dt>{{ status }}</dt><dd>{{ description }}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+    </details>
+  {% endfor %}
+</section>

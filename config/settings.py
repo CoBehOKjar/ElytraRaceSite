@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django_q",
     "rest_framework",
+    "drf_spectacular",
     "core",
     "accounts",
     "seasons",
@@ -141,7 +142,14 @@ CACHES = {
     }
 }
 
+SPECTACULAR_SETTINGS = {
+    "TITLE": "ElytraRace API",
+    "VERSION": "v1",
+    "OAS_VERSION": "3.1.0",
+}
+
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": ["api.authentication.ApiKeyAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["api.access.ApiKeyPermission"],
     "DEFAULT_THROTTLE_CLASSES": ["api.access.ApiKeyThrottle"],

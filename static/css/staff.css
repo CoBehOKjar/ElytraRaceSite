@@ -154,3 +154,28 @@
 
 .api-key-form { margin-bottom: 32px; }
 #api-secret { font-family: monospace; }
+
+.api-docs { margin-top: 32px; overflow-wrap: anywhere; }
+.api-docs header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+.api-docs h2 { margin: 0; }
+.api-docs pre {
+  padding: 14px;
+  color: var(--text);
+  background: var(--deep);
+  border-left: 3px solid var(--accent);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.api-docs details { border-top: 1px solid var(--border); }
+.api-docs summary { padding: 16px 0; cursor: pointer; }
+.api-docs summary::marker, .api-docs strong, .api-docs summary:hover { color: var(--accent); }
+.api-docs summary code { margin-inline: 8px; }
+.api-docs summary span { display: block; color: var(--muted); margin-top: 6px; }
+.api-docs__body { padding-bottom: 12px; }
+.api-docs__body p:first-child { margin-top: 0; }
+.api-docs dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
+.api-docs dt { font-weight: 700; }
+.api-docs dd { margin: 0; color: var(--muted); }
+@media (min-width: 800px) {
+  .api-docs summary span { display: inline; }
+}

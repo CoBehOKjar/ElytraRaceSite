@@ -2057,3 +2057,84 @@ msgstr "Результат можно записать только в теку�
 
 msgid "The Idempotency-Key header is required."
 msgstr "Укажите непустой заголовок Idempotency-Key."
+
+msgid "API version"
+msgstr "Версия API"
+
+msgid "Check read access and the API version."
+msgstr "Проверка права на чтение и версии API."
+
+msgid "All seasons outside the archive, ordered by ID."
+msgstr "Все сезоны вне архива в порядке возрастания ID."
+
+msgid "Races ordered by start time. starts_at is a Unix timestamp in seconds."
+msgstr "Гонки в порядке старта. Поле starts_at содержит время Unix в секундах."
+
+msgid "Season teams"
+msgstr "Команды сезона"
+
+msgid "Current rosters, racers first. Expired places are excluded."
+msgstr "Действующие составы команд. Гонщики идут первыми. Места с истёкшим сроком привязки исключены."
+
+msgid "Season participants"
+msgstr "Участники сезона"
+
+msgid "verified indicates Microsoft verification. Unlinked players have null UUID and nickname."
+msgstr "Поле verified показывает, подтверждён ли аккаунт через Microsoft. У игроков без привязки поля uuid и nickname равны null."
+
+msgid "Race standings"
+msgstr "Результаты гонки"
+
+msgid "Ordered by place. Teams come from the race snapshot. Off-roster players have team set to null."
+msgstr "Результаты по порядку мест. Данные команды берутся из снимка гонки. Для игроков вне состава поле team равно null."
+
+msgid "Season or race not found or archived."
+msgstr "Сезон или гонка не найдены либо находятся в архиве."
+
+msgid "Submit a race result"
+msgstr "Запись результата"
+
+msgid "Use the current race or, if none is running, the next race. Send only a UUID and non-negative integer ticks. Reuse the same key for retries. A new key replaces the time and preserves the penalty."
+msgstr "Выберите текущую гонку или ближайшую будущую, если текущей нет. Передайте только UUID и целое неотрицательное время в тиках. При повторе используйте тот же Idempotency-Key. Новый Idempotency-Key заменяет время с сохранением штрафа."
+
+msgid "Missing, invalid or revoked API key."
+msgstr "API-ключ отсутствует, неверен или отозван."
+
+msgid "The key lacks the required permission."
+msgstr "У ключа нет нужного права."
+
+msgid "Only JSON responses are available."
+msgstr "Ответ доступен только в формате JSON."
+
+msgid "Rate limit exceeded. See Retry-After in seconds."
+msgstr "Превышен лимит запросов. Время ожидания в секундах указано в заголовке Retry-After."
+
+msgid "A non-empty identifier unique to this submission and API key."
+msgstr "Непустой идентификатор запроса, уникальный в пределах API-ключа."
+
+msgid "Invalid request or missing Idempotency-Key."
+msgstr "Неверные данные или отсутствует Idempotency-Key."
+
+msgid "Wrong race or Idempotency-Key reused with different values."
+msgstr "Гонка не подходит для записи или Idempotency-Key уже использован для других данных."
+
+msgid "Send application/json."
+msgstr "Передайте данные в формате application/json."
+
+msgid "API documentation"
+msgstr "Документация API"
+
+msgid "Download OpenAPI JSON"
+msgstr "Скачать OpenAPI JSON"
+
+msgid "Send the key in the Authorization header. Each key allows 60 requests per minute across all endpoints."
+msgstr "Передавайте ключ в заголовке Authorization. На один ключ действует общий лимит в 60 запросов в минуту."
+
+msgid "Required permission"
+msgstr "Нужное право"
+
+msgid "Request example"
+msgstr "Пример запроса"
+
+msgid "Example response"
+msgstr "Пример ответа"
