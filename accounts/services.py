@@ -4,7 +4,7 @@ import hashlib
 import re
 import secrets
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -13,16 +13,19 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
 from django.db.models import F, OuterRef, Q
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
-from django_q.tasks import async_task
+from django_q.tasks import async_task, schedule
 
 from accounts import discord, mojang
 from accounts.microsoft import TransferClaim
 from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
+from core.models import AuditLog
 from core.services import record_audit
 from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
+from seasons.models import Season
 from teams.services import (
     account_change_blocker,
     complete_verification,
@@ -232,6 +235,59 @@ def ensure_notification_channel(user: User, *, recheck: bool = False) -> str | N
         return channel_id
     finally:
         cache.delete(key)
+
+
+_CLEANUP_TASK = "accounts.services.cleanup_finished_channel"
+
+
+def queue_channel_cleanup(season_id: int, finish_id: int) -> None:
+    """Состав и каналы фиксируются в транзакции завершения сезона."""
+    players = User.objects.filter(
+        memberships__season_id=season_id, discord_channel_id__isnull=False
+    ).values_list("pk", "discord_channel_id")
+    for user_id, channel_id in players:
+        async_task(_CLEANUP_TASK, season_id, finish_id, user_id, channel_id)
+
+
+def cleanup_finished_channel(
+    season_id: int, finish_id: int, user_id: int, channel_id: str, delay: int = 2
+) -> None:
+    if not Season.objects.filter(pk=season_id, status=Season.Status.FINISHED).exists():
+        return
+    # После повторного завершения сезона действует только новая очередь.
+    latest = (
+        AuditLog.objects.filter(object_type="season", object_id=season_id, action="status_change")
+        .order_by("-pk")
+        .values_list("pk", flat=True)
+        .first()
+    )
+    if latest != finish_id:
+        return
+    player = User.objects.filter(pk=user_id, discord_channel_id=channel_id)
+    if not player.exists():
+        return
+    try:
+        discord_id = SocialAccount.objects.values_list("uid", flat=True).get(
+            user_id=user_id, provider="discord"
+        )
+    except SocialAccount.DoesNotExist, SocialAccount.MultipleObjectsReturned:
+        deleted = False
+    else:
+        deleted = discord.delete_private_channel(discord_id, channel_id)
+
+    with transaction.atomic():
+        if deleted:
+            player.update(notify_channel=User.NotifyChannel.SITE, discord_channel_id=None)
+        elif player.update(notify_channel=User.NotifyChannel.SITE):
+            schedule(
+                _CLEANUP_TASK,
+                season_id,
+                finish_id,
+                user_id,
+                channel_id,
+                min(delay * 2, 1440),
+                next_run=timezone.now() + timedelta(minutes=delay),
+            )
 
 
 def deliver_direct_message(notification_id: int) -> None:

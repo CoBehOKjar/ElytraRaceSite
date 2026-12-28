@@ -11,6 +11,7 @@ from django.core.cache import cache
 
 class DeliveryResult(StrEnum):
     SENT = "sent"
+    UNKNOWN_CHANNEL = "unknown_channel"
     UNDELIVERABLE = "undeliverable"
     RATE_LIMITED = "rate_limited"
     FAILED = "failed"
@@ -38,9 +39,10 @@ def _retry_after(response: httpx.Response) -> float | None:
 
 
 def _request(
-    client: httpx.Client, path: str, data: dict[str, object] | None = None
+    client: httpx.Client, path: str, data: dict[str, object] | None = None, *, method: str = "GET"
 ) -> dict | list | DeliveryResult:
-    method = "GET" if data is None else "POST"
+    if data is not None:
+        method = "POST"
     route_key = f"{_COOLDOWN}:{path}"
     if cache.get(route_key):
         return DeliveryResult.RATE_LIMITED
@@ -64,6 +66,8 @@ def _request(
         return body
     if not isinstance(body, dict):
         return DeliveryResult.FAILED
+    if response.status_code == 404 and body.get("code") == 10003:
+        return DeliveryResult.UNKNOWN_CHANNEL
     if body.get("code") == 50007:
         return DeliveryResult.UNDELIVERABLE
     return DeliveryResult.FAILED
@@ -130,6 +134,11 @@ def _permissions(client: httpx.Client, discord_id: str) -> list[dict] | None:
         return None
     if member["user"].get("id") != discord_id:
         return None
+    return _channel_rules(client, discord_id)
+
+
+def _channel_rules(client: httpx.Client, discord_id: str) -> list[dict] | None:
+    guild = settings.DISCORD_GUILD_ID
     bot = _request(client, "users/@me")
     if not isinstance(bot, dict) or not _valid_id(bot.get("id")) or bot["id"] == discord_id:
         return None
@@ -240,3 +249,26 @@ def send_private_message(discord_id: str, channel_id: str, content: str) -> Deli
             return _send(client, channel_id, content)
     except httpx.HTTPError, ValueError, RecursionError:
         return DeliveryResult.FAILED
+
+
+def delete_private_channel(discord_id: str, channel_id: str) -> bool:
+    """Удаляем только проверенный канал игрока, даже если он уже покинул сервер."""
+    if not _configured(discord_id) or not _valid_id(channel_id) or cache.get(_COOLDOWN):
+        return False
+    path = f"channels/{channel_id}"
+    try:
+        with _client() as client:
+            channel = _request(client, path)
+            if channel is DeliveryResult.UNKNOWN_CHANNEL:
+                return True
+            if not isinstance(channel, dict) or channel.get("id") != channel_id:
+                return False
+            rules = _channel_rules(client, discord_id)
+            if not rules or not _private(channel, rules):
+                return False
+            deleted = _request(client, path, method="DELETE")
+            return deleted is DeliveryResult.UNKNOWN_CHANNEL or (
+                isinstance(deleted, dict) and deleted.get("id") == channel_id
+            )
+    except httpx.HTTPError, ValueError, RecursionError:
+        return False

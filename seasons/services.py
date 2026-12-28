@@ -47,7 +47,7 @@ def save_with_audit(obj: Season | Race, actor: User) -> None:
     if before == after:
         return
     action = "create" if before is None else "settings_change"
-    record_audit(
+    entry = record_audit(
         actor_user=actor,
         action="status_change" if status_changed else action,
         object_type=obj._meta.model_name,
@@ -55,6 +55,10 @@ def save_with_audit(obj: Season | Race, actor: User) -> None:
         before=before,
         after=after,
     )
+    if isinstance(obj, Season) and status_changed and obj.status == Season.Status.FINISHED:
+        from accounts.services import queue_channel_cleanup
+
+        queue_channel_cleanup(obj.pk, entry.pk)
 
 
 def nearest_race(season: Season, *, at: int | None = None) -> Race | None:
