@@ -64,6 +64,7 @@ def test_profile_exchange(player: HttpRequest, api, caplog) -> None:
     query = begin(player)
     assert query["client_id"] == "test-client" and query["response_type"] == "code"
     assert query["scope"] == "XboxLive.signin" and query["redirect_uri"] == CALLBACK
+    assert query["prompt"] == "select_account"
     assert "client_secret" not in query and "code_verifier" not in query
     assert query["code_challenge_method"] == "S256"
     profile = microsoft.profile_from_code(player, state=query["state"], code="test-code")

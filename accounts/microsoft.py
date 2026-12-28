@@ -57,6 +57,7 @@ def authorization_url(
             "response_type": "code",
             "redirect_uri": redirect_uri,
             "scope": "XboxLive.signin",
+            "prompt": "select_account",
             "state": state,
             "code_challenge": challenge.decode().rstrip("="),
             "code_challenge_method": "S256",
