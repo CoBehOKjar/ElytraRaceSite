@@ -3,6 +3,8 @@ import json
 import httpx
 import pytest
 from allauth.socialaccount.models import SocialAccount
+from django.test import Client
+from django.urls import reverse
 from django_q.models import OrmQ
 
 from accounts.models import DiscordStatus, NotifyChannel, User
@@ -149,3 +151,61 @@ def test_no_recipient(player: User, api: dict, change: dict) -> None:
     event.refresh_from_db()
     assert event.discord_status == DiscordStatus.FAILED
     assert not api["calls"]
+
+
+def test_profile_creates_channel_on_selection(client: Client, player: User, api: dict) -> None:
+    player.notify_channel = NotifyChannel.SITE
+    player.save(update_fields=["notify_channel"])
+    client.force_login(player)
+    url = reverse("save_notify_channel")
+    profile = client.get(reverse("profile")).content.decode()
+    assert "Discord сервер" in profile and "Приватный канал" not in profile
+    assert not api["calls"]
+    response = client.post(url, {"notify_channel": "channel"}, headers={"HX-Request": "true"})
+    assert response.status_code == 200
+    fragment = response.content.decode()
+    assert "Канал: Discord сервер" in fragment and "<html" not in fragment
+    player.refresh_from_db()
+    assert player.notify_channel == NotifyChannel.CHANNEL
+    assert player.discord_channel_id == "50"
+    assert api["calls"][-1][0] == "POST guilds/10/channels"
+    client.post(url, {"notify_channel": "site"})
+    response = client.post(url, {"notify_channel": "channel"})
+    assert response.url == reverse("profile", fragment="notifications")
+    player.refresh_from_db()
+    assert player.notify_channel == NotifyChannel.CHANNEL
+    assert sum(route.startswith("POST") for route, _ in api["calls"]) == 1
+
+
+@pytest.mark.parametrize("htmx", [True, False])
+@pytest.mark.parametrize(
+    ("existing", "route"),
+    [
+        (None, "GET guilds/10/members/30"),
+        (None, "POST guilds/10/channels"),
+        ("50", "GET guilds/10/members/30"),
+        ("50", "GET channels/50"),
+    ],
+)
+def test_profile_falls_back_to_site(
+    client: Client, player: User, api: dict, htmx: bool, existing: str | None, route: str
+) -> None:
+    player.notify_channel = NotifyChannel.DM
+    player.discord_channel_id = existing
+    player.save()
+    api["replies"][route] = 403
+    client.force_login(player)
+    response = client.post(
+        reverse("save_notify_channel"),
+        {"notify_channel": "channel"},
+        headers={"HX-Request": "true"} if htmx else {},
+        follow=True,
+    )
+    html = response.content.decode()
+    assert "Канал: Сайт" in html
+    assert "Не удалось подключиться к каналу Discord" in html
+    assert ("<html" not in html) == htmx
+    player.refresh_from_db()
+    assert player.notify_channel == NotifyChannel.SITE
+    assert player.discord_channel_id == existing
+    assert api["calls"][-1][0] == route

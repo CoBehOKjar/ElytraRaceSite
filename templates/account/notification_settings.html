@@ -6,7 +6,7 @@
       {% url "save_notify_channel" as save_url %}
       <form method="post" action="{{ save_url }}" hx-post="{{ save_url }}" hx-target="#notification-settings" hx-swap="outerHTML">
         {% csrf_token %}
-        {% notify_channels as channels %}
+        {% notify_channels profile=True as channels %}
         {% for channel in channels %}
           <button type="submit" name="notify_channel" value="{{ channel.value }}"
                   aria-pressed="{% if channel.value == user.notify_channel %}true{% else %}false{% endif %}">

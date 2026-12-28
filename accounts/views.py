@@ -38,10 +38,16 @@ def profile(request: HttpRequest) -> HttpResponse:
 @require_POST
 @never_cache
 def save_notify_channel(request: HttpRequest) -> HttpResponse:
+    choice = request.POST.get("notify_channel", "")
     try:
-        services.update_notify_channel(request.user, request.POST.get("notify_channel", ""))
+        saved = services.update_notify_channel(request.user, choice)
     except ValidationError as exc:
         return HttpResponseBadRequest(exc.message, content_type="text/plain")
+    if saved != choice:
+        messages.error(
+            request,
+            _("Could not connect to the Discord channel. Notifications will appear on the site."),
+        )
     if is_htmx(request):
         return render(request, "account/notification_settings.html")
     return redirect(reverse("profile", fragment="notifications"))

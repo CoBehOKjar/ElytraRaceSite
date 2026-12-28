@@ -56,7 +56,7 @@ msgstr "Личные сообщения"
 
 #: accounts/models.py:35
 msgid "Private channel"
-msgstr "Приватный канал"
+msgstr "Discord сервер"
 
 #: accounts/models.py:36
 msgid "Site"
@@ -2138,3 +2138,7 @@ msgstr "Пример запроса"
 
 msgid "Example response"
 msgstr "Пример ответа"
+
+#: accounts/views.py
+msgid "Could not connect to the Discord channel. Notifications will appear on the site."
+msgstr "Не удалось подключиться к каналу Discord. Уведомления будут приходить на сайт."

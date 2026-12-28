@@ -205,6 +205,24 @@ def ensure_private_channel(discord_id: str) -> str | None:
         return None
 
 
+def _available(client: httpx.Client, discord_id: str, channel_id: str) -> bool:
+    permissions = _permissions(client, discord_id)
+    if not permissions:
+        return False
+    channel = _request(client, f"channels/{channel_id}")
+    return _private(channel, permissions) and channel["id"] == channel_id
+
+
+def private_channel_available(discord_id: str, channel_id: str) -> bool:
+    if not _configured(discord_id) or not _valid_id(channel_id) or cache.get(_COOLDOWN):
+        return False
+    try:
+        with _client() as client:
+            return _available(client, discord_id, channel_id)
+    except httpx.HTTPError, ValueError, RecursionError:
+        return False
+
+
 def send_private_message(discord_id: str, channel_id: str, content: str) -> DeliveryResult:
     if (
         not _configured(discord_id)
@@ -217,11 +235,7 @@ def send_private_message(discord_id: str, channel_id: str, content: str) -> Deli
         return DeliveryResult.RATE_LIMITED
     try:
         with _client() as client:
-            permissions = _permissions(client, discord_id)
-            if not permissions:
-                return DeliveryResult.FAILED
-            channel = _request(client, f"channels/{channel_id}")
-            if not _private(channel, permissions) or channel["id"] != channel_id:
+            if not _available(client, discord_id, channel_id):
                 return DeliveryResult.FAILED
             return _send(client, channel_id, content)
     except httpx.HTTPError, ValueError, RecursionError:

@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db.models import QuerySet
 
 from accounts.models import Notification, User
-from accounts.services import AVAILABLE_NOTIFY_CHANNELS, notification_text
+from accounts.services import AVAILABLE_NOTIFY_CHANNELS, PROFILE_NOTIFY_CHANNELS, notification_text
 from core.time import valid_timezone
 
 register = template.Library()
@@ -14,8 +14,8 @@ register.filter(notification_text)
 
 
 @register.simple_tag
-def notify_channels() -> tuple[User.NotifyChannel, ...]:
-    return AVAILABLE_NOTIFY_CHANNELS
+def notify_channels(profile: bool = False) -> tuple[User.NotifyChannel, ...]:
+    return PROFILE_NOTIFY_CHANNELS if profile else AVAILABLE_NOTIFY_CHANNELS
 
 
 @register.simple_tag

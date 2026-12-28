@@ -20,7 +20,8 @@ def test_signup_and_profile_offer_current_channels(client: Client, settings) -> 
     assert "Канал: Сайт" in profile and INVITE not in profile
     for html in (profile, login):
         assert 'value="dm"' in html and 'value="site"' in html
-        assert 'value="channel"' not in html
+    assert 'value="channel"' not in login
+    assert 'value="channel"' in profile
 
 
 def test_switch_keeps_history_and_only_counts_site_notifications(client: Client, settings) -> None:
@@ -60,7 +61,7 @@ def test_rejects_guest_get_invalid_channel_and_missing_csrf(client: Client) -> N
     user = make_user()
     client.force_login(user)
     assert client.get(url).status_code == 405
-    for choice in ("channel", "bad", ""):
+    for choice in ("bad", ""):
         assert client.post(url, {"notify_channel": choice}).status_code == 400
     strict = Client(enforce_csrf_checks=True)
     strict.force_login(user)

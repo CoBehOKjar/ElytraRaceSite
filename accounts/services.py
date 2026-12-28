@@ -33,6 +33,7 @@ from teams.services import (
 
 DISCORD_CDN = "https://cdn.discordapp.com"
 AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
+PROFILE_NOTIFY_CHANNELS = (*AVAILABLE_NOTIFY_CHANNELS, User.NotifyChannel.CHANNEL)
 
 _NOTIFICATION_MESSAGES = {
     "request_approved": (
@@ -131,11 +132,16 @@ _NOTIFICATION_MESSAGES = {
 }
 
 
-def update_notify_channel(user: User, channel: str) -> None:
-    if channel not in AVAILABLE_NOTIFY_CHANNELS:
+def update_notify_channel(user: User, channel: str) -> str:
+    if channel not in PROFILE_NOTIFY_CHANNELS:
         raise ValidationError(_("Choose an available notification channel."))
+    if channel == User.NotifyChannel.CHANNEL and not ensure_notification_channel(
+        user, recheck=True
+    ):
+        channel = User.NotifyChannel.SITE
     user.notify_channel = channel
     user.save(update_fields=["notify_channel"])
+    return channel
 
 
 @transaction.atomic
@@ -190,7 +196,7 @@ def notification_text(notification: Notification) -> str:
     return _(message) % data
 
 
-def ensure_notification_channel(user: User) -> str | None:
+def ensure_notification_channel(user: User, *, recheck: bool = False) -> str | None:
     """Создаёт канал при выборе в профиле. Во время HTTP база остаётся свободной."""
     key = f"discord:channel:create:{user.pk}"
     if not cache.add(key, True, timeout=120):
@@ -203,6 +209,12 @@ def ensure_notification_channel(user: User) -> str | None:
         except SocialAccount.DoesNotExist, SocialAccount.MultipleObjectsReturned:
             return None
         channel_id = account.user.discord_channel_id
+        if (
+            channel_id
+            and recheck
+            and not discord.private_channel_available(account.uid, channel_id)
+        ):
+            return None
         if not channel_id:
             channel_id = discord.ensure_private_channel(account.uid)
             if not channel_id:
