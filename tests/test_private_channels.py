@@ -163,7 +163,10 @@ def test_no_recipient(player: User, api: dict, change: dict) -> None:
     assert not api["calls"]
 
 
-def test_profile_creates_channel_on_selection(client: Client, player: User, api: dict) -> None:
+def test_profile_creates_channel_on_selection(
+    client: Client, player: User, api: dict, settings
+) -> None:
+    settings.DISCORD_INVITE_URL = "https://discord.gg/example"
     player.notify_channel = NotifyChannel.SITE
     player.save(update_fields=["notify_channel"])
     client.force_login(player)
@@ -175,6 +178,8 @@ def test_profile_creates_channel_on_selection(client: Client, player: User, api:
     assert response.status_code == 200
     fragment = response.content.decode()
     assert "Канал: Discord сервер" in fragment and "<html" not in fragment
+    assert f'href="{settings.DISCORD_INVITE_URL}"' in fragment
+    assert "Чтобы получать уведомления от бота, вступите на сервер Discord." in fragment
     player.refresh_from_db()
     assert player.notify_channel == NotifyChannel.CHANNEL
     assert player.discord_channel_id == "50"

@@ -68,3 +68,13 @@ def test_rejects_guest_get_invalid_channel_and_missing_csrf(client: Client) -> N
     assert strict.post(url, {"notify_channel": "dm"}).status_code == 403
     user.refresh_from_db()
     assert user.notify_channel == "site"
+
+
+@pytest.mark.parametrize("channel", ["site", "dm", "channel"])
+def test_profile_discord_invite(client: Client, settings, channel: str) -> None:
+    settings.DISCORD_INVITE_URL = INVITE
+    client.force_login(make_user(notify_channel=channel))
+    html = client.get(reverse("profile")).content.decode()
+    expected = 0 if channel == "site" else 1
+    assert html.count(f'href="{INVITE}"') == expected
+    assert html.count("Чтобы получать уведомления от бота, вступите на сервер Discord.") == expected

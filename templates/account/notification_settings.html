@@ -16,5 +16,5 @@
       </form>
     </details>
   </div>
-  {% if user.notify_channel == "dm" %}{% include "account/discord_invite.html" %}{% endif %}
+  {% if user.notify_channel == "dm" or user.notify_channel == "channel" %}{% include "account/discord_invite.html" %}{% endif %}
 </div>
