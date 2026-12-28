@@ -9,9 +9,11 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from allauth.socialaccount.models import SocialAccount
+from django.contrib.auth import SESSION_KEY
+from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.models import F, OuterRef, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -31,6 +33,7 @@ from teams.services import (
     complete_verification,
     current_seats,
     detach_memberships,
+    remove_player_memberships,
     restore_memberships,
 )
 
@@ -74,56 +77,56 @@ _NOTIFICATION_MESSAGES = {
     ),
     "player_banned": (
         gettext_noop("Team “%(team_name)s”: %(player)s was removed because of a ban."),
-        {"team_name", "player"},
+        {"team_name", "player_id"},
     ),
     "verification_required": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s must verify Minecraft ownership "
             "through Microsoft by %(deadline_at)s to keep their place."
         ),
-        {"team_name", "player", "deadline_at"},
+        {"team_name", "player_id", "deadline_at"},
     ),
     "verification_waiting": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s must verify Minecraft ownership through "
             "Microsoft. The deadline will be set after the race."
         ),
-        {"team_name", "player"},
+        {"team_name", "player_id"},
     ),
     "verification_removed": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s lost their place because there was "
             "no time left for Microsoft verification."
         ),
-        {"team_name", "player"},
+        {"team_name", "player_id"},
     ),
     "rebind_required": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s must link a new Minecraft account "
             "by %(deadline_at)s to keep their place."
         ),
-        {"team_name", "player", "deadline_at"},
+        {"team_name", "player_id", "deadline_at"},
     ),
     "rebind_waiting": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s needs a new Minecraft account. "
             "The deadline will be set after the race."
         ),
-        {"team_name", "player"},
+        {"team_name", "player_id"},
     ),
     "rebind_removed": (
         gettext_noop(
             "Team “%(team_name)s”: %(player)s lost their place because "
             "there was no time left to link a new Minecraft account."
         ),
-        {"team_name", "player"},
+        {"team_name", "player_id"},
     ),
     "manual_entry_removed": (
         gettext_noop(
             "Team “%(team_name)s”: the manual entry for %(nickname)s was removed because "
             "the player already has a place this season."
         ),
-        {"team_name", "nickname"},
+        {"team_name", "account_id"},
     ),
     "team_added": (gettext_noop("You were added to team “%(team_name)s”."), {"team_name"}),
     "minecraft_account_transferred": (
@@ -156,8 +159,12 @@ def create_notification(
         raise ValueError(f"Unknown notification kind: {kind}")
     _, fields = _NOTIFICATION_MESSAGES[kind]
     data = payload or {}
+    if kind == "player_banned" and "account_id" in data:
+        fields = {"team_name", "account_id"}
     if data.keys() != fields or not all(
-        type(value) is int if key == "deadline_at" else isinstance(value, str)
+        type(value) is int
+        if key in {"deadline_at", "player_id", "account_id"}
+        else isinstance(value, str)
         for key, value in data.items()
     ):
         raise ValueError(f"Invalid payload for notification: {kind}")
@@ -190,6 +197,11 @@ def create_notification(
 def notification_text(notification: Notification) -> str:
     message, _fields = _NOTIFICATION_MESSAGES[notification.kind]
     data = dict(notification.payload or {})
+    if "player_id" in data:
+        data["player"] = str(User.objects.get(pk=data["player_id"]))
+    if "account_id" in data:
+        field = "nickname" if notification.kind == "manual_entry_removed" else "player"
+        data[field] = str(MinecraftAccount.objects.get(pk=data["account_id"]))
     if "deadline_at" in data:
         timestamp = data["deadline_at"]
         zone = notification.user.timezone
@@ -592,6 +604,8 @@ def _bind_account(
     verified: bool,
     synced_at: int,
 ) -> None:
+    if not User.objects.filter(pk=user.pk, is_anonymized=False).exists():
+        raise PermissionDenied
     source = _source_account(user, replace_id)
     if not verified and needs_verified_replacement(user):
         raise ValidationError(_("This season requires Microsoft verification."))
@@ -737,3 +751,99 @@ def pending_ban_target(actor: User, token: str) -> mojang.Profile:
 
 def discard_ban_target(actor: User, token: str) -> None:
     cache.delete(f"minecraft:ban:{actor.pk}:{preview_id(token)}")
+
+
+def _clear_player_sessions(user: User, uuid: str | None) -> None:
+    for session in Session.objects.all():
+        data = session.get_decoded()
+        if data.get(SESSION_KEY) == str(user.pk):
+            session.delete()
+            continue
+        attempt = data.get("minecraft_verification") or {}
+        transfer = attempt.get("transfer") or {}
+        if transfer.get("owner_id") == user.pk or (uuid and transfer.get("uuid") == uuid):
+            del data["minecraft_verification"]
+            session.session_data = Session.objects.encode(data)
+            session.save(update_fields=["session_data"])
+
+
+def _clear_minecraft_cache(user: User, uuid: str | None) -> None:
+    # Ключи предпросмотра содержат случайный токен. Проверяем также поиски других игроков.
+    prefix = cache.make_key("")
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT cache_key FROM cache_table WHERE cache_key LIKE %s OR cache_key LIKE %s",
+            [prefix + "minecraft:%", prefix + "mojang:%"],
+        )
+        keys = [key.removeprefix(prefix) for (key,) in cursor.fetchall()]
+    remove = []
+    for key, value in cache.get_many(keys).items():
+        profile = value[0] if isinstance(value, tuple) and value else value
+        if (
+            (uuid and isinstance(profile, mojang.Profile) and profile.uuid == uuid)
+            or key == f"mojang:skin:{uuid}"
+            or (key.startswith("minecraft:") and key.split(":")[2:3] == [str(user.pk)])
+        ):
+            remove.append(key)
+    cache.delete_many(remove)
+
+
+_DELETE_CHANNEL = "accounts.services.delete_anonymized_channel"
+
+
+def delete_anonymized_channel(discord_id: str, channel_id: str, delay: int = 2) -> None:
+    if not discord.delete_private_channel(discord_id, channel_id):
+        schedule(
+            _DELETE_CHANNEL,
+            discord_id,
+            channel_id,
+            min(1440, delay * 2),
+            next_run=timezone.now() + timedelta(minutes=delay),
+            q_options={"save": False},
+        )
+
+
+@transaction.atomic
+def anonymize_player(user: User) -> None:
+    player = User.objects.get(pk=user.pk)
+    if player.is_anonymized:
+        return
+    if (
+        player.role == User.Role.ADMIN
+        and not User.objects.filter(role=User.Role.ADMIN, is_anonymized=False)
+        .exclude(pk=player.pk)
+        .exists()
+    ):
+        raise ValidationError(_("Assign another administrator before deleting your data."))
+
+    accounts = SocialAccount.objects.filter(user=player)
+    if player.discord_channel_id:
+        discord_id = accounts.filter(provider="discord").values_list("uid", flat=True).first()
+        if discord_id:
+            async_task(_DELETE_CHANNEL, discord_id, player.discord_channel_id, save=False)
+
+    remove_player_memberships(player)
+    account = MinecraftAccount.objects.filter(user=player)
+    uuid = account.values_list("uuid", flat=True).first()
+    _clear_player_sessions(player, uuid)
+    _clear_minecraft_cache(player, uuid)
+    account.update(
+        user=None,
+        nickname=None,
+        uuid=None,
+        verified=False,
+        verified_at=None,
+        nickname_synced_at=None,
+    )
+    accounts.delete()
+    player.notifications.all().delete()
+    player.username = secrets.token_hex(24)
+    player.set_unusable_password()
+    player.display_name = player.avatar_url = player.discord_channel_id = None
+    player.notify_channel = User.NotifyChannel.SITE
+    player.timezone = None
+    player.is_anonymized = True
+    player.anonymized_at = now_ts()
+    player.save()
+    if player.role != User.Role.PLAYER:
+        record_audit(actor_user=player, action="anonymize", object_type="user", object_id=player.pk)

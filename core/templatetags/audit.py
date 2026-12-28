@@ -11,6 +11,7 @@ from core.templatetags.event_time import race_time
 register = template.Library()
 
 ACTIONS = {
+    "anonymize": gettext_noop("Personal data deletion"),
     "request_approved": gettext_noop("Roster request approved"),
     "request_rejected": gettext_noop("Roster request rejected"),
     "request_cancelled": gettext_noop("Roster request cancelled"),

@@ -563,7 +563,7 @@ _WAIT_TASK = "teams.services.resume_rebind"
 def _notify_deadline(member: Membership, kind: str) -> None:
     from accounts.services import create_notification
 
-    data: dict[str, str | int] = {"team_name": member.team.name, "player": str(member.user)}
+    data: dict[str, str | int] = {"team_name": member.team.name, "player_id": member.user_id}
     if member.rebind_deadline_at is not None:
         data["deadline_at"] = member.rebind_deadline_at
     create_notification(member.user, kind, data)
@@ -620,6 +620,13 @@ def start_verification_deadline(
 
 def _waiting_for_finish(member: Membership) -> QuerySet[Schedule]:
     return Schedule.objects.filter(func=_WAIT_TASK, name=f"rebind:{member.pk}")
+
+
+def remove_player_memberships(user: User) -> None:
+    """При обезличивании исключаем игрока и из закрытых и архивных сезонов."""
+    for member in user.memberships.select_related("team"):
+        _waiting_for_finish(member).delete()
+        remove_member(member)
 
 
 def _already_expired(member: Membership, at: int) -> bool:
@@ -722,7 +729,7 @@ def _remove_manual_duplicate(entry: Membership, account: MinecraftAccount, user:
             "manual_entry_removed",
             {
                 "team_name": entry.team.name,
-                "nickname": account.nickname,
+                "account_id": account.pk,
             },
         )
 
@@ -1046,7 +1053,11 @@ def _remove_banned_members(ban: Ban) -> list[dict[str, object]]:
     for member in members.select_related("team", "account", "user").order_by("is_captain", "pk"):
         team = member.team
         team_names.append(team.name)
-        player = str(member.account or member.user)
+        target_id = (
+            {"account_id": member.account_id}
+            if member.account_id
+            else {"player_id": member.user_id}
+        )
         snapshot = {"membership_id": member.pk, **_member_snapshot(member)}
         _waiting_for_finish(member).delete()
         successor = remove_member(member)
@@ -1058,9 +1069,7 @@ def _remove_banned_members(ban: Ban) -> list[dict[str, object]]:
         else:
             captain = team.memberships.select_related("user").get(is_captain=True).user
         if captain and captain.pk != ban.user_id:
-            create_notification(
-                captain, "player_banned", {"team_name": team.name, "player": player}
-            )
+            create_notification(captain, "player_banned", {"team_name": team.name, **target_id})
     if ban.user_id:
         if team_names:
             create_notification(

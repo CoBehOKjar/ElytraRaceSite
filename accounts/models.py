@@ -80,7 +80,17 @@ class User(AbstractBaseUser):
         ]
 
     def __str__(self) -> str:
+        if self.is_anonymized:
+            return str(_("Anonymous player"))
         return self.display_name or self.username
+
+    @property
+    def is_active(self) -> bool:
+        return not self.is_anonymized and getattr(self, "_active", True)
+
+    @is_active.setter
+    def is_active(self, value: bool) -> None:
+        self._active = value
 
     # Доступ к встроенной админке Django только у роли admin (задача 1.8).
     @property
@@ -117,7 +127,7 @@ class MinecraftAccount(models.Model):
         verbose_name_plural = _("Minecraft accounts")
 
     def __str__(self) -> str:
-        return self.nickname or self.uuid or f"#{self.pk}"
+        return self.nickname or self.uuid or str(_("Anonymous player"))
 
 
 class DiscordStatus(models.TextChoices):

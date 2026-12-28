@@ -1,0 +1,19 @@
+{% extends "account/profile.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delete my data" %} · ElytraRace{% endblock %}
+{% block content %}
+<h1 class="mc-verification-title">{% translate "Delete my data" %}</h1>
+<section class="profile-card mc-verification">
+  <h2>{% translate "This cannot be undone" %}</h2>
+  <p>{% translate "All your results will be anonymized. Your profile will be replaced with an anonymous one." %}</p>
+  <p>{% translate "You will leave all teams. Your Discord and Minecraft details and notifications will be deleted." %}</p>
+  {% if user.discord_channel_id %}
+    <p>{% translate "The bot will delete your Discord channel in the background. The queue keeps your Discord ID and channel ID until deletion is confirmed." %}</p>
+  {% endif %}
+  <form class="mc-actions" method="post" action="{% url 'delete_data' %}">
+    {% csrf_token %}
+    <a class="btn btn--ghost btn--sm" href="{% url 'profile' %}"><span>{% translate "Cancel" %}</span></a>
+    <button class="btn btn--danger btn--sm" type="submit" name="confirm" value="{{ user.pk|stringformat:'d' }}"><span>{% translate "Confirm deletion" %}</span></button>
+  </form>
+</section>
+{% endblock %}

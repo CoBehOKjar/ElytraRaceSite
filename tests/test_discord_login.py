@@ -186,3 +186,19 @@ def test_notification_choice_only_applies_to_signup(
     client.post(reverse("account_logout"))
     login_via_discord(client, "site" if expected == "dm" else "dm")
     assert User.objects.get().notify_channel == expected
+
+
+def test_login_after_deletion_creates_a_new_player(client: Client, fake_discord: dict) -> None:
+    login_via_discord(client)
+    original = User.objects.get()
+    response = client.post(reverse("delete_data"), {"confirm": original.pk})
+    assert response.url == reverse("home")
+    assert "_auth_user_id" not in client.session
+    assert not SocialAccount.objects.exists()
+    login_via_discord(client)
+    original.refresh_from_db()
+    current = SocialAccount.objects.get().user
+    assert original.is_anonymized and not original.is_active
+    assert original.username != current.username
+    assert current.pk != original.pk and current.display_name == "Nelly"
+    assert client.session["_auth_user_id"] == str(current.pk)

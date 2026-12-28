@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest
@@ -32,6 +33,24 @@ def profile(request: HttpRequest) -> HttpResponse:
             if context["unlinking"]:
                 context["has_seat"] = current_seats(request.user).exists()
     return render(request, "account/profile.html", context)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+def delete_data(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        if request.POST.get("confirm") != str(request.user.pk):
+            return HttpResponseBadRequest(_("Confirm deletion"))
+        try:
+            services.anonymize_player(request.user)
+        except ValidationError as exc:
+            messages.error(request, exc.message)
+        else:
+            logout(request)
+            messages.success(request, _("Your data has been deleted."))
+            return redirect("home")
+    return render(request, "account/delete_data.html")
 
 
 @login_required

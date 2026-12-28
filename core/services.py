@@ -73,6 +73,7 @@ def staff_bans(viewer: User) -> QuerySet:
             duration=F("expires_at") - F("created_at"),
             player=Case(
                 When(user__is_anonymized=True, then=Value(_("Anonymous player"))),
+                When(account__isnull=False, account__uuid=None, then=Value(_("Anonymous player"))),
                 default=Coalesce(
                     NullIf("account__nickname", Value("")),
                     NullIf("user__display_name", Value("")),
@@ -129,6 +130,7 @@ def _audit_object_name() -> Case:
         )
     )
     player = Case(
+        When(account__isnull=False, account__uuid=None, then=Value(_("Anonymous player"))),
         When(user__is_anonymized=True, then=Value(_("Anonymous player"))),
         default=Coalesce("account__nickname", "user__display_name"),
     )
@@ -141,6 +143,7 @@ def _audit_object_name() -> Case:
     kicked_user = User.objects.filter(pk=OuterRef("before__user_id"))
     kicked_account = MinecraftAccount.objects.filter(pk=OuterRef("before__account_id"))
     kicked_name = Case(
+        When(Exists(kicked_account.filter(uuid=None)), then=Value(_("Anonymous player"))),
         When(Exists(kicked_user.filter(is_anonymized=True)), then=Value(_("Anonymous player"))),
         default=Coalesce(kicked_account.values("nickname"), kicked_user.values("display_name")),
     )

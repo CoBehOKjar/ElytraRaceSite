@@ -2142,3 +2142,35 @@ msgstr "Пример ответа"
 #: accounts/views.py
 msgid "Could not connect to the Discord channel. Notifications will appear on the site."
 msgstr "Не удалось подключиться к каналу Discord. Уведомления будут приходить на сайт."
+
+#: templates/account/delete_data.html templates/account/profile.html
+msgid "Delete my data"
+msgstr "Удалить мои данные"
+
+#: templates/account/delete_data.html
+msgid "This cannot be undone"
+msgstr "Отменить удаление нельзя"
+
+#: templates/account/delete_data.html
+msgid "All your results will be anonymized. Your profile will be replaced with an anonymous one."
+msgstr "Все ваши результаты будут обезличены. Ваш профиль будет заменён анонимным."
+
+#: templates/account/delete_data.html
+msgid "You will leave all teams. Your Discord and Minecraft details and notifications will be deleted."
+msgstr "Вы выйдете из всех команд. Сайт удалит данные Discord и Minecraft, а также ваши уведомления."
+
+#: accounts/views.py
+msgid "Your data has been deleted."
+msgstr "Ваши данные удалены."
+
+#: accounts/services.py
+msgid "Assign another administrator before deleting your data."
+msgstr "Перед удалением данных назначьте другого администратора."
+
+#: core/templatetags/audit.py
+msgid "Personal data deletion"
+msgstr "Удаление персональных данных"
+
+#: templates/account/delete_data.html
+msgid "The bot will delete your Discord channel in the background. The queue keeps your Discord ID and channel ID until deletion is confirmed."
+msgstr "Бот удалит ваш канал Discord в фоне. До подтверждения удаления в очереди останутся ваш Discord ID и ID канала."

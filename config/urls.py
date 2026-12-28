@@ -1,6 +1,7 @@
 from django.urls import include, path
 
 from accounts.views import (
+    delete_data,
     link_minecraft,
     microsoft_callback,
     minecraft_skin,
@@ -97,6 +98,7 @@ urlpatterns = [
     path("notifications/count/", notification_count, name="notification_count"),
     path("notifications/<int:notification_id>/read/", read_notification, name="read_notification"),
     path("profile/", profile, name="profile"),
+    path("profile/delete/", delete_data, name="delete_data"),
     path("profile/notifications/", save_notify_channel, name="save_notify_channel"),
     path("profile/timezone/", save_timezone, name="save_timezone"),
     path("profile/minecraft/search/", search_minecraft, name="search_minecraft"),
