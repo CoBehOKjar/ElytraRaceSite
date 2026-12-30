@@ -42,8 +42,8 @@
                 {% endif %}
               </td>
               <td class="num"><b>{{ result.points }}</b></td>
-              <td class="num">{{ result.time_ticks|race_time }}</td>
-              <td class="num">{{ result.penalty_ticks|race_time }}</td>
+              {% include "scores/time_cell.html" with time=result.time_ticks|race_time only %}
+              {% include "scores/time_cell.html" with time=result.penalty_ticks|race_time only %}
               {% if race_statuses %}<td class="result-actions">{% include "scores/result_actions.html" %}</td>{% endif %}
             </tr>
           {% endfor %}

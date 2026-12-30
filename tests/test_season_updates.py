@@ -49,10 +49,12 @@ def test_season_poll_updates_independently_of_team_cards(client: Client) -> None
 
     store_result(race=entry.race, actor=actor, account=account, time_ticks=25)
     updated = client.get(url, {"standings_version": old}, **headers)
-    assert "00:01:250" in updated.text
+    assert '00:01<span class="milliseconds">:250</span>' in updated.text
+    assert updated.text.index("Сумма очков") < updated.text.index("Лучшее время")
+    assert updated.text.index("<b>20</b>") < updated.text.index('<span class="milliseconds">')
     delete_result(race_id=entry.race_id, season_id=season.pk, entry_id=entry.pk, actor=actor)
     after = client.get(url, {"standings_version": updated.context["standings_version"]}, **headers)
-    assert "00:02:000" in after.text and "<b>10</b>" in after.text
+    assert '00:02<span class="milliseconds">:000</span>' in after.text and "<b>10</b>" in after.text
     season.archived_at = 1
     season.save()
     assert client.get(url, {"standings_version": old}, **headers).status_code == 404

@@ -14,8 +14,8 @@
           <tr>
             <th scope="col">{% translate "Place" %}</th>
             <th scope="col">{% translate "Player" %}</th>
-            <th scope="col" class="num">{% translate "Best time" %}</th>
             <th scope="col" class="num">{% translate "Total points" %}</th>
+            <th scope="col" class="num">{% translate "Best time" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -33,8 +33,8 @@
                   <bdi>{{ result.player }}</bdi>
                 </div>
               </td>
-              <td class="num">{{ result.best_time_ticks|race_time }}</td>
               <td class="num"><b>{{ result.points }}</b></td>
+              {% include "scores/time_cell.html" with time=result.best_time_ticks|race_time only %}
             </tr>
           {% endfor %}
         </tbody>

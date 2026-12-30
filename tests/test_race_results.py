@@ -58,7 +58,11 @@ def test_public_results_use_snapshot_and_current_names(
     assert html.count('class="team-color"') == 2
     assert html.count(TEAM_COLOR_HEX["blue"]) == 2
     assert "<b>25</b>" in html and html.count("<b>0</b>") == 3
-    assert "01:02:100" in html and "00:00:250" in html and "00:00:000" in html
+    assert (
+        '01:02<span class="milliseconds">:100</span>' in html
+        and '00:00<span class="milliseconds">:250</span>' in html
+        and '00:00<span class="milliseconds">:000</span>' in html
+    )
     assert html.count('class="outside-roster"') == 2 and html.count("999+") == 2
 
 

@@ -56,7 +56,7 @@ def test_stage_four() -> None:
     def poll(url: str, param: str, previous: str) -> str:
         response = guest.get(url, {param: previous}, HTTP_HX_REQUEST="true")
         assert response.status_code == 200
-        assert "02:00:000" in response.text
+        assert '02:00<span class="milliseconds">:000</span>' in response.text
         return response.context[param]
 
     manual(race.pk, "0200")

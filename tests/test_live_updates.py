@@ -48,13 +48,19 @@ def test_results_polling(client: Client, monkeypatch: pytest.MonkeyPatch) -> Non
     poll(client, empty, changed=False)
     store_result(race=race, account=account, actor=actor, time_ticks=20)
     first = poll(client, empty, changed=True)
-    assert "00:01:000" in first.text and "result-actions" not in first.text
+    assert (
+        '00:01<span class="milliseconds">:000</span>' in first.text
+        and "result-actions" not in first.text
+    )
     url = poll_url(first)
     store_result(race=race, account=account, actor=actor, time_ticks=20)
     poll(client, url, changed=False)
     entry = store_result(race=race, account=account, actor=actor, time_ticks=25, penalty_ticks=1)
     update = poll(client, url, changed=True)
-    assert "00:01:250" in update.text and "00:00:050" in update.text
+    assert (
+        '00:01<span class="milliseconds">:250</span>' in update.text
+        and '00:00<span class="milliseconds">:050</span>' in update.text
+    )
     account.nickname = "Renamed"
     account.save()
     renamed = poll(client, poll_url(update), changed=True)

@@ -41,8 +41,12 @@ def test_public_standings_between_caption_and_teams(client: Client) -> None:
     )
     section = html.split('id="standings-title"', 1)[1].split("</section>", 1)[0]
     assert all(text in section for text in ("Результаты сезона", "Место", "Игрок", "Сумма очков"))
-    assert section.index("Игрок") < section.index("Лучшее время") < section.index("Сумма очков")
-    assert section.count("00:01:000") == 3 and "00:00:500" in section
+    assert section.index("Игрок") < section.index("Сумма очков") < section.index("Лучшее время")
+    assert section.index("<b>25</b>") < section.index('00:01<span class="milliseconds">:000</span>')
+    assert (
+        section.count('00:01<span class="milliseconds">:000</span>') == 3
+        and '00:00<span class="milliseconds">:500</span>' in section
+    )
     assert section.count('class="result-place"') == 4 and "999+" not in section
     assert "<b>25</b>" in section and section.count("<b>0</b>") == 3
     assert "Pilot" in section and unknown.uuid in section and player.uuid not in section
@@ -122,4 +126,7 @@ def test_best_time_is_fastest_unpenalized_time_in_season(client: Client) -> None
 
     [(row, _teams)] = season_standings(season)
     assert row.best_time_ticks == 1242
-    assert "01:02:100" in client.get(reverse("season_detail", args=[season.pk])).text
+    assert (
+        '01:02<span class="milliseconds">:100</span>'
+        in client.get(reverse("season_detail", args=[season.pk])).text
+    )

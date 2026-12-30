@@ -38,6 +38,7 @@
 .results-table td { padding: 14px 18px; border-bottom: 1px solid var(--border); }
 .results-table tbody tr:last-child td { border-bottom: 0; }
 .results-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.results-table .milliseconds { font-size: 0.8em; color: var(--muted); }
 .results-table tbody tr:nth-child(even) { background: #0000001f; }
 .results-table tbody tr:hover { background: #323d47; }
 .results-table tbody tr.outside-roster { background: #491e24; }
