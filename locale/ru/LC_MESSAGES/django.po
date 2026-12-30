@@ -2218,3 +2218,19 @@ msgstr "Какое соглашение?"
 #: templates/partials/footer.html
 msgid "What privacy?"
 msgstr "Какой конфиденциальности?"
+
+#: seasons/forms.py seasons/models.py
+msgid "Race difficulty"
+msgstr "Сложность гонки"
+
+#: seasons/models.py
+msgid "Easy"
+msgstr "Лёгкая"
+
+#: seasons/models.py
+msgid "Medium"
+msgstr "Средняя"
+
+#: seasons/models.py
+msgid "Hardcore"
+msgstr "Хардкор"

@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from unittest.mock import patch
 
 import pytest
+from django.db import IntegrityError, transaction
 from django.test import Client
 from django.urls import reverse
 
@@ -48,6 +49,7 @@ def test_manage_races(client: Client, role: str) -> None:
     race = Race.objects.get()
     assert edit_url(race) in page and "14:30 (08:30 МСК)" in page
     assert (race.name, race.laps, race.status) == ("Sprint", 4, "building")
+    assert race.difficulty == Race.Difficulty.MEDIUM
     assert race.starts_at == int(datetime(2027, 7, 1, 5, 30, 15, tzinfo=UTC).timestamp())
     log = AuditLog.objects.get()
     assert log.actor_user == operator and log.action == "create"
@@ -111,6 +113,7 @@ def test_race_list_and_archives(client: Client) -> None:
     [
         ("name", " "),
         ("name", "x" * 101),
+        ("difficulty", "unknown"),
         ("laps", 0),
         ("laps", "1.5"),
         ("starts_at", "2027-02-30T12:00"),
@@ -136,3 +139,45 @@ def test_moscow_fallback_and_rollback(client: Client) -> None:
     ):
         client.post(url, DATA)
     assert not Race.objects.exists()
+
+
+def test_race_difficulty_and_badges(client: Client) -> None:
+    client.force_login(make_user(role="organizer"))
+    season = make_season()
+    url = create_url(season)
+    form = client.get(url)
+    assert form.context["form"]["difficulty"].value() == "medium"
+    assert 'class="difficulty-options"' in form.text
+    assert form.text.count('type="radio" name="difficulty"') == 3
+    assert "css/notification-settings.css" in form.text
+    for level, label in Race.Difficulty.choices:
+        assert f'race-difficulty--{level}">{label}</span>' in form.text
+    assert client.post(url, {**DATA, "difficulty": "easy"}).status_code == 302
+    race = Race.objects.get()
+    assert race.difficulty == "easy"
+    assert AuditLog.objects.get().after["difficulty"] == "easy"
+    edit = edit_url(race)
+    assert client.get(edit).context["form"]["difficulty"].value() == "easy"
+    assert client.post(edit, {**DATA, "difficulty": "hardcore"}).status_code == 302
+    log = AuditLog.objects.get(action="settings_change")
+    assert log.before["difficulty"] == "easy" and log.after["difficulty"] == "hardcore"
+    assert client.post(edit, DATA).status_code == 302
+    race.refresh_from_db()
+    assert race.difficulty == "hardcore"
+    assert AuditLog.objects.count() == 2
+    badge = 'race-difficulty--hardcore">Хардкор</span>'
+    assert badge in client.get(reverse("staff:events")).text
+    client.logout()
+    for path in (
+        reverse("season_detail", args=[season.pk]),
+        reverse("race_detail", args=[season.pk, race.pk]),
+    ):
+        card = client.get(path).text.split('class="race-details"', 1)[1]
+        assert card.index("<bdi>Sprint</bdi>") < card.index(badge) < card.index("<dl>")
+
+
+def test_difficulty_database_constraint() -> None:
+    race = make_race(make_season())
+    assert race.difficulty == "medium"
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Race.objects.filter(pk=race.pk).update(difficulty="unknown")

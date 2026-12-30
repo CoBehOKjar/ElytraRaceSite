@@ -134,3 +134,10 @@
 .track-file strong, .track-file output { display: block; color: var(--text); }
 .track-file.is-dragging { border-color: var(--accent); background: #161b20; }
 .track-file.is-dragging > * { pointer-events: none; }
+
+.difficulty-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 8px;
+}

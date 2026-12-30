@@ -4,6 +4,7 @@
 {% block head %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/seasons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/race-difficulty.css' %}">
   {% if race_statuses or can_moderate %}{% include "seasons/status_assets.html" %}{% endif %}
 {% endblock %}
 {% block content %}

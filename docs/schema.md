@@ -106,6 +106,7 @@
 | --- | --- | --- |
 | season\_id | FK season, CASCADE |  |
 | name | TEXT | Название гонки |
+| difficulty | TEXT | Сложность гонки. CHECK допускает `easy`, `medium`, `hardcore`. Для существующих и новых гонок по умолчанию `medium` |
 | starts\_at | INTEGER | Дата и время старта |
 | laps | INTEGER | Число кругов |
 | track\_image | TEXT | Путь к изображению трассы в хранилище, пустая строка при отсутствии изображения |

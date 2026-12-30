@@ -12,6 +12,18 @@
   {{ form.non_field_errors }}
   <input type="hidden" name="zone" value="{{ form.zone.key }}">
   {% include "seasons/setting_field.html" with field=form.name %}
+  <fieldset>
+    <legend>{{ form.difficulty.label }}</legend>
+    <div class="difficulty-options">
+      {% for option in form.difficulty %}
+        <label>
+          {{ option.tag }}
+          {% include "seasons/difficulty_badge.html" with level=option.data.value label=option.choice_label only %}
+        </label>
+      {% endfor %}
+    </div>
+    {{ form.difficulty.errors }}
+  </fieldset>
   <div class="track-field">
     {% if race.track_image %}
       <img src="{% url 'track_image' race.pk %}" alt="{% translate 'Track image' %}">

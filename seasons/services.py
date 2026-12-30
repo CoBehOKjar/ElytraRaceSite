@@ -265,6 +265,7 @@ def save_race(
     season_id: int,
     race_id: int | None,
     name: str,
+    difficulty: str,
     starts_at: int,
     laps: int,
     track_image: UploadedFile | None = None,
@@ -283,6 +284,8 @@ def save_race(
             season = visible_seasons().get(pk=season_id)
             race = Race(season=season) if race_id is None else visible_races(season).get(pk=race_id)
             race.name = name.strip()
+            if difficulty:
+                race.difficulty = difficulty
             race.starts_at = starts_at
             race.laps = laps
             race.full_clean()

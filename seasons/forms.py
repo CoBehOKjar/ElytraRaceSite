@@ -81,6 +81,13 @@ class RaceSettingsForm(forms.Form):
     )
     remove_image = forms.BooleanField(label=_("Remove track image"), required=False)
     name = forms.CharField(label=_("Race name"), max_length=100)
+    difficulty = forms.ChoiceField(
+        label=_("Race difficulty"),
+        choices=Race.Difficulty.choices,
+        initial=Race.Difficulty.MEDIUM,
+        widget=forms.RadioSelect,
+        required=False,
+    )
     starts_at = forms.CharField(
         widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": 1}),
     )
@@ -94,6 +101,7 @@ class RaceSettingsForm(forms.Form):
         if race:
             self.initial.update(
                 name=race.name,
+                difficulty=race.difficulty,
                 starts_at=datetime.fromtimestamp(race.starts_at, self.zone)
                 .replace(tzinfo=None)
                 .isoformat(),

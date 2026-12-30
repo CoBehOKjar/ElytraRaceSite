@@ -54,13 +54,23 @@ class RaceStatus(models.TextChoices):
     FINISHED = "finished", pgettext_lazy("race status", "Finished")
 
 
+class RaceDifficulty(models.TextChoices):
+    EASY = "easy", _("Easy")
+    MEDIUM = "medium", _("Medium")
+    HARDCORE = "hardcore", _("Hardcore")
+
+
 class Race(models.Model):
     Status = RaceStatus
+    Difficulty = RaceDifficulty
 
     season = models.ForeignKey(
         Season, verbose_name=_("season"), on_delete=models.CASCADE, related_name="races"
     )
     name = models.CharField(_("name"), max_length=100)
+    difficulty = models.CharField(
+        _("Race difficulty"), max_length=8, choices=Difficulty, default=Difficulty.MEDIUM
+    )
     starts_at = models.BigIntegerField(_("starts at"))
     laps = models.PositiveSmallIntegerField(_("laps"))
     track_image = models.ImageField(
@@ -79,6 +89,10 @@ class Race(models.Model):
             models.Index(fields=["season", "starts_at"], name="race_season_starts_at_idx"),
         ]
         constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(difficulty__in=RaceDifficulty.values),
+                name="race_difficulty_valid",
+            ),
             models.CheckConstraint(
                 condition=models.Q(status__in=RaceStatus.values), name="race_status_valid"
             ),

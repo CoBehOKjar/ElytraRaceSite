@@ -4,7 +4,10 @@
     <img class="track-image" loading="lazy" src="{% url 'track_image' race.pk %}" alt="{% translate 'Track image' %}">
   {% endif %}
   <div class="race-details">
-    {% if preview %}<h2><bdi>{{ race.name }}</bdi></h2>{% else %}<h1><bdi>{{ race.name }}</bdi></h1>{% endif %}
+    {% if preview %}<h2>{% else %}<h1>{% endif %}
+      <bdi>{{ race.name }}</bdi>
+      {% include "seasons/difficulty_badge.html" with level=race.difficulty label=race.get_difficulty_display only %}
+    {% if preview %}</h2>{% else %}</h1>{% endif %}
     {% include "seasons/race_info.html" %}
     {% if race_statuses %}
       <div class="event-actions">

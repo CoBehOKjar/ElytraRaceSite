@@ -3,6 +3,7 @@
 {% block head %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
+  <link rel="stylesheet" href="{% static 'css/race-difficulty.css' %}">
   {% if season_statuses %}{% include "seasons/status_assets.html" %}{% endif %}
 {% endblock %}
 {% block staff_content %}
@@ -22,6 +23,7 @@
           <div>
             <div>
               <bdi>{{ race.name }}</bdi> | №{{ race.pk }}
+              {% include "seasons/difficulty_badge.html" with level=race.difficulty label=race.get_difficulty_display only %}
               <div>
                 {% with zone=user.timezone|default:"" %}<span data-event-date="{{ race.starts_at|unlocalize }}">{{ race.starts_at|notification_date:zone|date:"d.m.Y" }}</span>{% endwith %}
                 · {% include "partials/event_time.html" with timestamp=race.starts_at %}
