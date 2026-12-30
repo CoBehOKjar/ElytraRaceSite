@@ -7,12 +7,13 @@ from django.utils.translation import gettext as _
 from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from rest_framework.generics import get_object_or_404
 
+from api.access import may_change_status
 from core.models import ApiKey, IdempotencyKey
 from core.time import now_ts
 from scores.models import ScoreEntry
 from scores.services import lookup_result_profile, save_uuid_result
 from seasons.models import Race, Season
-from seasons.services import nearest_race, visible_races, visible_seasons
+from seasons.services import nearest_race, save_with_audit, visible_races, visible_seasons
 from teams.models import GameRole, Membership, Team
 
 
@@ -52,6 +53,29 @@ def season_participants(season_id: int) -> QuerySet[Membership]:
 def race_results(race_id: int) -> QuerySet[ScoreEntry]:
     race = get_object_or_404(visible_races(), pk=race_id, season__archived_at=None)
     return race.scores.select_related("account", "roster").order_by("place", "pk")
+
+
+@transaction.atomic
+def set_status(
+    *, actor: ApiKey, data: object, model: type[Race] | type[Season], event_id: int
+) -> dict[str, int | str]:
+    key = ApiKey.objects.select_related("created_by").filter(pk=actor.pk).first()
+    if key is None or not may_change_status(key):
+        raise PermissionDenied
+    if model is Race:
+        event = get_object_or_404(visible_races(), pk=event_id, season__archived_at=None)
+    else:
+        event = _season(event_id)
+    if (
+        not isinstance(data, dict)
+        or data.keys() != {"status"}
+        or data["status"] not in event.Status.values
+    ):
+        raise ValidationError({"detail": _("Invalid event status.")})
+    if event.status != data["status"]:
+        event.status = data["status"]
+        save_with_audit(event, key.created_by, actor_api_key=key)
+    return {"id": event.pk, "status": event.status}
 
 
 class ResultConflict(APIException):

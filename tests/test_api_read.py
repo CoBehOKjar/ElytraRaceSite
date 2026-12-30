@@ -29,7 +29,7 @@ PATHS = (
 def api_client(*, read: bool) -> Client:
     call_command("createcachetable", verbosity=0)
     _, secret = create_api_key(
-        actor=make_user(role="organizer"), name="Bot", can_read=read, can_write_scores=not read
+        actor=make_user(role="admin"), name="Bot", can_read=read, can_write_scores=not read
     )
     return Client(HTTP_AUTHORIZATION=f"Bearer {secret}")
 

@@ -15,12 +15,9 @@ from tests.factories import make_user
 pytestmark = pytest.mark.django_db
 
 
-@pytest.mark.parametrize("role", ["organizer", "admin"])
 @pytest.mark.parametrize(("read", "write"), [(True, False), (False, True), (True, True)])
-def test_issue_once_and_revoke_another_users_key(
-    client: Client, role: str, read: bool, write: bool
-) -> None:
-    actor = make_user(role=role)
+def test_issue_once_and_revoke_another_users_key(client: Client, read: bool, write: bool) -> None:
+    actor = make_user(role="admin")
     client.force_login(actor)
     url = reverse("staff:api_keys")
     assert url in client.get(reverse("staff:events")).text
@@ -30,6 +27,7 @@ def test_issue_once_and_revoke_another_users_key(
     secret = response.context["secret"]
     key = ApiKey.objects.get()
     assert response.text.count(secret) == 1
+    assert not key.can_change_status
     assert key.created_by == actor and key.name == "<Bot>"
     assert (key.can_read, key.can_write_scores) == (read, write)
     assert secret.startswith(key.prefix) and 0 < len(key.prefix) < len(secret)
@@ -38,7 +36,7 @@ def test_issue_once_and_revoke_another_users_key(
     assert secret not in str(ApiKey.objects.values().get())
     assert secret not in str(dict(client.session))
 
-    client.force_login(make_user(role="organizer"))
+    client.force_login(make_user(role="admin"))
     listing = client.get(url)
     assert key.prefix in listing.text and "&lt;Bot&gt;" in listing.text
     assert "no-store" in listing["Cache-Control"]
@@ -73,7 +71,7 @@ def test_issue_once_and_revoke_another_users_key(
 
 
 def test_usage_timestamp_only_for_valid_active_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    actor = make_user(role="organizer")
+    actor = make_user(role="admin")
     key, secret = create_api_key(actor=actor, name="Read", can_read=True, can_write_scores=False)
     wrong = secret[:-1] + ("a" if secret[-1] != "a" else "b")
     for value in ("", key.prefix, key.key_hash, wrong, secret + " ", "er_" + "a" * 43):
@@ -92,8 +90,8 @@ def test_usage_timestamp_only_for_valid_active_key(monkeypatch: pytest.MonkeyPat
     assert key.last_used_at == 1800000002
 
 
-@pytest.mark.parametrize("role", [None, "player", "helper"])
-def test_keys_require_organizer(client: Client, role: str | None) -> None:
+@pytest.mark.parametrize("role", [None, "player", "helper", "organizer"])
+def test_keys_require_admin(client: Client, role: str | None) -> None:
     key, _ = create_api_key(
         actor=make_user(role="admin"), name="Test", can_read=True, can_write_scores=True
     )
@@ -108,7 +106,7 @@ def test_keys_require_organizer(client: Client, role: str | None) -> None:
 
 
 def test_key_validation_csrf_and_role_recheck(client: Client) -> None:
-    actor = make_user(role="organizer")
+    actor = make_user(role="admin")
     url = reverse("staff:api_keys")
     client.force_login(actor)
     assert "Выберите хотя бы одно право" in client.post(url, {"name": "Test"}).text
@@ -120,7 +118,7 @@ def test_key_validation_csrf_and_role_recheck(client: Client) -> None:
     key, _ = create_api_key(actor=actor, name="Test", can_read=True, can_write_scores=False)
     revoke = reverse("staff:api_key_revoke", args=[key.pk])
     assert secure.post(revoke, {"confirm": "yes"}).status_code == 403
-    User.objects.filter(pk=actor.pk).update(role="helper")
+    User.objects.filter(pk=actor.pk).update(role="organizer")
     with pytest.raises(PermissionDenied):
         revoke_api_key(actor=actor, key_id=key.pk)
     with pytest.raises(PermissionDenied):
@@ -129,7 +127,7 @@ def test_key_validation_csrf_and_role_recheck(client: Client) -> None:
 
 
 def test_key_changes_rollback_with_audit() -> None:
-    actor = make_user(role="organizer")
+    actor = make_user(role="admin")
     with (
         patch("core.services.record_audit", side_effect=IntegrityError),
         pytest.raises(IntegrityError),

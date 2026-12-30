@@ -59,6 +59,7 @@ def has_role(user: User | AnonymousUser, minimum: UserRole) -> bool:
 def record_audit(
     *,
     actor_user: User | None,
+    actor_api_key: ApiKey | None = None,
     action: str,
     object_type: str,
     object_id: int | None,
@@ -71,6 +72,7 @@ def record_audit(
 
     return AuditLog.objects.create(
         actor_user=actor_user,
+        actor_api_key=actor_api_key,
         action=action,
         object_type=object_type,
         object_id=object_id,
@@ -394,27 +396,31 @@ def _api_key_state(key: ApiKey) -> dict[str, object]:
         "name": key.name,
         "can_read": key.can_read,
         "can_write_scores": key.can_write_scores,
+        "can_change_status": key.can_change_status,
         "revoked_at": key.revoked_at,
     }
 
 
 def _require_key_manager(actor: User) -> None:
-    if not isinstance(actor, User) or not has_role(
-        User.objects.get(pk=actor.pk), UserRole.ORGANIZER
-    ):
+    if not isinstance(actor, User) or not has_role(User.objects.get(pk=actor.pk), UserRole.ADMIN):
         raise PermissionDenied
 
 
 @sensitive_variables()
 @transaction.atomic
 def create_api_key(
-    *, actor: User, name: str, can_read: bool, can_write_scores: bool
+    *,
+    actor: User,
+    name: str,
+    can_read: bool,
+    can_write_scores: bool,
+    can_change_status: bool = False,
 ) -> tuple[ApiKey, str]:
     _require_key_manager(actor)
     name = name.strip()
     if not name:
         raise ValidationError(_("Enter a key name."))
-    if not can_read and not can_write_scores:
+    if not (can_read or can_write_scores or can_change_status):
         raise ValidationError(_("Select at least one permission."))
 
     secret = "er_" + secrets.token_urlsafe(32)
@@ -424,6 +430,7 @@ def create_api_key(
         key_hash=sha256(secret.encode()).hexdigest(),
         can_read=can_read,
         can_write_scores=can_write_scores,
+        can_change_status=can_change_status,
         created_by=actor,
     )
     record_audit(

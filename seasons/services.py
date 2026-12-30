@@ -15,6 +15,7 @@ from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 
 from accounts.models import User
+from core.models import ApiKey
 from core.services import has_role, record_audit
 from core.time import now_ts
 from seasons.models import PointsRule, Race, Season
@@ -24,7 +25,9 @@ from teams.models import TEAM_COLOR_HEX, GameRole, Membership, RoleLimit, Team
 
 
 @transaction.atomic
-def save_with_audit(obj: Season | Race, actor: User | None) -> None:
+def save_with_audit(
+    obj: Season | Race, actor: User | None, *, actor_api_key: ApiKey | None = None
+) -> None:
     model = type(obj)
     before = model.objects.values().get(pk=obj.pk) if obj.pk is not None else None
     if (
@@ -51,6 +54,7 @@ def save_with_audit(obj: Season | Race, actor: User | None) -> None:
     action = "create" if before is None else "settings_change"
     entry = record_audit(
         actor_user=actor,
+        actor_api_key=actor_api_key,
         action="status_change" if status_changed else action,
         object_type=obj._meta.model_name,
         object_id=obj.pk,

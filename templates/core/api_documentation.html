@@ -10,12 +10,12 @@
     <details>
       <summary><strong>{{ op.method }}</strong> <code>{{ op.path }}</code> <span>{{ op.summary }}</span></summary>
       <div class="api-docs__body">
-        <p><b>{% translate "Required permission" %}</b> · {% if op.method == "POST" %}{% translate "Write scores" %}{% else %}{% translate "Read data" %}{% endif %}</p>
+        <p><b>{% translate "Required permission" %}</b> · {% if op.permission == "can_change_status" %}{% translate "Change statuses" %}{% elif op.permission == "can_write_scores" %}{% translate "Write scores" %}{% else %}{% translate "Read data" %}{% endif %}</p>
         <p>{{ op.description }}</p>
         {% if op.request %}
           <b>{% translate "Request example" %}</b>
-          <pre><code>Content-Type: application/json
-Idempotency-Key: finish-42-1
+          <pre><code>Content-Type: application/json{% if op.permission == "can_write_scores" %}
+Idempotency-Key: finish-42-1{% endif %}
 
 {{ op.request }}</code></pre>
         {% endif %}

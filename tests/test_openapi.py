@@ -20,9 +20,8 @@ from tests.factories import (
 pytestmark = pytest.mark.django_db
 
 
-@pytest.mark.parametrize("role", ["organizer", "admin"])
-def test_documentation_and_download(client: Client, role: str) -> None:
-    user = make_user(role=role)
+def test_documentation_and_download(client: Client) -> None:
+    user = make_user(role="admin")
     client.force_login(user)
     page = reverse("staff:api_keys")
     download = reverse("staff:api_schema")
@@ -32,7 +31,8 @@ def test_documentation_and_download(client: Client, role: str) -> None:
     )
     html = client.get(page).text
     assert html.index("</table>") < html.index("Документация API")
-    assert "Idempotency-Key: finish-42-1" in html
+    assert html.count("Idempotency-Key: finish-42-1") == 1
+    assert "Смена статусов" in html
     assert "Authorization: Bearer" in html
     response = client.get(download)
     assert response.status_code == 200 and "attachment" in response["Content-Disposition"]
@@ -49,27 +49,33 @@ def test_documentation_and_download(client: Client, role: str) -> None:
             assert path in html and operation["summary"] in html
             assert operation["security"] == [{"bearerAuth": []}]
             assert operation["x-required-permission"] == (
-                "can_read" if method == "get" else "can_write_scores"
+                "can_read"
+                if method == "get"
+                else "can_change_status"
+                if path.endswith("/status")
+                else "can_write_scores"
             )
             for code in ("401", "403", "429"):
                 assert operation["responses"][code]["description"] in html
             assert "Retry-After" in operation["responses"]["429"]["headers"]
 
 
-def test_download_requires_organizer(client: Client) -> None:
+def test_download_requires_admin(client: Client) -> None:
     url = reverse("staff:api_schema")
     assert client.get(url).status_code == 302
-    for role in ("player", "helper"):
+    for role in ("player", "helper", "organizer"):
         client.force_login(make_user(role=role))
         assert client.get(url).status_code == 403
 
 
 def test_schema_matches_examples_and_live_api(client: Client) -> None:
     call_command("createcachetable", verbosity=0)
-    user = make_user(role="organizer")
+    user = make_user(role="admin")
     client.force_login(user)
     schema = client.get(reverse("staff:api_schema")).json()
-    _, secret = create_api_key(actor=user, name="Server", can_read=True, can_write_scores=True)
+    _, secret = create_api_key(
+        actor=user, name="Server", can_read=True, can_write_scores=True, can_change_status=True
+    )
     api = Client(HTTP_AUTHORIZATION=f"Bearer {secret}")
     season = make_season()
     race = make_race(season)
@@ -106,9 +112,17 @@ def test_schema_matches_examples_and_live_api(client: Client) -> None:
     submit(body, "", 400)
     submit({**body, "time_ticks": 1}, "finish", 409)
     submit({**body, "uuid": make_account().uuid}, "other", 200)
-    assert len(paths) == 6
+    assert len(paths) == 8
     for path, item in paths.items():
         route = path.format(season_id=season.pk, race_id=race.pk)
+        if path.endswith("/status"):
+            operation = item["post"]
+            payload = {"status": "running"}
+            validate(operation["requestBody"], payload)
+            response = api.post(route, payload, content_type="application/json")
+            assert response.status_code == 200
+            validate(operation["responses"]["200"], response.json())
+            continue
         response = api.get(route)
         assert response.status_code == 200
         validate(item["get"]["responses"]["200"], response.json())

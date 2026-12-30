@@ -36,7 +36,7 @@ UUID = "1234567890abcdef1234567890abcdef"
 def issue(*, write: bool = True) -> tuple[ApiKey, Client]:
     call_command("createcachetable", verbosity=0)
     key, secret = create_api_key(
-        actor=make_user(role="organizer"), name="Bot", can_read=not write, can_write_scores=write
+        actor=make_user(role="admin"), name="Bot", can_read=not write, can_write_scores=write
     )
     return key, Client(enforce_csrf_checks=True, HTTP_AUTHORIZATION=f"Bearer {secret}")
 
@@ -68,7 +68,7 @@ def test_replacement_retains_manual_penalty_and_audits_changes(race: Race) -> No
     race.save()
     original = store_result(
         race=race,
-        actor=make_user(role="organizer"),
+        actor=make_user(role="admin"),
         account=MinecraftAccount.objects.get(uuid=UUID),
         time_ticks=80,
         penalty_ticks=7,

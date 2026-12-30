@@ -43,6 +43,7 @@
             <td>
               {% if entry.actor_api_key %}
                 {{ entry.actor_api_key|audit_key }}
+                {% if entry.actor_user %}<br><bdi>{{ entry.actor_user|audit_author }}</bdi>{% endif %}
               {% elif entry|is_auto_start %}
                 {% translate "Automatic start" %}
               {% else %}

@@ -48,6 +48,7 @@ class ApiKey(models.Model):
     key_hash = models.TextField(unique=True)
     can_read = models.BooleanField()
     can_write_scores = models.BooleanField()
+    can_change_status = models.BooleanField(default=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     created_at = models.BigIntegerField(default=now_ts)
     last_used_at = models.BigIntegerField(null=True)
@@ -61,6 +62,9 @@ class ApiKey(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(can_write_scores__in=[False, True]), name="api_key_write_valid"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(can_change_status__in=[False, True]), name="api_key_status_valid"
             ),
         ]
 

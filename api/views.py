@@ -12,6 +12,28 @@ from seasons.services import visible_seasons
 from teams.models import Membership, Team
 
 
+class SeasonStatusView(APIView):
+    changes_status = True
+
+    @schema.season_status
+    def post(self, request: Request, season_id: int) -> Response:
+        return Response(
+            services.set_status(
+                actor=request.auth, data=request.data, model=Season, event_id=season_id
+            )
+        )
+
+
+class RaceStatusView(APIView):
+    changes_status = True
+
+    @schema.race_status
+    def post(self, request: Request, race_id: int) -> Response:
+        return Response(
+            services.set_status(actor=request.auth, data=request.data, model=Race, event_id=race_id)
+        )
+
+
 class ApiVersionView(APIView):
     @schema.version
     def get(self, request: Request) -> Response:

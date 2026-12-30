@@ -2372,3 +2372,16 @@ msgstr "Громкость уведомлений"
 #: templates/partials/notification_link.html
 msgid "Sound is blocked. Interact with the page or allow sound in your browser settings."
 msgstr "Браузер заблокировал звук. Нажмите на страницу или разрешите звук в настройках браузера."
+
+msgid "Change statuses"
+msgstr "Смена статусов"
+
+msgid "Change race status"
+msgstr "Сменить статус гонки"
+
+msgid "Change season status"
+msgstr "Сменить статус сезона"
+
+#, python-brace-format
+msgid "The key creator must still be an administrator. Repeating the current status has no effect. Allowed values: {values}."
+msgstr "У создателя ключа должна сохраняться роль администратора. Повтор текущего статуса ничего не меняет. Допустимые значения: {values}."

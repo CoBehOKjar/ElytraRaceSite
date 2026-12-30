@@ -31,6 +31,8 @@ def test_stage_four() -> None:
     call_command("createcachetable", verbosity=0)
     staff = Client()
     staff.force_login(make_user(role="organizer"))
+    admin = Client()
+    admin.force_login(make_user(role="admin"))
     guest = Client()
     season = make_season(status="running")
     season.points_rules.create(place=1, points=25)
@@ -66,7 +68,7 @@ def test_stage_four() -> None:
     team.save(update_fields=["name"])
 
     def bot(permission: str) -> Client:
-        response = staff.post(reverse("staff:api_keys"), {"name": permission, permission: "on"})
+        response = admin.post(reverse("staff:api_keys"), {"name": permission, permission: "on"})
         return Client(HTTP_AUTHORIZATION=f"Bearer {response.context['secret']}")
 
     reader = bot("can_read")

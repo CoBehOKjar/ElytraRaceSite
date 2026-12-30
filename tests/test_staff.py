@@ -8,7 +8,8 @@ pytestmark = pytest.mark.django_db
 
 TABS = {
     "moderation": ("Модерация", "Читать журнал действий."),
-    "events": ("Сезоны и гонки", "Создавать и отзывать API-ключи."),
+    "events": ("Сезоны и гонки", "Создавать сезоны и гонки, менять их настройки и статусы."),
+    "api_keys": ("API-ключи", "Создать API-ключ"),
     "access": ("Роли и архив", "Назначать роли пользователям сайта."),
 }
 
@@ -28,7 +29,7 @@ def test_guest_has_no_staff_links_or_access(client: Client) -> None:
         ("player", set()),
         ("helper", {"moderation"}),
         ("organizer", {"moderation", "events"}),
-        ("admin", {"moderation", "events", "access"}),
+        ("admin", {"moderation", "events", "access", "api_keys"}),
     ],
 )
 def test_staff_navigation_and_access(client: Client, role: str, allowed: set[str]) -> None:

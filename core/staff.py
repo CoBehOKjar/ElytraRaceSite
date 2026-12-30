@@ -60,7 +60,7 @@ class StaffTab:
 
 MODERATION = StaffTab("moderation", "", _("Moderation"), UserRole.HELPER)
 EVENTS = StaffTab("events", "events/", _("Seasons and races"), UserRole.ORGANIZER)
-API_KEYS = StaffTab("api_keys", "api-keys/", _("API keys"), UserRole.ORGANIZER)
+API_KEYS = StaffTab("api_keys", "api-keys/", _("API keys"), UserRole.ADMIN)
 ACCESS = StaffTab("access", "access/", _("Roles and archives"), UserRole.ADMIN)
 TABS = (
     MODERATION,
@@ -130,6 +130,7 @@ def api_keys(request: HttpRequest) -> HttpResponse:
 
 @role_required(API_KEYS.minimum)
 @require_safe
+@never_cache
 def api_schema(request: HttpRequest) -> JsonResponse:
     return JsonResponse(
         openapi_schema(),

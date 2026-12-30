@@ -103,3 +103,4 @@ class ApiKeyForm(forms.Form):
     name = forms.CharField(label=_("Key name"))
     can_read = forms.BooleanField(label=_("Read data"), required=False)
     can_write_scores = forms.BooleanField(label=_("Write scores"), required=False)
+    can_change_status = forms.BooleanField(label=_("Change statuses"), required=False)

@@ -2,6 +2,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.extensions import OpenApiAuthenticationExtension, OpenApiSerializerExtension
 from drf_spectacular.generators import SchemaGenerator
@@ -9,6 +10,7 @@ from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema
 
 from api import serializers
+from seasons.models import Race, Season
 
 
 class BearerScheme(OpenApiAuthenticationExtension):
@@ -163,6 +165,49 @@ submission = extend_schema(
 )
 
 
+def status_operation(summary: str, statuses: list[str]) -> Callable:
+    status = {"type": "string", "enum": statuses}
+    return extend_schema(
+        summary=summary,
+        description=format_lazy(
+            _(
+                "The key creator must still be an administrator. "
+                "Repeating the current status has no effect. Allowed values: {values}."
+            ),
+            values=", ".join(statuses),
+        ),
+        parameters=HEADERS,
+        extensions={"x-required-permission": "can_change_status"},
+        request={
+            "application/json": {
+                "type": "object",
+                "required": ["status"],
+                "additionalProperties": False,
+                "properties": {"status": status},
+            }
+        },
+        examples=[OpenApiExample("Status", value={"status": "running"}, request_only=True)],
+        responses={
+            200: OpenApiResponse(
+                {
+                    "type": "object",
+                    "required": ["id", "status"],
+                    "properties": {"id": {"type": "integer"}, "status": status},
+                },
+                examples=[OpenApiExample("Success", value={"id": 1, "status": "running"})],
+            ),
+            **ERRORS,
+            400: OpenApiResponse(ERROR, description=_("Invalid event status.")),
+            404: NOT_FOUND,
+            415: OpenApiResponse(ERROR, description=_("Send application/json.")),
+        },
+    )
+
+
+season_status = status_operation(_("Change season status"), Season.Status.values)
+race_status = status_operation(_("Change race status"), Race.Status.values)
+
+
 def openapi_schema() -> dict[str, Any]:
     return SchemaGenerator().get_schema(public=True)
 
@@ -181,6 +226,7 @@ def documentation() -> list[dict[str, Any]]:
                 {
                     "path": path,
                     "method": method.upper(),
+                    "permission": operation["x-required-permission"],
                     "summary": operation["summary"],
                     "description": operation["description"],
                     "request": _example(operation["requestBody"])

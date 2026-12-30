@@ -12,10 +12,11 @@
   {% include "seasons/setting_field.html" with field=form.name %}
   <fieldset>
     <legend>{% translate "Key permissions" %}</legend>
-    <p>{% translate "Choose one or both permissions." %}</p>
+    <p>{% translate "Select at least one permission." %}</p>
     <div class="season-actions">
       <label class="season-check">{{ form.can_read }}<span></span>{{ form.can_read.label }}</label>
       <label class="season-check">{{ form.can_write_scores }}<span></span>{{ form.can_write_scores.label }}</label>
+      <label class="season-check">{{ form.can_change_status }}<span></span>{{ form.can_change_status.label }}</label>
     </div>
     {{ form.non_field_errors }}
   </fieldset>
@@ -44,6 +45,9 @@
               {% if key.can_read %}{% translate "Read data" %}{% endif %}
               {% if key.can_read and key.can_write_scores %}<br>{% endif %}
               {% if key.can_write_scores %}{% translate "Write scores" %}{% endif %}
+              {% if key.can_change_status %}
+                {% if key.can_read or key.can_write_scores %}<br>{% endif %}{% translate "Change statuses" %}
+              {% endif %}
             </td>
             <td><bdi>{{ key.created_by|audit_author }}</bdi>{% if key.created_by_id %} · №{{ key.created_by_id }}{% endif %}<br>
               {{ key.created_at|notification_date:user.timezone|date:"d.m.Y" }} · {% include "partials/event_time.html" with timestamp=key.created_at %}</td>

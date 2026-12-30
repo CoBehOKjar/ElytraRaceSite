@@ -137,7 +137,7 @@ def run_server_test() -> None:
     call_command("migrate", interactive=False, verbosity=0)
     call_command("createcachetable", verbosity=0)
     call_command("collectstatic", interactive=False, verbosity=0)
-    actor = make_user(role="organizer")
+    actor = make_user(role="admin")
     key, secret = create_api_key(actor=actor, name="Test", can_read=True, can_write_scores=False)
     browser = Client()
     browser.force_login(actor)

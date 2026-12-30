@@ -90,6 +90,8 @@ def audit_snapshot(value: object, object_type: str = "") -> str:
             rights.append(_("Read data"))
         if value.get("can_write_scores"):
             rights.append(_("Write scores"))
+        if value.get("can_change_status"):
+            rights.append(_("Change statuses"))
         status = _("Revoked") if value.get("revoked_at") is not None else _("Active")
         return "\n".join((str(value.get("name", "")), ", ".join(rights), status))
     if object_type == "score_entry" and isinstance(value, dict):

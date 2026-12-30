@@ -23,5 +23,5 @@ class ApiKeyAuthentication(BaseAuthentication):
         key = authenticate_api_key(parts[1])
         if key is None:
             raise AuthenticationFailed
-        # Ключ действует от своего имени, без прав создавшего его организатора.
+        # Ключ действует от своего имени, без сессии создателя.
         return AnonymousUser(), key

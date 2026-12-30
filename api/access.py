@@ -5,10 +5,21 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from rest_framework.request import Request
 from rest_framework.throttling import SimpleRateThrottle
 
+from accounts.models import UserRole
 from core.models import ApiKey
+from core.services import has_role
 
 if TYPE_CHECKING:
     from rest_framework.views import APIView
+
+
+def may_change_status(key: ApiKey) -> bool:
+    return (
+        key.revoked_at is None
+        and key.can_change_status
+        and key.created_by is not None
+        and has_role(key.created_by, UserRole.ADMIN)
+    )
 
 
 class ApiKeyPermission(BasePermission):
@@ -16,6 +27,8 @@ class ApiKeyPermission(BasePermission):
         key = request.auth
         if not isinstance(key, ApiKey):
             return False
+        if request.method == "POST" and getattr(view, "changes_status", False):
+            return may_change_status(key)
         if request.method in SAFE_METHODS:
             return key.can_read
         return (
