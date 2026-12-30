@@ -1,4 +1,8 @@
 {% load i18n %}
+<dl class="season-capacity">
+  <div><dt>{% translate "Teams left to create" %}</dt><dd>{{ remaining_teams }}</dd></div>
+  <div><dt>{% translate "Available places in the season" %}</dt><dd>{{ remaining_places }}</dd></div>
+</dl>
 {% if closed_reason %}<p>{{ closed_reason }}</p>{% endif %}
 {% if not closed_reason and not my_team_id %}
   <a class="btn btn--primary" href="{% url 'team_create' season.pk %}"><span>{% translate "Create team" %}</span></a>

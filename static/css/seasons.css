@@ -181,12 +181,33 @@ main h1, .race-details h2 { margin: 20px 0; text-transform: none; }
 .btn-group .btn--dark:hover { background: var(--border); }
 .btn-group .btn--dark[aria-current] { background: var(--accent); color: var(--bg); }
 .btn-group .btn--dark:focus-visible { position: relative; z-index: 1; }
-main > .season-caption {
-  padding: 0;
-  color: var(--muted);
-  font: 400 16px var(--font);
+.profile-heading .season-caption { min-width: 0; }
+.season-badge {
+  padding: 6px 16px;
+  background: #323d47;
+  color: var(--text);
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
-main > .season-caption::before { display: none; }
+@media (min-width: 561px) {
+  .season-badge { font-size: 32px; }
+}
+.season-capacity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 24px 0;
+  padding: 16px 20px;
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+}
+.season-capacity > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.season-capacity dt { color: var(--muted); }
+.season-capacity dd { margin: 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .race-details h1 { margin: 0 0 20px; }
 .race-details dl { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 0; }
 .race-details dt { font-size: 14px; color: var(--muted); }

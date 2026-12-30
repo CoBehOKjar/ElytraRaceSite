@@ -1,5 +1,6 @@
 """Сезоны, гонки и доступность записи."""
 
+from collections import Counter
 from functools import partial
 from io import BytesIO
 from uuid import uuid4
@@ -158,6 +159,24 @@ def season_teams(season: Season) -> list[tuple[Team, str]]:
     )
     teams = season.teams.order_by("pk").prefetch_related(Prefetch("memberships", queryset=members))
     return [(team, TEAM_COLOR_HEX[team.color]) for team in teams]
+
+
+def season_capacity(season: Season, teams: list[tuple[Team, str]]) -> tuple[int, int]:
+    """Свободные места в составах и во всех командах, которые ещё можно создать."""
+    limits = dict(season.role_limits.values_list("game_role", "max_per_team"))
+
+    def available(occupied: Counter[str]) -> int:
+        by_role = sum(
+            max(0, limits.get(role, season.max_team_size) - occupied[role]) for role in GameRole
+        )
+        return max(0, min(season.max_team_size - occupied.total(), by_role))
+
+    empty_size = available(Counter())
+    new_teams = max(0, season.max_teams - len(teams)) if empty_size else 0
+    places = new_teams * empty_size
+    for team, _color in teams:
+        places += available(Counter(member.game_role for member in team.memberships.all()))
+    return new_teams, places
 
 
 def points_for_place(season: Season, place: int) -> int:

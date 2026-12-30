@@ -160,3 +160,57 @@ def test_initial_race_preview(client: Client, monkeypatch: pytest.MonkeyPatch) -
     later.status = "finished"
     later.save()
     assert opened_names() == []
+
+
+@pytest.mark.parametrize("role", [None, "player", "helper", "organizer", "admin"])
+def test_season_heading_and_capacity_order(client: Client, role: str | None) -> None:
+    season = make_season(name="Sky <Cup>", max_teams=3, max_team_size=4)
+    if role:
+        client.force_login(make_user(role=role))
+    html = client.get(reverse("season_detail", args=[season.pk])).text
+    heading, rest = html.split("Все сезоны", 1)
+    assert "<bdi>Sky &lt;Cup&gt;</bdi>" in heading
+    assert str(season.get_status_display()) in heading
+    manages = role in ("organizer", "admin")
+    assert ('class="season-badge"' in heading) != manages
+    assert (f'popovertarget="status-season-{season.pk}"' in heading) == manages
+    assert rest.index("standings-title") < rest.index("season-capacity") < rest.index("rosters")
+    assert "Мест для новых команд</dt><dd>3</dd>" in rest
+    assert "Свободных мест в сезоне</dt><dd>12</dd>" in rest
+
+
+def test_capacity_updates_with_teams_and_limits(client: Client) -> None:
+    season = make_season(max_teams=3, max_team_size=5)
+    team = make_team(season)
+    make_membership(team, account=make_account())
+    make_membership(team, user=make_user())
+    url = reverse("season_detail", args=[season.pk])
+    page = client.get(url)
+    assert page.context["remaining_places"] == 13
+    season.role_limits.create(game_role=GameRole.RACER, max_per_team=1)
+    season.role_limits.create(game_role=GameRole.PIT_STOPPER, max_per_team=1)
+    headers = {"HTTP_HX_REQUEST": "true"}
+    update = client.get(url, {"teams_version": page.context["teams_version"]}, **headers)
+    # Два гонщика при лимите в одного не занимают свободное место питстопера.
+    assert "Мест для новых команд</dt><dd>2</dd>" in update.text
+    assert "Свободных мест в сезоне</dt><dd>5</dd>" in update.text
+    version = update.context["teams_version"]
+    assert client.get(url, {"teams_version": version}, **headers).status_code == 204
+    make_membership(team, account=make_account(), game_role=GameRole.PIT_STOPPER)
+    changed = client.get(url, {"teams_version": version}, **headers)
+    assert "Свободных мест в сезоне</dt><dd>4</dd>" in changed.text
+    season.role_limits.update(max_per_team=0)
+    blocked = client.get(url)
+    assert blocked.context["remaining_teams"] == blocked.context["remaining_places"] == 0
+
+
+def test_overfilled_team_does_not_reduce_other_places(client: Client) -> None:
+    season = make_season(max_teams=2, max_team_size=2)
+    season.role_limits.create(game_role=GameRole.RACER, max_per_team=0)
+    team = make_team(season)
+    for _ in range(3):
+        make_membership(team, account=make_account())
+    make_membership(make_team(season), account=make_account(), game_role=GameRole.PIT_STOPPER)
+    response = client.get(reverse("season_detail", args=[season.pk]))
+    assert response.context["remaining_teams"] == 0
+    assert response.context["remaining_places"] == 1

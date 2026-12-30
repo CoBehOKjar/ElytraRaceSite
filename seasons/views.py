@@ -18,6 +18,7 @@ from seasons.models import Race, Season
 from seasons.services import (
     initial_race_preview,
     registration_closed_reason,
+    season_capacity,
     season_teams,
     visible_races,
     visible_seasons,
@@ -70,9 +71,13 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             racers, reserves = role_swap_candidates(member)
             if season.status == Season.Status.RUNNING:
                 access_form = TeamAccessForm(initial={"access_mode": member.team.access_mode})
+    teams = season_teams(season)
+    remaining_teams, remaining_places = season_capacity(season, teams)
     context.update(
         {
-            "teams": season_teams(season),
+            "teams": teams,
+            "remaining_teams": remaining_teams,
+            "remaining_places": remaining_places,
             "can_moderate": can_moderate,
             "queue": pending_requests().filter(race__season=season) if can_moderate else None,
             "roster_time": now,
