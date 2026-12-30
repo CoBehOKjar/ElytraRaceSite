@@ -216,8 +216,8 @@ def season_teams(season: Season) -> list[tuple[Team, str]]:
     return [(team, TEAM_COLOR_HEX[team.color]) for team in teams]
 
 
-def season_capacity(season: Season, teams: list[tuple[Team, str]]) -> tuple[int, int]:
-    """Свободные места в составах и во всех командах, которые ещё можно создать."""
+def season_capacity(season: Season, teams: list[tuple[Team, str]]) -> tuple[int, int, int]:
+    """Свободные команды, свободные места и полная вместимость с учётом лимитов ролей."""
     limits = dict(season.role_limits.values_list("game_role", "max_per_team"))
 
     def available(occupied: Counter[str]) -> int:
@@ -231,7 +231,7 @@ def season_capacity(season: Season, teams: list[tuple[Team, str]]) -> tuple[int,
     places = new_teams * empty_size
     for team, _color in teams:
         places += available(Counter(member.game_role for member in team.memberships.all()))
-    return new_teams, places
+    return new_teams, places, season.max_teams * empty_size
 
 
 def points_for_place(season: Season, place: int) -> int:

@@ -2385,3 +2385,112 @@ msgstr "Сменить статус сезона"
 #, python-brace-format
 msgid "The key creator must still be an administrator. Repeating the current status has no effect. Allowed values: {values}."
 msgstr "У создателя ключа должна сохраняться роль администратора. Повтор текущего статуса ничего не меняет. Допустимые значения: {values}."
+
+#, python-format
+msgid "Next race - %(race)s · %(start)s"
+msgstr "Ближайшая гонка - %(race)s · %(start)s"
+
+#, python-format
+msgid "Current season - %s"
+msgstr "Текущий сезон - %s"
+
+msgid "Seasons | ElytraRace"
+msgstr "Сезоны | ElytraRace"
+
+#, python-format
+msgid "Available seasons - %d. Choose a season to see the schedule, teams and results."
+msgstr "Доступно сезонов - %d. Выберите сезон, чтобы посмотреть расписание, команды и результаты."
+
+msgid "A site for organizing elytra races."
+msgstr "Сайт для организации гонок на элитрах."
+
+msgid "Vibecode forever"
+msgstr "Вайбкод форева"
+
+msgid "Rules | ElytraRace"
+msgstr "Регламент | ElytraRace"
+
+msgid "Racers' problems are no concern of the organizers."
+msgstr "Проблемы гонщиков, организаторов не волнуют."
+
+#, python-format
+msgid "Last update - %s"
+msgstr "Последнее изменение - %s"
+
+msgid "Archive | ElytraRace"
+msgstr "Архив | ElytraRace"
+
+msgid "Tracks, race results and standings from past seasons."
+msgstr "Трассы, результаты заездов и итоговые таблицы прошлых сезонов."
+
+#, python-format
+msgid "Seasons - %(seasons)d · Races - %(races)d"
+msgstr "Сезоны - %(seasons)d · Гонки - %(races)d"
+
+#, python-format
+msgid "%(place)d. %(player)s - %(points)s"
+msgstr "%(place)d. %(player)s - %(points)s"
+
+#, python-format
+msgid "Archive · %s"
+msgstr "Архив · %s"
+
+#, python-format
+msgid "Teams - %(teams)d · Races - %(races)d"
+msgstr "Команды - %(teams)d · Гонки - %(races)d"
+
+#, python-format
+msgid "Teams - %(teams)d/%(limit)d · Free places - %(places)d/%(total)d"
+msgstr "Команды - %(teams)d/%(limit)d · Свободные места - %(places)d/%(total)d"
+
+#, python-format
+msgid "Races completed - %(done)d · Scheduled - %(planned)d"
+msgstr "Завершено гонок - %(done)d · Впереди - %(planned)d"
+
+#, python-format
+msgid "Season “%s”"
+msgstr "Сезон «%s»"
+
+#, python-format
+msgid "Results · %s"
+msgstr "Результаты · %s"
+
+#, python-format
+msgid "%(place)d. %(player)s - %(time)s · %(points)s"
+msgstr "%(place)d. %(player)s - %(time)s · %(points)s"
+
+#, python-format
+msgid "Participants - %d"
+msgstr "Участники - %d"
+
+#, python-format
+msgid "Start - %s"
+msgstr "Старт - %s"
+
+#, python-format
+msgid "Difficulty - %(difficulty)s · Laps - %(laps)d"
+msgstr "Сложность - %(difficulty)s · Круги - %(laps)d"
+
+#, python-format
+msgid "Invitation to team “%s”"
+msgstr "Приглашение в команду «%s»"
+
+#, python-format
+msgid "Team color - %s"
+msgstr "Цвет команды - %s"
+
+#, python-format
+msgid "Members - %(count)d/%(limit)d"
+msgstr "Участники - %(count)d/%(limit)d"
+
+#, python-format
+msgid "Valid until - %s"
+msgstr "Действует до - %s"
+
+#, python-format
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] "%d очко"
+msgstr[1] "%d очка"
+msgstr[2] "%d очков"
+msgstr[3] "%d очка"

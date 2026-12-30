@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from accounts.models import UserRole
+from core import previews
 from core.htmx import is_htmx
 from core.services import has_role
 from core.time import now_ts
@@ -33,12 +34,14 @@ from teams.services import pending_requests, request_race, role_swap_candidates
 @require_safe
 @never_cache
 def archive(request: HttpRequest) -> HttpResponse:
+    seasons = archived_seasons()
     separate = archived_races().filter(season__archived_at=None).select_related("season")
     return render(
         request,
         "seasons/archive.html",
         {
-            "seasons": archived_seasons(),
+            "seasons": seasons,
+            "link_preview": previews.archive(len(seasons)),
             "races": separate.order_by("-archived_at", "-pk"),
         },
     )
@@ -48,14 +51,19 @@ def archive(request: HttpRequest) -> HttpResponse:
 @never_cache
 def archive_season(request: HttpRequest, season_id: int) -> HttpResponse:
     season = get_object_or_404(archived_seasons(), pk=season_id)
+    races = archived_races().filter(season=season)
+    standings = season_standings(season)
     return render(
         request,
         "seasons/archive_detail.html",
         {
             "archived": True,
             "season": season,
-            "races": archived_races().filter(season=season),
-            "standings": season_standings(season),
+            "races": races,
+            "standings": standings,
+            "link_preview": previews.season_card(
+                season, races, standings, team_count=season.teams.count()
+            ),
         },
     )
 
@@ -66,6 +74,7 @@ def archive_race(request: HttpRequest, season_id: int, race_id: int) -> HttpResp
     race = get_object_or_404(
         archived_races().select_related("season"), pk=race_id, season_id=season_id
     )
+    results = race_results(race)
     return render(
         request,
         "seasons/archive_detail.html",
@@ -73,14 +82,20 @@ def archive_race(request: HttpRequest, season_id: int, race_id: int) -> HttpResp
             "archived": True,
             "season": race.season,
             "race": race,
-            "results": race_results(race),
+            "results": results,
+            "link_preview": previews.race_card(race, results, archived=True),
         },
     )
 
 
 @require_safe
 def season_list(request: HttpRequest) -> HttpResponse:
-    return render(request, "seasons/list.html", {"seasons": visible_seasons()})
+    seasons = visible_seasons()
+    return render(
+        request,
+        "seasons/list.html",
+        {"seasons": seasons, "link_preview": previews.overview(season_count=len(seasons))},
+    )
 
 
 @require_safe
@@ -123,7 +138,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             if season.status == Season.Status.RUNNING:
                 access_form = TeamAccessForm(initial={"access_mode": member.team.access_mode})
     teams = season_teams(season)
-    remaining_teams, remaining_places = season_capacity(season, teams)
+    remaining_teams, remaining_places, total_places = season_capacity(season, teams)
     context.update(
         {
             "teams": teams,
@@ -155,6 +170,9 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
     context.update(
         races=races,
         initial_race=initial,
+        link_preview=previews.season_card(
+            season, races, standings, team_count=len(teams), places=(remaining_places, total_places)
+        ),
         season_statuses=Season.Status.choices if can_manage else None,
         race_statuses=Race.Status.choices if can_manage else None,
     )
@@ -182,6 +200,7 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
             "race": race,
             "results": results,
             "results_version": version,
+            "link_preview": None if polling else previews.race_card(race, results),
             "race_statuses": Race.Status.choices if can_manage else None,
         },
     )

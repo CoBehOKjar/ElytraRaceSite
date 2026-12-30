@@ -1,0 +1,8 @@
+<meta property="og:type" content="website">
+  <meta property="og:site_name" content="ElytraRace">
+  <meta property="og:title" content="{{ link_preview.title }}">
+  <meta property="og:description" content="{{ link_preview.description }}">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ link_preview.image_url }}">
+  {% if not invitation %}<meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">{% endif %}
+  <meta name="theme-color" content="{{ link_preview.color }}">
+  <meta name="twitter:card" content="summary_large_image">

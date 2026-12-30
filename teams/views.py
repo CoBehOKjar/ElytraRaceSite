@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.models import UserRole
 from accounts.services import SearchLimitExceeded, preview_id
+from core import previews
 from core.decorators import role_required
 from core.htmx import is_htmx
 from seasons.models import Season
@@ -260,10 +261,19 @@ def team_revoke_invite(
     return redirect("team_invites", season_id=season_id, team_id=team_id)
 
 
-@login_required
-@require_http_methods(["GET", "POST"])
 @never_cache
 def team_join(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
+    if request.method in ("GET", "HEAD") and "Discordbot" in request.headers.get("User-Agent", ""):
+        preview = previews.invitation(season_id, team_id, request.GET.get("code", "").strip())
+        if not preview:
+            return HttpResponse(status=404)
+        return render(request, "teams/invite_preview.html", {"link_preview": preview})
+    return _join(request, season_id, team_id)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def _join(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
     season = get_object_or_404(visible_seasons(), pk=season_id)
     team = get_object_or_404(season.teams, pk=team_id)
     form = TeamJoinForm(request.POST if request.method == "POST" else None)

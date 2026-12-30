@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from accounts import mojang
 from accounts.models import UserRole
 from accounts.services import SearchLimitExceeded, search_rule_mentions
+from core import previews
 from core.decorators import role_required
 from core.forms import RulesForm
 from core.models import RulesVersion
@@ -23,18 +24,24 @@ def home(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "core/home.html",
-        {"current_ts": now, "notices": registration_notices(request.user, at=now)},
+        {
+            "link_preview": previews.overview(),
+            "current_ts": now,
+            "notices": registration_notices(request.user, at=now),
+        },
     )
 
 
 @require_safe
 @never_cache
 def rules(request: HttpRequest) -> HttpResponse:
+    version = RulesVersion.objects.select_related("author").first()
     return render(
         request,
         "core/rules.html",
         {
-            "version": RulesVersion.objects.select_related("author").first(),
+            "version": version,
+            "link_preview": previews.rules(version),
             "can_edit": has_role(request.user, UserRole.ORGANIZER),
         },
     )

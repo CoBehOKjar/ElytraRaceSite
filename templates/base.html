@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}ElytraRace{% endblock %}</title>
+  {% if link_preview %}{% include "partials/link_preview.html" %}{% endif %}
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'img/icons/site-icon.png' %}">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'css/notifications.css' %}">{% endif %}
