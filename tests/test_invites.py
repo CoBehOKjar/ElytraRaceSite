@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from django.test import Client
@@ -54,7 +55,7 @@ def player() -> Client:
 
 
 def issue(client: Client, team: Team, hours: int = 24) -> Invite:
-    assert client.post(manage(team), {"hours": hours}).url == manage(team)
+    assert client.post(manage(team), {"request_id": uuid4(), "hours": hours}).url == manage(team)
     return team.invites.latest("pk")
 
 
@@ -120,7 +121,7 @@ def test_captain_only_and_team_scope(client: Client, team: Team) -> None:
     stranger = player()
     for browser in (stranger, Client()):
         assert invite.code not in browser.get(manage(team), follow=True).text
-        browser.post(manage(team), {"hours": 24})
+        browser.post(manage(team), {"request_id": uuid4(), "hours": 24})
         browser.post(revoke(invite))
     other = make_team(team.season, access_mode="invite")
     foreign = Invite.objects.create(team=other, code="other-code", expires_at=now_ts() + 600)
@@ -135,15 +136,15 @@ def test_captain_only_and_team_scope(client: Client, team: Team) -> None:
 
 def test_creation_rules(client: Client, team: Team) -> None:
     for hours in (0, -1, 48, "abc"):
-        assert client.post(manage(team), {"hours": hours}).status_code == 200
+        assert client.post(manage(team), {"request_id": uuid4(), "hours": hours}).status_code == 200
     team.access_mode = "manual"
     team.save()
-    client.post(manage(team), {"hours": 24})
+    client.post(manage(team), {"request_id": uuid4(), "hours": 24})
     team.access_mode = "invite"
     team.save()
     team.season.status = "finished"
     team.season.save()
-    client.post(manage(team), {"hours": 24})
+    client.post(manage(team), {"request_id": uuid4(), "hours": 24})
     assert not Invite.objects.exists()
 
 
@@ -182,3 +183,30 @@ def test_staff_audit(client: Client, team: Team) -> None:
     logs = AuditLog.objects.filter(actor_user=user, object_type="invite", object_id=invite.pk)
     assert set(logs.values_list("action", flat=True)) == {"create", "revoke"}
     assert invite.code not in str(list(logs.values()))
+
+
+def test_repeated_invite_form_does_not_duplicate_or_reactivate(client: Client, team: Team) -> None:
+    url = manage(team)
+    form = client.get(url).context["form"]
+    data = {"request_id": form["request_id"].value(), "hours": 24}
+    assert client.post(url, data).url == url
+    first = team.invites.get()
+    assert client.post(url, data).url == url
+    assert team.invites.get() == first
+    client.post(revoke(first))
+    assert client.post(url, data).url == url
+    assert not team.invites.get().is_active
+    assert client.post(url, {"hours": 24}).status_code == 200
+    assert team.invites.count() == 1
+
+
+def test_invitation_rate_limit(client: Client, team: Team) -> None:
+    for _ in range(10):
+        issue(client, team)
+    client.post(revoke(team.invites.first()))
+    response = client.post(manage(team), {"request_id": uuid4(), "hours": 24}, follow=True)
+    assert "не более 10 приглашений" in response.text
+    assert team.invites.count() == 10
+    team.invites.update(created_at=now_ts() - 60)
+    issue(client, team)
+    assert team.invites.count() == 11

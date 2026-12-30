@@ -139,6 +139,7 @@ class DiscordStatus(models.TextChoices):
 class Notification(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     kind = models.TextField()
+    event_key = models.TextField(null=True, blank=True)
     payload = models.JSONField(null=True, blank=True)
     is_read = models.BooleanField(default=False)
     discord_status = models.TextField(choices=DiscordStatus, null=True, blank=True)
@@ -149,6 +150,9 @@ class Notification(models.Model):
             models.Index(fields=["user", "is_read", "created_at"], name="notification_inbox_idx"),
         ]
         constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["user", "event_key"], name="notification_recipient_event"
+            ),
             models.CheckConstraint(
                 condition=models.Q(discord_status__in=DiscordStatus.values),
                 name="notification_discord_valid",

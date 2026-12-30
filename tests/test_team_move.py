@@ -72,6 +72,13 @@ def test_move_and_repeat(client: Client, player: Membership, destination: Team, 
     assert moved.account == player.account and moved.user == player.user
     assert moved.game_role == player.game_role and moved.joined_at == player.joined_at
     assert "Этого игрока больше нет" in client.post(url(player), data, follow=True).text
+    event = player.user.notifications.get()
+    assert event.kind == "team_moved"
+    assert event.payload == {"team_name": player.team.name, "destination": destination.name}
+    for team in (player.team, destination):
+        notice = team.memberships.get(is_captain=True).user.notifications.get()
+        assert notice.kind == "team_member_moved" and notice.event_key == event.event_key
+        assert notice.payload["account_id"] == player.account_id
     entry = AuditLog.objects.get()
     assert entry.actor_user == actor and entry.action == "move"
     assert entry.object_type == "membership" and entry.object_id == player.pk
@@ -98,7 +105,10 @@ def test_move_captain(player: Membership, destination: Team, successor: bool) ->
     result = AuditLog.objects.get().after
     assert result["disbanded"] is not successor
     assert result["new_captain_membership_id"] == player.pk
+    assert captain.user.notifications.get().kind == "team_moved"
+    assert original.user.notifications.get().kind == "team_member_moved"
     if successor:
+        assert player.user.notifications.get().kind == "team_member_moved"
         assert captain.team.memberships.get(is_captain=True) == player
 
 

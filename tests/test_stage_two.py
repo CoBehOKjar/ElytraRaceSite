@@ -1,6 +1,7 @@
 """Этап 2. Три независимые сессии, внешние сервисы заменены тестовыми ответами."""
 
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from django.test import Client, override_settings
@@ -37,11 +38,12 @@ def test_three_players_keep_seats_after_transfer(
     assert captain.post(create, data).url == detail
     team = season.teams.get()
     args = [season.pk, team.pk]
-    captain.post(reverse("team_invites", args=args), {"hours": 24})
+    captain.post(reverse("team_invites", args=args), {"request_id": uuid4(), "hours": 24})
     invite = team.invites.get()
     join = reverse("team_join", args=args)
     link = f"{join}?code={invite.code}"
     assert previous.post(link, {"game_role": "pit_stopper"}).url == detail
+    assert not Notification.objects.exists()
     seat = team.memberships.get(is_captain=False)
     account = seat.account
     edits = {"name": "Шторм", "color": "red"}

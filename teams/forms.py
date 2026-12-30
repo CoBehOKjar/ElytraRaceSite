@@ -1,4 +1,5 @@
 from typing import Any
+from uuid import uuid4
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
@@ -8,6 +9,7 @@ from teams.services import INVITE_HOURS
 
 
 class InviteForm(forms.Form):
+    request_id = forms.UUIDField(initial=uuid4, widget=forms.HiddenInput)
     hours = forms.TypedChoiceField(
         label=_("Invitation duration"),
         choices=INVITE_HOURS,

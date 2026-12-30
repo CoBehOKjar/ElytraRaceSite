@@ -71,6 +71,42 @@ _NOTIFICATION_MESSAGES = {
         ),
         {"request_id", "team_name", "race_name"},
     ),
+    "team_member_added": (
+        gettext_noop("%(player)s joined team “%(team_name)s”."),
+        {"team_name", "player_id"},
+    ),
+    "team_member_kicked": (
+        gettext_noop("%(player)s was removed from team “%(team_name)s”."),
+        {"team_name", "player_id"},
+    ),
+    "team_moved": (
+        gettext_noop("You were moved from team “%(team_name)s” to “%(destination)s”."),
+        {"team_name", "destination"},
+    ),
+    "team_member_moved": (
+        gettext_noop("%(player)s was moved from team “%(team_name)s” to “%(destination)s”."),
+        {"team_name", "player_id", "destination"},
+    ),
+    "team_role": (
+        gettext_noop("Your new role in team “%(team_name)s” is %(role)s."),
+        {"team_name", "role"},
+    ),
+    "team_member_role": (
+        gettext_noop("New role for %(player)s in team “%(team_name)s”: %(role)s."),
+        {"team_name", "player_id", "role"},
+    ),
+    "team_deleted": (gettext_noop("Team “%(team_name)s” was disbanded."), {"team_name"}),
+    "team_renamed": (
+        gettext_noop("Team “%(team_name)s” was renamed to “%(new_name)s”."),
+        {"team_name", "new_name"},
+    ),
+    "team_swap": (
+        gettext_noop(
+            "Team “%(team_name)s” has a new racer: %(player)s. "
+            "The previous racer is now a pit stopper."
+        ),
+        {"team_name", "account_id"},
+    ),
     "team_kicked": (gettext_noop("You were removed from team “%(team_name)s”."), {"team_name"}),
     "ban_issued": (
         gettext_noop("You have been banned. See your profile for the duration and reason."),
@@ -159,16 +195,33 @@ def update_notify_channel(user: User, channel: str) -> str:
 
 
 @transaction.atomic
+def notify_team_event(user: User, event_key: str, kind: str, payload: dict[str, str | int]) -> None:
+    """Проверки и запись идут под общей блокировкой транзакции IMMEDIATE."""
+    if user.notifications.filter(event_key=event_key).exists():
+        return
+    recent = user.notifications.filter(event_key__isnull=False, created_at__gt=now_ts() - 60)
+    if recent.count() >= 10:
+        return
+    create_notification(user, kind, payload, event_key=event_key)
+
+
+@transaction.atomic
 def create_notification(
-    user: User, kind: str, payload: dict[str, str | int] | None = None
+    user: User,
+    kind: str,
+    payload: dict[str, str | int] | None = None,
+    *,
+    event_key: str | None = None,
 ) -> Notification:
     """Сохраняет только данные события. Язык выбирается при показе."""
     if kind not in _NOTIFICATION_MESSAGES:
         raise ValueError(f"Unknown notification kind: {kind}")
     _, fields = _NOTIFICATION_MESSAGES[kind]
     data = payload or {}
-    if kind == "player_banned" and "account_id" in data:
-        fields = {"team_name", "account_id"}
+    if "account_id" in data and (kind == "player_banned" or kind.startswith("team_member_")):
+        fields = (fields - {"player_id"}) | {"account_id"}
+    if "role" in fields and data.get("role") not in GameRole.values:
+        raise ValueError(f"Invalid game role for notification: {kind}")
     if data.keys() != fields or not all(
         type(value) is int
         if key in {"deadline_at", "player_id", "account_id"}
@@ -180,6 +233,7 @@ def create_notification(
     notification = Notification.objects.create(
         user=user,
         kind=kind,
+        event_key=event_key,
         payload=data or None,
         is_read=user.notify_channel != User.NotifyChannel.SITE,
         discord_status=None
@@ -210,6 +264,8 @@ def notification_text(notification: Notification) -> str:
     if "account_id" in data:
         field = "nickname" if notification.kind == "manual_entry_removed" else "player"
         data[field] = str(MinecraftAccount.objects.get(pk=data["account_id"]))
+    if "role" in data:
+        data["role"] = str(GameRole(data["role"]).label).lower()
     if "deadline_at" in data:
         timestamp = data["deadline_at"]
         zone = notification.user.timezone

@@ -74,6 +74,9 @@ def test_disband_whole_team(client: Client, team: Team) -> None:
     assert MinecraftAccount.objects.count() == 4
     assert MinecraftAccount.objects.filter(user=player).exists()
     assert User.objects.count() == 2
+    for user in User.objects.all():
+        event = user.notifications.get()
+        assert event.kind == "team_deleted" and event.payload == {"team_name": team.name}
     assert not AuditLog.objects.exists()
     assert client.post(delete_url(team), {"confirm": "yes"}).status_code == 302
 

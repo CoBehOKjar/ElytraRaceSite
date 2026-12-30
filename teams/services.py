@@ -1,12 +1,15 @@
 from collections import Counter
 from dataclasses import dataclass
 from secrets import choice, token_urlsafe
+from uuid import UUID, uuid4
 
 from django.core import signing
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import F, Q, QuerySet
+from django.utils.crypto import salted_hmac
+from django.utils.http import urlsafe_base64_encode
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django_q.models import Schedule
@@ -188,6 +191,42 @@ def team_editor(*, season_id: int, team_id: int, user: User) -> TeamEditor:
     return TeamEditor(captain.team, actor, can_delete=True)
 
 
+def _team_captains(*teams: Team) -> QuerySet[User]:
+    return User.objects.filter(
+        memberships__team_id__in=[team.pk for team in teams if team.pk],
+        memberships__is_captain=True,
+        is_anonymized=False,
+    ).distinct()
+
+
+def _notify_member_change(
+    member: Membership,
+    event_key: str,
+    action: str,
+    *,
+    destination: Team | None = None,
+    role: str | None = None,
+    notify_captain: bool = True,
+) -> None:
+    from accounts.services import notify_team_event
+
+    data: dict[str, str | int] = {"team_name": member.team.name}
+    if destination:
+        data["destination"] = destination.name
+    if role:
+        data["role"] = role
+    if member.user_id:
+        notify_team_event(member.user, event_key, f"team_{action}", data)
+    if not notify_captain:
+        return
+    teams = (member.team, destination) if destination else (member.team,)
+    target = (
+        {"account_id": member.account_id} if member.account_id else {"player_id": member.user_id}
+    )
+    for captain in _team_captains(*teams).exclude(pk=member.user_id):
+        notify_team_event(captain, event_key, f"team_member_{action}", data | target)
+
+
 @transaction.atomic
 def edit_team(
     *, season_id: int, team_id: int, user: User, name: str | None = None, color: str | None = None
@@ -204,6 +243,19 @@ def edit_team(
         return
     team.name, team.color = name, color
     team.save(update_fields=["name", "color"])
+    if before["name"] != name:
+        from accounts.services import notify_team_event
+
+        for captain in _team_captains(team):
+            notify_team_event(
+                captain,
+                f"rename:{uuid4()}",
+                "team_renamed",
+                {
+                    "team_name": before["name"],
+                    "new_name": name,
+                },
+            )
     if editor.actor.role != User.Role.PLAYER:
         record_audit(
             actor_user=editor.actor,
@@ -263,14 +315,26 @@ def active_invites(team: Team) -> QuerySet[Invite]:
 
 
 @transaction.atomic
-def create_invite(*, season_id: int, team_id: int, user: User, hours: int) -> Invite:
+def create_invite(
+    *, season_id: int, team_id: int, user: User, hours: int, request_id: UUID | None = None
+) -> Invite:
     captain = invite_captain(season_id=season_id, team_id=team_id, user=user)
     if hours not in INVITE_HOURS:
         raise ValidationError(_("Choose a valid invitation duration."))
+    # Повтор той же формы даёт тот же код, но из открытого ID формы код не получить.
+    digest = salted_hmac(
+        "teams.invite", f"{team_id}:{user.pk}:{request_id or uuid4()}", algorithm="sha256"
+    ).digest()
+    code = urlsafe_base64_encode(digest[:16])
+    existing = captain.team.invites.filter(created_by=user, code=code).first()
+    if existing:
+        return existing
     created = now_ts()
+    if user.created_invites.filter(created_at__gt=created - 60).count() >= 10:
+        raise ValidationError(_("You can create up to 10 invitations per minute."))
     invite = Invite.objects.create(
         team=captain.team,
-        code=token_urlsafe(16),
+        code=code,
         created_by=user,
         created_at=created,
         expires_at=created + hours * 3600,
@@ -400,9 +464,9 @@ def pending_player(
     return pending[0], pending[-1], key
 
 
-def _add_account(team: Team, account: MinecraftAccount, game_role: str, at: int) -> Membership:
-    from accounts.services import create_notification
-
+def _add_account(
+    team: Team, account: MinecraftAccount, game_role: str, at: int, *, via_request: bool = False
+) -> Membership:
     player = account.user
     member = Membership.objects.create(
         team=team,
@@ -414,7 +478,8 @@ def _add_account(team: Team, account: MinecraftAccount, game_role: str, at: int)
     )
     if player is not None:
         start_verification_deadline(member.pk, new_entry=True)
-        create_notification(player, "team_added", {"team_name": team.name})
+    # По заявке капитан уже получает одно сообщение о решении, включая парную замену.
+    _notify_member_change(member, f"add:{member.pk}", "added", notify_captain=not via_request)
     return member
 
 
@@ -475,6 +540,12 @@ def delete_team(*, season_id: int, team_id: int, user: User, confirmed: bool) ->
         raise PermissionDenied
     if not confirmed:
         return False
+    from accounts.services import notify_team_event
+
+    for member in team.memberships.filter(user__is_anonymized=False).select_related("user"):
+        notify_team_event(
+            member.user, f"delete:{team_id}", "team_deleted", {"team_name": team.name}
+        )
     _disband_team(team)
     if editor.actor.role != User.Role.PLAYER:
         record_audit(
@@ -762,7 +833,7 @@ def _remove_manual_duplicate(entry: Membership, account: MinecraftAccount, user:
 @transaction.atomic
 def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> None:
     """Сначала восстанавливаем действующие места, затем связываем оставшиеся ручные записи."""
-    from accounts.services import create_notification
+    from accounts.services import notify_team_event
 
     for member in current_seats(user).filter(account=None).select_related("season", "team"):
         if _already_expired(member, at):
@@ -805,7 +876,7 @@ def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> No
                 before={"user_id": None},
                 after={"user_id": user.pk},
             )
-        create_notification(user, "team_added", {"team_name": member.team.name})
+        notify_team_event(user, f"add:{member.pk}", "team_added", {"team_name": member.team.name})
 
 
 def role_swap_candidates(captain: Membership) -> tuple[list[Membership], list[Membership]]:
@@ -856,6 +927,23 @@ def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stop
         removed=previous,
     )
     Membership.objects.bulk_update([outgoing, incoming], ["game_role"])
+    from accounts.services import notify_team_event
+
+    event_key = f"swap:{uuid4()}"
+    for member in (outgoing, incoming):
+        _notify_member_change(
+            member, event_key, "role", role=member.game_role, notify_captain=False
+        )
+    if captain.pk not in (outgoing.pk, incoming.pk):
+        notify_team_event(
+            captain.user,
+            event_key,
+            "team_swap",
+            {
+                "team_name": captain.team.name,
+                "account_id": incoming.account_id,
+            },
+        )
     if captain.user.role != User.Role.PLAYER:
         record_audit(
             actor_user=captain.user,
@@ -902,14 +990,11 @@ def _member_snapshot(member: Membership) -> dict[str, int | str | None]:
 
 @transaction.atomic
 def kick_member(*, actor: User, season_id: int, team_id: int, member_id: int) -> None:
-    from accounts.services import create_notification
-
     moderator, member = _moderation_target(actor, season_id, team_id, member_id)
     before = _member_snapshot(member)
     _waiting_for_finish(member).delete()
     successor = remove_member(member)
-    if member.user_id:
-        create_notification(member.user, "team_kicked", {"team_name": member.team.name})
+    _notify_member_change(member, f"kick:{member_id}", "kicked")
     record_audit(
         actor_user=moderator,
         action="kick",
@@ -1010,7 +1095,7 @@ def move_member(
     # Меняем команду и капитанство одним UPDATE, сохраняя ID для задач перепривязки.
     Membership.objects.filter(pk=member_id).update(team=destination, is_captain=False)
     successor = _after_departure(source, was_captain=member.is_captain)
-    record_audit(
+    audit = record_audit(
         actor_user=moderator,
         action="move",
         object_type="membership",
@@ -1024,6 +1109,7 @@ def move_member(
             "exceeded_limits": exceeded,
         },
     )
+    _notify_member_change(member, f"move:{audit.pk}", "moved", destination=destination)
 
 
 @transaction.atomic
@@ -1044,7 +1130,7 @@ def change_game_role(
         raise ValidationError(_("A racer must have a Minecraft nickname."))
     exceeded = _roster_limits(member, member.team, moderator, confirmation, game_role=game_role)
     Membership.objects.filter(pk=member_id).update(game_role=game_role)
-    record_audit(
+    audit = record_audit(
         actor_user=moderator,
         action="game_role_change",
         object_type="membership",
@@ -1052,6 +1138,7 @@ def change_game_role(
         before=_member_snapshot(member),
         after={"game_role": game_role, "exceeded_limits": exceeded},
     )
+    _notify_member_change(member, f"role:{audit.pk}", "role", role=game_role)
 
 
 def _moderator(actor: User) -> User:
@@ -1450,7 +1537,9 @@ def _apply_request(change: ChangeRequest, at: int) -> dict[str, object]:
         ):
             raise ValidationError(_("The replacement would leave the team without a captain."))
         # Новичок участвует в выборе преемника капитана.
-        result["added_member_id"] = _add_account(captain.team, account, change.game_role, at).pk
+        result["added_member_id"] = _add_account(
+            captain.team, account, change.game_role, at, via_request=True
+        ).pk
     if departing:
         _waiting_for_finish(departing).delete()
         result["new_captain_id"] = remove_member(departing)
@@ -1461,7 +1550,7 @@ def _apply_request(change: ChangeRequest, at: int) -> dict[str, object]:
 def _resolve_request(
     change: ChangeRequest, status: ChangeRequest.Status, actor: User, at: int
 ) -> None:
-    from accounts.services import create_notification
+    from accounts.services import create_notification, notify_team_event
 
     pair = change.paired_request
     if pair and (
@@ -1503,15 +1592,17 @@ def _resolve_request(
         after=after,
     )
     if change.requested_by and not change.requested_by.is_anonymized:
-        create_notification(
-            change.requested_by,
-            action,
-            {
-                "team_name": change.team.name,
-                "race_name": change.race.name,
-                "request_id": str(change.pk),
-            },
-        )
+        payload = {
+            "team_name": change.team.name,
+            "race_name": change.race.name,
+            "request_id": str(change.pk),
+        }
+        if "added_member_id" in after:
+            notify_team_event(
+                change.requested_by, f"add:{after['added_member_id']}", action, payload
+            )
+        else:
+            create_notification(change.requested_by, action, payload)
 
 
 @transaction.atomic

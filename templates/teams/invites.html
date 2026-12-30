@@ -11,6 +11,8 @@
 <div class="profile-grid invites">
   <form method="post" class="profile-card team-form">
     {% csrf_token %}
+    {{ form.request_id }}
+    {{ form.request_id.errors }}
     <fieldset>
       <legend>{{ form.hours.label }}</legend>
       {{ form.hours.errors }}

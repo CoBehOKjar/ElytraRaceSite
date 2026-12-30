@@ -41,6 +41,8 @@ def test_kick_captain(captain: Membership) -> None:
     registered = make_membership(captain.team, user=make_user(), game_role="pit_stopper")
     kick(helper, captain)
     assert captain.team.memberships.get(is_captain=True) == registered
+    assert captain.user.notifications.get().kind == "team_kicked"
+    assert registered.user.notifications.get().kind == "team_member_kicked"
     assert captain.team.memberships.filter(pk=manual.pk).exists()
     entry = AuditLog.objects.get()
     assert entry.before["is_captain"] is True
@@ -87,7 +89,10 @@ def test_kick_waiting_player_is_atomic(captain: Membership) -> None:
         kick(helper, member)
     assert Membership.objects.filter(pk=member.pk).exists()
     assert Schedule.objects.filter(pk=wait.pk).exists()
+    assert not member.user.notifications.exists() and not captain.user.notifications.exists()
     kick(helper, member)
+    assert member.user.notifications.get().kind == "team_kicked"
+    assert captain.user.notifications.get().payload["player_id"] == member.user_id
     assert not Schedule.objects.filter(pk=wait.pk).exists()
     assert not Membership.objects.filter(pk=member.pk).exists()
 

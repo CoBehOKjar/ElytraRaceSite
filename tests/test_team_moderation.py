@@ -65,6 +65,10 @@ def test_moderation_editor(client: Client, team: Team, role: str) -> None:
         assert response.url == detail
     team.refresh_from_db()
     assert team.name == "Гроза" and team.color == "blue" and team.access_mode == "open"
+    event = team.memberships.get(is_captain=True).user.notifications.get()
+    assert event.kind == "team_renamed"
+    assert event.payload == {"team_name": "Ветер", "new_name": "Гроза"}
+    assert not actor.notifications.exists()
     log = AuditLog.objects.get()
     assert log.actor_user == actor and log.action == "edit_team"
     assert log.object_type == "team" and log.object_id == team.pk

@@ -60,6 +60,7 @@ def test_change_in_full_team(client: Client, captain: Membership, role: str) -> 
     assert updated.team == captain.team and updated.game_role == "pit_stopper"
     assert updated.user == captain.user and updated.account == captain.account
     client.post(url(captain), data)
+    assert captain.user.notifications.get().payload["role"] == "pit_stopper"
     entry = AuditLog.objects.get(
         actor_user=actor, action="game_role_change", object_type="membership", object_id=captain.pk
     )
@@ -159,3 +160,16 @@ def test_role_change_atomic(captain: Membership) -> None:
     assert captain.team.memberships.get().game_role == "racer"
     change(helper, captain)
     assert captain.team.memberships.get().rebind_deadline_at == captain.rebind_deadline_at
+
+
+def test_role_change_notifies_player_and_captain(captain: Membership) -> None:
+    user = make_user()
+    member = make_membership(captain.team, user=user, account=make_account(user=user))
+    change(make_user(role="helper"), member)
+    assert user.notifications.get().kind == "team_role"
+    notice = captain.user.notifications.get()
+    assert notice.kind == "team_member_role"
+    assert (
+        notice.payload["role"] == "pit_stopper"
+        and notice.payload["account_id"] == member.account_id
+    )

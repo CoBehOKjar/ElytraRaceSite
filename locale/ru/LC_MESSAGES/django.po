@@ -2261,3 +2261,52 @@ msgstr "Скопировать имя пользователя Discord"
 
 msgid "Use #nickname or #UUID to mention a Minecraft player."
 msgstr "Чтобы упомянуть игрока Minecraft, введите #ник или #UUID."
+
+#: accounts/services.py
+#, python-format
+msgid "%(player)s joined team “%(team_name)s”."
+msgstr "В команду «%(team_name)s» добавили игрока %(player)s."
+
+#: accounts/services.py
+#, python-format
+msgid "%(player)s was removed from team “%(team_name)s”."
+msgstr "Из команды «%(team_name)s» исключили игрока %(player)s."
+
+#: accounts/services.py
+#, python-format
+msgid "You were moved from team “%(team_name)s” to “%(destination)s”."
+msgstr "Вас переместили из команды «%(team_name)s» в «%(destination)s»."
+
+#: accounts/services.py
+#, python-format
+msgid "%(player)s was moved from team “%(team_name)s” to “%(destination)s”."
+msgstr "Игрока %(player)s переместили из команды «%(team_name)s» в «%(destination)s»."
+
+#: accounts/services.py
+#, python-format
+msgid "Your new role in team “%(team_name)s” is %(role)s."
+msgstr "Ваша новая роль в команде «%(team_name)s» — %(role)s."
+
+#: accounts/services.py
+#, python-format
+msgid "New role for %(player)s in team “%(team_name)s”: %(role)s."
+msgstr "Новая роль игрока %(player)s в команде «%(team_name)s» — %(role)s."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s” was disbanded."
+msgstr "Команда «%(team_name)s» расформирована."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s” was renamed to “%(new_name)s”."
+msgstr "Команду «%(team_name)s» переименовали в «%(new_name)s»."
+
+#: accounts/services.py
+#, python-format
+msgid "Team “%(team_name)s” has a new racer: %(player)s. The previous racer is now a pit stopper."
+msgstr "Новый гонщик команды «%(team_name)s» — %(player)s. Прежний гонщик стал питстопером."
+
+#: teams/services.py
+msgid "You can create up to 10 invitations per minute."
+msgstr "Можно создать не более 10 приглашений за минуту."

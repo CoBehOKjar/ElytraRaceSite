@@ -73,6 +73,8 @@ def test_swap_during_race(client: Client, pair: tuple[Membership, Membership], m
     assert list(team.memberships.order_by("pk").values(*snapshot[0])) == snapshot
     assert not AuditLog.objects.exists()
     client.post(swap_url(team), selection(racer, pit))
+    assert racer.user.notifications.get().payload["role"] == "pit_stopper"
+    assert pit.user.notifications.get().payload["role"] == "racer"
     assert team.memberships.get(game_role=GameRole.RACER) == pit
     client.post(swap_url(team), selection(pit, racer))
     assert team.memberships.get(game_role=GameRole.RACER) == racer
@@ -244,3 +246,19 @@ def test_moderator_join_actions(client: Client, mode: str) -> None:
     assert "<span>Вступить в команду</span>" in page
     if mode == "invite":
         assert f'form="invite-{team.pk}"' in page and f'id="invite-{team.pk}"' in page
+
+
+def test_swap_notifies_captain_and_both_players_once(
+    client: Client, pair: tuple[Membership, Membership]
+) -> None:
+    captain, pit = pair
+    user = make_user()
+    racer = make_membership(captain.team, user=user, account=make_account(user=user))
+    client.post(swap_url(captain.team), selection(racer, pit))
+    event = captain.user.notifications.get()
+    assert event.kind == "team_swap" and event.payload["account_id"] == pit.account_id
+    assert (
+        event.event_key
+        == pit.user.notifications.get().event_key
+        == user.notifications.get().event_key
+    )

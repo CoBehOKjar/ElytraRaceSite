@@ -93,7 +93,9 @@ def test_add_by_staff(
     assert client.post(url(team), data).url == detail
     member = team.memberships.get(account__uuid=PROFILE.uuid)
     assert member.user_id is None and not member.is_captain and member.game_role == "racer"
-    assert not Notification.objects.exists()
+    event = Notification.objects.get()
+    assert event.user == team.memberships.get(is_captain=True).user
+    assert event.kind == "team_member_added" and event.payload["account_id"] == member.account_id
     log = AuditLog.objects.get(
         actor_user=actor, action="staff_add", object_type="membership", object_id=member.pk
     )

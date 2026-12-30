@@ -109,7 +109,9 @@ def test_unregistered(client: Client, team: Team, lookup: Mock) -> None:
     assert member.account.nickname_synced_at
     assert member.user_id is None and not member.is_captain
     assert member.game_role == "racer" and member.rebind_deadline_at is None
-    assert not Notification.objects.exists()
+    event = Notification.objects.get()
+    assert event.user == team.memberships.get(is_captain=True).user
+    assert event.kind == "team_member_added" and event.payload["account_id"] == member.account_id
     assert 'title="Участник не зарегистрирован на сайте и добавлен вручную"' in page.text
     assert "уже состоит" in confirm(client, team, DATA).text
 
@@ -129,7 +131,9 @@ def test_registered(client: Client, team: Team, lookup: Mock, channel: str) -> N
     assert event.payload == {"team_name": team.name} and event.is_read == (channel == "dm")
     assert task.call_count == int(channel == "dm")
     assert "уже состоит" in confirm(client, team, DATA).text
-    assert Notification.objects.count() == 1
+    captain = team.memberships.get(is_captain=True).user
+    assert captain.notifications.get().event_key == event.event_key == f"add:{member.pk}"
+    assert Notification.objects.count() == 2
 
 
 @pytest.mark.parametrize("team", [True], indirect=True)

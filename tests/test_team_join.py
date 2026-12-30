@@ -51,6 +51,8 @@ def test_join_last_seat_when_team_limit_reached(client, entry, role):
     assert "Гонщик" in page and "Питстопер" in page
     assert client.post(url, {"game_role": role, "is_captain": "1", "user": "999"}).url == detail
     member = team.memberships.get(user=account.user)
+    assert not account.user.notifications.exists()
+    assert not team.memberships.get(is_captain=True).user.notifications.exists()
     assert member.account == account and not member.is_captain and member.game_role == role
     assert member.season == team.season and team.memberships.filter(is_captain=True).count() == 1
     assert url not in client.get(detail).text
