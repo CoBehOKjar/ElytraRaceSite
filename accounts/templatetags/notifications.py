@@ -1,3 +1,4 @@
+import json
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -7,11 +8,12 @@ from django.core.paginator import Page, Paginator
 from django.db.models import QuerySet
 
 from accounts.models import Notification, User
-from accounts.services import PROFILE_NOTIFY_CHANNELS, notification_text
+from accounts.services import PROFILE_NOTIFY_CHANNELS, notification_summary, notification_text
 from core.time import valid_timezone
 
 register = template.Library()
 register.filter(notification_text)
+register.simple_tag(notification_summary)
 
 
 @register.simple_tag
@@ -31,9 +33,9 @@ def discord_invite_url() -> str | None:
     return settings.DISCORD_INVITE_URL
 
 
-@register.simple_tag
-def unread_count(user: User) -> int:
-    return user.notifications.filter(is_read=False).count()
+@register.filter
+def alerts_json(alerts: list[dict]) -> str:
+    return json.dumps(alerts, ensure_ascii=False)
 
 
 @register.filter

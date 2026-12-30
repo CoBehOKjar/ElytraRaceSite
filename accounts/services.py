@@ -16,7 +16,7 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import BadSignature, Signer
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Exists, F, OuterRef, Q, QuerySet
+from django.db.models import Count, Exists, F, Max, OuterRef, Q, QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
@@ -325,6 +325,20 @@ def create_notification(
             notification.discord_status = DiscordStatus.FAILED
             notification.save(update_fields=["discord_status"])
     return notification
+
+
+def notification_summary(user: User, after: str = "") -> dict[str, Any]:
+    unread = user.notifications.filter(is_read=False)
+    summary = unread.aggregate(count=Count("pk"), latest=Max("pk", default=0))
+    if (
+        user.notify_channel == User.NotifyChannel.SITE
+        and re.fullmatch(r"[0-9]{1,19}", after)
+        and int(after) < summary["latest"]
+    ):
+        # Верхняя граница совпадает со снимком счётчика, даже если пришло ещё сообщение.
+        items = unread.filter(pk__gt=int(after), pk__lte=summary["latest"]).order_by("pk")
+        summary["alerts"] = [{"id": item.pk, "text": notification_text(item)} for item in items]
+    return summary
 
 
 def notification_text(notification: Notification) -> str:

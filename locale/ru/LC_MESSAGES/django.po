@@ -2352,3 +2352,23 @@ msgstr "За сколько до старта (ЧЧ:ММ)"
 #: templates/account/notification_settings.html
 msgid "Race start reminder settings"
 msgstr "Напоминание о старте гонки"
+
+#: templates/partials/notification_link.html
+msgid "Desktop notifications"
+msgstr "Уведомления на рабочем столе"
+
+#: templates/partials/notification_link.html
+msgid "Notifications are blocked. Allow them in your browser settings."
+msgstr "Уведомления заблокированы. Разрешите их в настройках браузера."
+
+#: templates/partials/notification_link.html
+msgid "Desktop notifications are unavailable in this browser."
+msgstr "Уведомления на рабочем столе недоступны в этом браузере."
+
+#: templates/partials/notification_link.html
+msgid "Notification volume"
+msgstr "Громкость уведомлений"
+
+#: templates/partials/notification_link.html
+msgid "Sound is blocked. Interact with the page or allow sound in your browser settings."
+msgstr "Браузер заблокировал звук. Нажмите на страницу или разрешите звук в настройках браузера."

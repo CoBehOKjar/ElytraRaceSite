@@ -224,6 +224,9 @@ def player_skin(request: HttpRequest, reference: str) -> HttpResponse:
 @require_safe
 @never_cache
 def notifications(request: HttpRequest) -> HttpResponse:
+    owner = request.headers.get("X-Notification-Owner")
+    if owner is not None and owner != str(request.user.pk):
+        return HttpResponse(status=286)
     if is_htmx(request):
         return render(request, "account/notifications.html", {"refresh": True})
     return redirect(reverse("profile", fragment="notifications"))
@@ -232,10 +235,12 @@ def notifications(request: HttpRequest) -> HttpResponse:
 @require_safe
 @never_cache
 def notification_count(request: HttpRequest) -> HttpResponse:
-    if not request.user.is_authenticated:
-        # После выхода в другой вкладке остановить опрос HTMX.
+    owner = request.headers.get("X-Notification-Owner")
+    if not request.user.is_authenticated or (owner is not None and owner != str(request.user.pk)):
+        # После выхода или смены игрока в другой вкладке остановить опрос HTMX.
         return HttpResponse(status=286)
-    return render(request, "partials/notification_count.html")
+    after = request.headers.get("X-Notification-After", "") if owner else ""
+    return render(request, "partials/notification_count.html", {"after": after, "poll": True})
 
 
 @login_required

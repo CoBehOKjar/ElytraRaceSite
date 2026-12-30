@@ -19,4 +19,22 @@
             aria-label="{% translate 'Close' %}">×</button>
   </div>
   <div id="notification-preview"><div class="notification-list"></div></div>
+  <div class="browser-notifications" hidden>
+    <div class="alert-setting">
+      <label class="desktop-switch">
+        <input type="checkbox" role="switch" id="desktop-alerts" autocomplete="off">
+        <span class="switch-track" aria-hidden="true"></span>
+        {% translate "Desktop notifications" %}
+      </label>
+      <span class="alert-hint" id="desktop-hint" role="tooltip"
+            data-denied="{% translate 'Notifications are blocked. Allow them in your browser settings.' %}"
+            data-unavailable="{% translate 'Desktop notifications are unavailable in this browser.' %}"></span>
+    </div>
+    <div class="alert-setting">
+      <label for="alert-volume">{% translate "Notification volume" %}</label>
+      <output for="alert-volume"></output>
+      <input type="range" id="alert-volume" min="0" max="100" step="1" autocomplete="off">
+      <span class="alert-hint" id="volume-hint" role="tooltip">{% translate "Sound is blocked. Interact with the page or allow sound in your browser settings." %}</span>
+    </div>
+  </div>
 </aside>

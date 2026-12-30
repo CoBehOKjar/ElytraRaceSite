@@ -12,6 +12,11 @@
   <script src="{% static 'vendor/htmx/htmx-2.0.11.min.js' %}" defer></script>
   <script defer src="{% static 'js/event-time.js' %}" data-msk="{% translate 'MSK' %}"
           {% if user.is_authenticated %}data-url="{% url 'save_timezone' %}" data-zone="{{ user.timezone|default:'' }}" data-csrf="{{ csrf_token }}"{% endif %}></script>
+  {% if user.is_authenticated %}
+    <script defer src="{% static 'js/browser-notifications.js' %}" data-owner="{{ user.pk }}"
+            data-sound="{% static 'sounds/notification.mp3' %}" data-icon="{% static 'img/icons/site-icon.png' %}"
+            data-profile="{% url 'profile' %}#notifications"></script>
+  {% endif %}
   {% block head %}{% endblock %}
 </head>
 {# HTMX отправляет CSRF-токен в заголовке X-CSRFToken со всеми запросами. #}

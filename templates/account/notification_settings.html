@@ -1,4 +1,4 @@
-{% load i18n notifications %}<div id="notification-settings">
+{% load i18n notifications %}<div id="notification-settings" data-channel="{{ user.notify_channel }}">
   <div class="notify-heading">
     <h2 id="notifications-title">{% translate "Notifications" %}</h2>
     <details class="notify-dropdown" name="notification-options">

@@ -1,6 +1,9 @@
-{% load i18n notifications %}{% unread_count user as count %}
+{% load i18n notifications %}{% notification_summary user after as inbox %}
 <span id="notification-count" aria-live="polite" aria-atomic="true"
+      data-latest="{{ inbox.latest }}" data-channel="{{ user.notify_channel }}"
+      {% if poll %}data-poll{% endif %}
+      {% if inbox.alerts %}data-alerts="{{ inbox.alerts|alerts_json }}"{% endif %}
       hx-get="{% url 'notification_count' %}" hx-trigger="every 60s" hx-swap="outerHTML"
       {% if oob %}hx-swap-oob="true"{% endif %}>
-  {% if count %}<span class="notification-label">{% translate "Unread" %} </span><b>{{ count }}</b>{% endif %}
+  {% if inbox.count %}<span class="notification-label">{% translate "Unread" %} </span><b>{{ inbox.count }}</b>{% endif %}
 </span>
