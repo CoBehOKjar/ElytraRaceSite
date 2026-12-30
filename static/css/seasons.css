@@ -182,19 +182,23 @@ main h1, .race-details h2 { margin: 20px 0; text-transform: none; }
 .btn-group .btn--dark[aria-current] { background: var(--accent); color: var(--bg); }
 .btn-group .btn--dark:focus-visible { position: relative; z-index: 1; }
 .profile-heading .season-caption { min-width: 0; }
-.season-badge {
+.season-badge,
+.season-caption + .event-status .status-toggle {
   padding: 6px 16px;
-  background: #323d47;
-  color: var(--text);
   font-size: 24px;
   line-height: 1.1;
   font-weight: 700;
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: none;
+}
+.season-badge {
+  background: #323d47;
+  color: var(--text);
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 @media (min-width: 561px) {
-  .season-badge { font-size: 32px; }
+  .season-badge,
+  .season-caption + .event-status .status-toggle { font-size: 32px; }
 }
 .season-capacity {
   display: flex;

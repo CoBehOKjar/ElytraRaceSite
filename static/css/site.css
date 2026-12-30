@@ -329,6 +329,25 @@ h1 {
   gap: 16px 32px;
 }
 
+.site-footer__actions {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.site-footer__actions button {
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.site-footer__actions button:is(:hover, :focus-visible) {
+  color: #e9eef2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .site-footer__links { gap: 8px 24px; }
 .site-footer__links a {
   display: grid;

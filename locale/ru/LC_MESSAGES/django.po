@@ -2181,7 +2181,7 @@ msgstr "GitHub"
 
 #: templates/partials/footer.html
 msgid "Elytra Race is an unofficial fan project. It is not affiliated with PepeLand LLP."
-msgstr "Elytra Race — неофициальный фанатский проект. Сайт не связан с ТОО \"PepeLand (ПепеЛэнд)\"."
+msgstr "Elytra Race - неофициальный фанатский проект. Сайт не связан с ТОО \"PepeLand (ПепеЛэнд)\"."
 
 #: templates/400.html
 msgid "Bad request"
@@ -2202,3 +2202,19 @@ msgstr "Мест для новых команд"
 #: templates/seasons/team_cards.html
 msgid "Available places in the season"
 msgstr "Свободных мест в сезоне"
+
+#: templates/partials/footer.html
+msgid "User agreement"
+msgstr "Пользовательское соглашение"
+
+#: templates/partials/footer.html
+msgid "Privacy policy"
+msgstr "Политика конфиденциальности"
+
+#: templates/partials/footer.html
+msgid "What agreement?"
+msgstr "Какое соглашение?"
+
+#: templates/partials/footer.html
+msgid "What privacy?"
+msgstr "Какой конфиденциальности?"

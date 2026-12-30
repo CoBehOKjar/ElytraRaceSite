@@ -26,6 +26,9 @@ def test_footer_links(client: Client, settings, discord: bool, github: bool) -> 
     assert (f'href="{repository}"' in footer) == github
     assert ("img/logos/github-branding.svg" in footer) == github
     assert 'href=""' not in footer
+    assert 'data-flash="Какое соглашение?">Пользовательское соглашение</button>' in footer
+    assert 'data-flash="Какой конфиденциальности?">Политика конфиденциальности</button>' in footer
+    assert "js/footer.js" in footer
 
 
 @pytest.mark.parametrize(
