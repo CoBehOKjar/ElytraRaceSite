@@ -14,7 +14,7 @@ def test_signup_and_profile_offer_current_channels(client: Client, settings) -> 
     settings.DISCORD_INVITE_URL = INVITE
     login = client.get(reverse("account_login")).content.decode()
     assert "<legend>Где получать уведомления</legend>" in login and INVITE in login
-    assert "Discord сервер" in login and "img/discord.svg" in login
+    assert "Discord сервер" in login and "img/logos/discord-logo.svg" in login
     client.force_login(make_user())
     profile = client.get(reverse("profile")).content.decode()
     assert "Канал: Сайт" in profile and INVITE not in profile
@@ -36,7 +36,7 @@ def test_switch_keeps_history_and_only_counts_site_notifications(client: Client,
     )
     fragment = response.content.decode()
     assert "Канал: Личные сообщения" in fragment and INVITE in fragment and "<html" not in fragment
-    assert 'class="secondary-action"' in fragment and "img/discord.svg" in fragment
+    assert 'class="secondary-action"' in fragment and "img/logos/discord-logo.svg" in fragment
     assert "Discord сервер" in fragment and "Копии на сайте" not in fragment
     user.refresh_from_db()
     other.refresh_from_db()

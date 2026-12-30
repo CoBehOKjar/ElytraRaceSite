@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="{% static 'css/notification-settings.css' %}">
 {% endblock %}
 {% block brand %}
-  <a class="brand" href="{% url 'home' %}"><img src="{% static 'img/logo-light.png' %}" alt="Elytra Race"></a>
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'img/logos/site-logo-light.png' %}" alt="Elytra Race"></a>
 {% endblock %}
 
 {% block mobile_menu %}
@@ -44,7 +44,7 @@
             </div>
             {% if account.uuid and not account.verified and not unlinking and not changing %}
               <a class="secondary-action" href="{% url 'verify_minecraft' %}">
-                <img src="{% static 'img/microsoft.svg' %}" width="21" height="21" alt="{% translate 'Microsoft' %}">
+                <img src="{% static 'img/logos/microsoft-logo.svg' %}" width="21" height="21" alt="{% translate 'Microsoft' %}">
                 <span>{% translate "Verify ownership" %}</span>
               </a>
             {% endif %}

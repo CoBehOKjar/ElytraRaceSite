@@ -177,9 +177,21 @@ h1 {
 }
 
 .messages {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 101;
+  pointer-events: none;
   display: grid;
   gap: 0.5rem;
-  padding-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+.messages > .message {
+  animation: hide-flash 0s 5s forwards;
+}
+
+@keyframes hide-flash {
+  to { visibility: hidden; }
 }
 
 .message {

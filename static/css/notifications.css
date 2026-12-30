@@ -36,7 +36,7 @@
   width: 16px;
   height: 16px;
   background-color: currentColor;
-  mask: url("../img/check-mark.svg") center / contain no-repeat;
+  mask: url("../img/icons/check-mark.svg") center / contain no-repeat;
 }
 
 .notification-meta {

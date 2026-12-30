@@ -58,7 +58,7 @@ def test_profile_preserves_full_names_and_offers_verification(client: Client) ->
     assert 'title="Pilot &quot;A&quot; &lt;Captain&gt;"' in html
     assert 'title="SkyPilot_1234567"' in html
     assert html.index("SkyPilot_1234567") < html.index(reverse("verify_minecraft"))
-    assert "img/microsoft.svg" in html and "Подтвердить владение" in html
+    assert "img/logos/microsoft-logo.svg" in html and "Подтвердить владение" in html
     assert html.index("SkyPilot_1234567") < html.index("Сменить аккаунт") < html.index("Отвязать")
 
 

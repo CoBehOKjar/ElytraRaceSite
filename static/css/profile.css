@@ -174,7 +174,7 @@ main > h1::before, .profile-heading h1::before, #notifications h2::before {
   width: 0.8em;
   height: 0.8em;
   background-color: var(--accent);
-  mask: url("../img/check-mark.svg") center / contain no-repeat;
+  mask: url("../img/icons/check-mark.svg") center / contain no-repeat;
 }
 
 .player-name {
@@ -339,7 +339,7 @@ main > h1::before, .profile-heading h1::before, #notifications h2::before {
 
 .mc-head::before {
   inset: calc((var(--outer) - var(--face)) / 2);
-  background-image: var(--skin), url("../img/default-head.svg");
+  background-image: var(--skin), url("../img/placeholders/default-head.svg");
   background-position: calc(-1 * var(--face)) calc(-1 * var(--face)), center;
   background-size: 800% auto, 100% 100%;
 }
@@ -401,7 +401,7 @@ main > h1::before, .profile-heading h1::before, #notifications h2::before {
   width: 14px;
   height: 14px;
   background: currentColor;
-  mask: url("../img/back.svg") center / contain no-repeat;
+  mask: url("../img/icons/back.svg") center / contain no-repeat;
   transform: skewX(calc(var(--skew) * -1));
 }
 .btn--ghost {

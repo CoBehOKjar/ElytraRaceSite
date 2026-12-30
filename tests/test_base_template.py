@@ -48,6 +48,20 @@ def test_htmx_post_passes_csrf_with_header() -> None:
     assert client.post(url, headers={**HTMX, "X-CSRFToken": token}).status_code == 200
 
 
+@pytest.mark.parametrize("htmx", [False, True])
+def test_flash_is_a_direct_child_of_messages(client: Client, htmx: bool) -> None:
+    response = (
+        client.post(reverse("test-fragment"), headers=HTMX)
+        if htmx
+        else client.get(reverse("test-message"))
+    )
+    assert re.search(
+        r'<div id="messages" class="messages container"[^>]*>\s*'
+        r'<div class="message message--success"\s+role="status">\s*Saved\s*</div>',
+        response.content.decode(),
+    )
+
+
 def test_messages_are_shown_on_full_page(client: Client) -> None:
     html = client.get(reverse("test-message")).content.decode()
     assert 'class="message message--success"' in html

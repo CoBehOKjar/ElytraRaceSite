@@ -95,10 +95,10 @@ def exercise_workers(client: httpx.Client, secret: str) -> None:
     page = client.get("/profile/")
     assert page.status_code == 200
     icon = re.search(r'<link rel="icon" type="image/png" sizes="64x64" href="([^"]+)">', page.text)
-    assert icon and icon[1].startswith("/static/img/site-icon.")
+    assert icon and icon[1].startswith("/static/img/icons/site-icon.")
     image = client.get(icon[1])
     assert image.status_code == 200 and image.headers["Content-Type"] == "image/png"
-    assert image.content == (settings.BASE_DIR / "static/img/site-icon.png").read_bytes()
+    assert image.content == (settings.BASE_DIR / "static/img/icons/site-icon.png").read_bytes()
     assert page.headers["Strict-Transport-Security"].startswith("max-age=31536000")
     assert page.cookies.get("csrftoken")
     assert "Secure" in page.headers["set-cookie"]

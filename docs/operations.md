@@ -79,7 +79,7 @@ caddy validate --config /etc/caddy/Caddyfile
 systemctl reload caddy
 curl -I http://race.example.org/
 curl -sS -o /dev/null -w 'GET /accounts/login/ → %{http_code}\n' https://race.example.org/accounts/login/
-curl -I https://race.example.org/static/img/site-icon.png
+curl -I https://race.example.org/static/img/icons/site-icon.png
 ```
 
 Проверьте [автоматический HTTPS Caddy](https://caddyserver.com/docs/automatic-https/), перенаправление HTTP на HTTPS, ответ 200 для страницы входа и иконки. Для страницы входа используйте GET со слешем в конце. При `SOCIALACCOUNT_ONLY=True` django-allauth отклоняет HEAD от `curl -I` с кодом 403. Без завершающего слеша возможен редирект 301.
@@ -229,7 +229,7 @@ docker compose port web 8000
 docker compose exec -T web python manage.py migrate --check
 docker compose logs --tail=40 web worker
 curl -sS -o /dev/null -w 'Вход %{http_code}\n' https://elytrarace.c6ey.site/accounts/login/
-curl -sS -o /dev/null -w 'Иконка %{http_code}\n' https://elytrarace.c6ey.site/static/img/site-icon.png
+curl -sS -o /dev/null -w 'Иконка %{http_code}\n' https://elytrarace.c6ey.site/static/img/icons/site-icon.png
 ```
 
 Старый worker останавливается перед применением миграций. Новый web сам обновит базу, затем Compose запустит worker. Простой `docker compose restart` не подхватит новый образ. Перезапускать Caddy при неизменной конфигурации не нужно.

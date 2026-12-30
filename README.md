@@ -177,3 +177,5 @@ docker compose up --build
   использовать встроенные partials Django: `{% partialdef %}` и `render(request, "page.html#part")`.
 - Сообщения `django.contrib.messages` в ответах HTMX доставляются сами:
   `HtmxMessagesMiddleware` дописывает их out-of-band вставкой в `#messages`.
+  При полной загрузке и после вставки HTMX флеш-сообщения видны 5 секунд
+  поверх нижней части страницы. Встроенные предупреждения форм остаются на месте.

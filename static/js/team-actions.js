@@ -7,14 +7,20 @@ function fitTeamActions(row) {
   const first = buttons[0];
   const last = buttons.at(-1);
   for (const button of buttons.reverse()) {
-    if (last.getBoundingClientRect().top === first.getBoundingClientRect().top) break;
+    // offsetTop не учитывает смещение при наведении и нажатии.
+    if (last.offsetTop === first.offsetTop) break;
     if (!button.querySelector("svg")) continue;
     button.classList.add("icon-only");
   }
 }
 
+const actionWidths = new WeakMap();
 const actionObserver = new ResizeObserver(entries => {
-  for (const { target } of entries) fitTeamActions(target);
+  for (const { target, contentRect } of entries) {
+    if (actionWidths.get(target) === contentRect.width) continue;
+    actionWidths.set(target, contentRect.width);
+    fitTeamActions(target);
+  }
 });
 document.addEventListener("htmx:load", (event) => {
   for (const row of event.detail.elt.querySelectorAll(".team-actions")) actionObserver.observe(row);
