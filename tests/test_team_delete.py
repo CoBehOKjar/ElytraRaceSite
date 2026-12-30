@@ -92,8 +92,9 @@ def test_recheck_on_confirmation(client: Client, team: Team, change: str) -> Non
         team.season.archived_at = now_ts()
         team.season.save(update_fields=["archived_at"])
     else:
-        client.force_login(make_user(role="admin"))
-    assert client.post(url, {"confirm": "yes"}).status_code == (404 if change == "archive" else 302)
+        client.force_login(make_user(role="helper"))
+    expected = {"archive": 404, "outsider": 403}.get(change, 302)
+    assert client.post(url, {"confirm": "yes"}).status_code == expected
     assert team.memberships.exists()
     assert not AuditLog.objects.exists()
 

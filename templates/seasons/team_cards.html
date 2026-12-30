@@ -11,7 +11,7 @@
   {% for team, color in teams %}
     <section class="profile-card"{% if can_moderate %} data-team-id="{{ team.pk }}"{% endif %}>
       <h2>
-        {% if team.pk == my_team_id and is_captain and not closed_reason %}
+        {% if can_moderate or team.pk == my_team_id and is_captain and not closed_reason %}
           {% translate "Edit team name and color" as edit_label %}
           <a class="btn btn--primary btn--icon team-edit" href="{% url 'team_edit' season.pk team.pk %}"
              style="--team-color: {{ color }}"

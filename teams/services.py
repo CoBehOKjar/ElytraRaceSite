@@ -1,4 +1,5 @@
 from collections import Counter
+from dataclasses import dataclass
 from secrets import choice, token_urlsafe
 
 from django.core import signing
@@ -161,22 +162,41 @@ def _captain(*, season_id: int, team_id: int, user: User) -> Membership:
     return captain
 
 
-def editing_captain(*, season_id: int, team_id: int, user: User) -> Membership:
-    captain = _captain(season_id=season_id, team_id=team_id, user=user)
-    if reason := registration_closed_reason(captain.season, captain.user):
+@dataclass(frozen=True)
+class TeamEditor:
+    team: Team
+    actor: User
+    can_delete: bool
+
+
+def team_editor(*, season_id: int, team_id: int, user: User) -> TeamEditor:
+    actor = User.objects.filter(pk=user.pk, is_anonymized=False).first()
+    if actor is None:
+        raise PermissionDenied
+    if has_role(actor, User.Role.HELPER):
+        team = Team.objects.select_related("season").get(
+            pk=team_id, season_id=season_id, season__archived_at=None
+        )
+        can_delete = (
+            has_role(actor, User.Role.ORGANIZER)
+            or team.memberships.filter(user=actor, season_id=season_id, is_captain=True).exists()
+        )
+        return TeamEditor(team, actor, can_delete)
+    captain = _captain(season_id=season_id, team_id=team_id, user=actor)
+    if reason := registration_closed_reason(captain.season, actor):
         raise ValidationError(reason)
-    return captain
+    return TeamEditor(captain.team, actor, can_delete=True)
 
 
 @transaction.atomic
 def edit_team(
     *, season_id: int, team_id: int, user: User, name: str | None = None, color: str | None = None
 ) -> None:
-    captain = editing_captain(season_id=season_id, team_id=team_id, user=user)
-    team = captain.team
+    editor = team_editor(season_id=season_id, team_id=team_id, user=user)
+    team = editor.team
     color = team.color if color is None else color
     name = _validate_team_details(
-        captain.season, team.name if name is None else name, color, exclude_id=team.pk
+        team.season, team.name if name is None else name, color, exclude_id=team.pk
     )
     before = {"name": team.name, "color": team.color}
     after = {"name": name, "color": color}
@@ -184,10 +204,10 @@ def edit_team(
         return
     team.name, team.color = name, color
     team.save(update_fields=["name", "color"])
-    if captain.user.role != User.Role.PLAYER:
+    if editor.actor.role != User.Role.PLAYER:
         record_audit(
-            actor_user=captain.user,
-            action="settings_change",
+            actor_user=editor.actor,
+            action="edit_team",
             object_type="team",
             object_id=team.pk,
             before=before,
@@ -448,18 +468,23 @@ def _disband_team(team: Team) -> None:
 
 
 @transaction.atomic
-def delete_team(*, season_id: int, team_id: int, user: User) -> None:
-    captain = editing_captain(season_id=season_id, team_id=team_id, user=user)
-    team = captain.team
+def delete_team(*, season_id: int, team_id: int, user: User, confirmed: bool) -> bool:
+    editor = team_editor(season_id=season_id, team_id=team_id, user=user)
+    team = editor.team
+    if not editor.can_delete:
+        raise PermissionDenied
+    if not confirmed:
+        return False
     _disband_team(team)
-    if captain.user.role != User.Role.PLAYER:
+    if editor.actor.role != User.Role.PLAYER:
         record_audit(
-            actor_user=captain.user,
+            actor_user=editor.actor,
             action="delete",
             object_type="team",
             object_id=team_id,
             before={"season_id": season_id, "name": team.name, "color": team.color},
         )
+    return True
 
 
 def remove_member(member: Membership) -> int | None:

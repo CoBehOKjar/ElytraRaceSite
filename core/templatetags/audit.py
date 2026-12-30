@@ -25,6 +25,8 @@ ACTIONS = {
     "archive": gettext_noop("Archive"),
     "ban": gettext_noop("Ban"),
     "unban": gettext_noop("Unban"),
+    "edit_team": gettext_noop("Team name or color change"),
+    "delete": gettext_noop("Team deletion"),
     "kick": gettext_noop("Kick"),
     "move": gettext_noop("Move"),
     "revoke_api_key": gettext_noop("API key revocation"),

@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -27,7 +27,7 @@ from teams.forms import (
     TeamDetailsForm,
     TeamJoinForm,
 )
-from teams.models import TEAM_COLOR_HEX, GameRole, TeamColor
+from teams.models import TEAM_COLOR_HEX, GameRole, Team, TeamColor
 from teams.services import (
     RoleLimitExceeded,
     RosterConfirmationRequired,
@@ -40,7 +40,6 @@ from teams.services import (
     create_team,
     delete_team,
     edit_team,
-    editing_captain,
     eligible_account,
     invite_captain,
     join_account,
@@ -57,6 +56,7 @@ from teams.services import (
     revoke_invite,
     submit_change_request,
     swap_roles,
+    team_editor,
 )
 
 
@@ -69,14 +69,17 @@ def _team_colors(
 
 @login_required
 @require_http_methods(["GET", "POST"])
+@never_cache
 def team_edit(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
     season = get_object_or_404(visible_seasons(), pk=season_id)
     try:
-        captain = editing_captain(season_id=season_id, team_id=team_id, user=request.user)
+        editor = team_editor(season_id=season_id, team_id=team_id, user=request.user)
+    except Team.DoesNotExist as exc:
+        raise Http404 from exc
     except ValidationError as error:
         messages.error(request, error.messages[0])
         return redirect("season_detail", season_id=season_id)
-    team = captain.team
+    team = editor.team
     initial = {"name": team.name, "color": team.color}
     data = initial | request.POST.dict() if request.method == "POST" else None
     form = TeamDetailsForm(data, initial=initial)
@@ -84,6 +87,8 @@ def team_edit(request: HttpRequest, season_id: int, team_id: int) -> HttpRespons
         changes = {key: value for key, value in form.cleaned_data.items() if key in request.POST}
         try:
             edit_team(season_id=season_id, team_id=team_id, user=request.user, **changes)
+        except Team.DoesNotExist as exc:
+            raise Http404 from exc
         except ValidationError as error:
             form.add_error(None, error)
         else:
@@ -96,6 +101,7 @@ def team_edit(request: HttpRequest, season_id: int, team_id: int) -> HttpRespons
             "season": season,
             "team": team,
             "form": form,
+            "can_delete": editor.can_delete,
             "colors": _team_colors(season, exclude_id=team.pk),
         },
     )
@@ -105,14 +111,21 @@ def team_edit(request: HttpRequest, season_id: int, team_id: int) -> HttpRespons
 @require_POST
 def team_delete(request: HttpRequest, season_id: int, team_id: int) -> HttpResponse:
     season = get_object_or_404(visible_seasons(), pk=season_id)
-    if request.POST.get("confirm") != "yes":
-        messages.error(request, _("Confirm team deletion."))
-        return redirect("team_edit", season_id=season.pk, team_id=team_id)
     try:
-        delete_team(season_id=season.pk, team_id=team_id, user=request.user)
+        deleted = delete_team(
+            season_id=season.pk,
+            team_id=team_id,
+            user=request.user,
+            confirmed=request.POST.get("confirm") == "yes",
+        )
+    except Team.DoesNotExist as exc:
+        raise Http404 from exc
     except ValidationError as error:
         messages.error(request, error.messages[0])
     else:
+        if not deleted:
+            messages.error(request, _("Confirm team deletion."))
+            return redirect("team_edit", season_id=season.pk, team_id=team_id)
         messages.success(request, _("Team deleted."))
     return redirect("season_detail", season_id=season.pk)
 

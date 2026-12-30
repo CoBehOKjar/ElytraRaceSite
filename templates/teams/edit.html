@@ -12,6 +12,7 @@
   <div class="mc-actions">
     <button class="btn btn--primary" type="submit" form="team-details"><span>{% translate "Save" %}</span></button>
     <a class="btn btn--ghost btn--sm" href="{% url 'season_detail' season.pk %}"><span>{% translate "Cancel" %}</span></a>
+    {% if can_delete %}
     <details class="team-delete">
       <summary>
         <span class="btn btn--danger">
@@ -28,6 +29,7 @@
         <button class="btn btn--danger" type="submit" name="confirm" value="yes"><span>{% translate "Confirm deletion" %}</span></button>
       </form>
     </details>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -2240,3 +2240,9 @@ msgstr "Автостарт"
 
 msgid "Start automatically at the scheduled time"
 msgstr "Автоматически запускать гонку в назначенное время"
+
+msgid "Team name or color change"
+msgstr "Изменение названия или цвета команды"
+
+msgid "Team deletion"
+msgstr "Удаление команды"
