@@ -2259,3 +2259,9 @@ msgstr "Отдельные гонки"
 
 msgid "The archive is empty."
 msgstr "В архиве пока ничего нет."
+
+msgid "Copy Discord username"
+msgstr "Скопировать имя пользователя Discord"
+
+msgid "Use #nickname or #UUID to mention a Minecraft player."
+msgstr "Чтобы упомянуть игрока Minecraft, введите #ник или #UUID."

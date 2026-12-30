@@ -68,6 +68,12 @@ def _lookup(kind: Literal["name", "uuid"], value: str, url: str) -> Profile | Lo
     except httpx.HTTPError, ValueError, RecursionError:
         return LookupFailure.UNAVAILABLE
 
+    return _save_profile(data, kind, value)
+
+
+def _save_profile(
+    data: object, kind: Literal["name", "uuid"], value: str
+) -> Profile | LookupFailure:
     if not isinstance(data, dict):
         return LookupFailure.UNAVAILABLE
     uuid, name = data.get("id"), data.get("name")
@@ -80,13 +86,14 @@ def _lookup(kind: Literal["name", "uuid"], value: str, url: str) -> Profile | Lo
     if actual != value:
         return LookupFailure.UNAVAILABLE
 
-    cache.set(key, profile)
+    cache.set(f"mojang:{kind}:{value}", profile)
     return profile
 
 
-def _skin_profile(uuid: str) -> dict:
+def _public_profile(url: httpx.URL) -> dict:
     deadline = monotonic() + _TIMEOUT
-    url = httpx.URL(f"https://sessionserver.mojang.com/session/minecraft/profile/{uuid}")
+    if url.host not in ("api.minecraftservices.com", "sessionserver.mojang.com"):
+        raise ValueError
     with (
         httpx.Client(trust_env=False, timeout=_TIMEOUT) as client,
         client.stream(
@@ -105,10 +112,51 @@ def _skin_profile(uuid: str) -> dict:
             if monotonic() >= deadline or len(data) + len(chunk) > 64 * 1024:
                 raise ValueError
             data.extend(chunk)
-    return json.loads(data)
+    profile = json.loads(data)
+    if not isinstance(profile, dict):
+        raise ValueError
+    return profile
 
 
-def skin_url(uuid: str) -> str | None:
+def _session_url(uuid: str) -> httpx.URL:
+    return httpx.URL(f"https://sessionserver.mojang.com/session/minecraft/profile/{uuid}")
+
+
+def mention_profile(value: str) -> Profile | None:
+    """Разрешаем только проверенный ник или UUID, не создавая аккаунт на сайте."""
+    if _NAME.fullmatch(value):
+        kind = "name"
+        value = value.lower()
+        url = httpx.URL(f"https://api.minecraftservices.com/minecraft/profile/lookup/name/{value}")
+    elif _UUID.fullmatch(value):
+        kind = "uuid"
+        value = value.replace("-", "").lower()
+        url = _session_url(value)
+    else:
+        return None
+    key = f"mojang:{kind}:{value}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    # Не записываем ошибки в общий кэш успешных поисков.
+    retry = f"rules:lookup:{kind}:{value}"
+    if cache.get(retry):
+        return None
+    try:
+        data = _public_profile(url)
+    except httpx.HTTPError, OSError, ValueError, RecursionError:
+        data = {}
+    profile = _save_profile(data, kind, value)
+    if not isinstance(profile, Profile):
+        cache.set(retry, True, timeout=60)
+        return None
+    if kind == "uuid":
+        # Ответ sessionserver уже содержит текстуру.
+        skin_url(profile.uuid, session=data)
+    return profile
+
+
+def skin_url(uuid: str, *, session: dict | None = None) -> str | None:
     """Берём из профиля только адрес текстуры официального сервера Minecraft."""
     if not _UUID.fullmatch(uuid):
         return None
@@ -119,7 +167,7 @@ def skin_url(uuid: str) -> str | None:
         return cached or None
 
     try:
-        data = _skin_profile(uuid)
+        data = session if session is not None else _public_profile(_session_url(uuid))
         if data["id"] != uuid:
             raise ValueError
         encoded = next(prop["value"] for prop in data["properties"] if prop["name"] == "textures")

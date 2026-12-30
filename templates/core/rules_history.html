@@ -11,7 +11,7 @@
     <summary>{% include "core/rules_meta.html" %}</summary>
     <div class="rules-diff">
       {% for line in lines %}
-        <div{% if line.0 == "+" %} class="added"{% elif line.0 == "-" %} class="removed"{% elif line.0 == "@" %} class="hunk"{% endif %}>{% for text, mention in line|mention_parts:names %}{% if mention %}<bdi class="rules-mention">{{ text }}</bdi>{% else %}{{ text }}{% endif %}{% endfor %}</div>
+        <div{% if line.0 == "+" %} class="added"{% elif line.0 == "-" %} class="removed"{% elif line.0 == "@" %} class="hunk"{% endif %}>{% for text, mention in line|mention_parts:names %}{{ text }}{% if mention %}{% include "core/rules_mention.html" %}{% endif %}{% endfor %}</div>
       {% endfor %}
     </div>
   </details>

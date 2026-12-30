@@ -112,3 +112,17 @@
   box-shadow: inset 4px 0 var(--accent);
   color: var(--accent);
 }
+
+.rules-mention :is(img, .mc-head) { vertical-align: middle; margin-right: 5px; }
+.rules-copy {
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  overflow-wrap: anywhere;
+  cursor: copy;
+}
+.rules-copy:is(:hover, :focus-visible) .rules-mention { text-decoration: underline; }
+.rules-copy-fallback { max-width: 100%; }

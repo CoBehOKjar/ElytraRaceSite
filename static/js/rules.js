@@ -161,3 +161,26 @@ function setupMentions(menu) {
     if (!menu.contains(event.relatedTarget)) close();
   });
 }
+
+for (const button of document.querySelectorAll(".rules-copy")) {
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.discord);
+      const message = document.createElement("div");
+      message.className = "message message--success";
+      message.setAttribute("role", "status");
+      message.textContent = button.dataset.done;
+      document.getElementById("messages").append(message);
+      setTimeout(() => message.remove(), 5000);
+    } catch {
+      const field = document.createElement("input");
+      field.className = "rules-copy-fallback";
+      field.readOnly = true;
+      field.value = button.dataset.discord;
+      field.setAttribute("aria-label", button.dataset.manual);
+      button.after(field);
+      field.select();
+      field.addEventListener("blur", () => field.remove(), { once: true });
+    }
+  });
+}

@@ -1,13 +1,16 @@
 import re
 import secrets
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from difflib import unified_diff
 from hashlib import sha256
 from zoneinfo import ZoneInfo
 
+from allauth.socialaccount.models import SocialAccount
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.signing import BadSignature, Signer
 from django.db import transaction
 from django.db.models import (
     BigIntegerField,
@@ -15,17 +18,20 @@ from django.db.models import (
     CharField,
     Exists,
     F,
+    Func,
     OuterRef,
     Q,
     QuerySet,
     Value,
     When,
 )
+from django.db.models.fields.json import KT
 from django.db.models.functions import Coalesce, NullIf
 from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
 from django.views.decorators.debug import sensitive_variables
 
+from accounts import mojang
 from accounts.models import MinecraftAccount, User, UserRole
 from core.models import ApiKey, AuditLog, RulesVersion
 from core.time import now_ts, valid_timezone
@@ -304,20 +310,74 @@ def publish_rules(*, actor: User, body: str, base_version: int) -> RulesVersion:
     return version
 
 
-RULE_MENTION = re.compile(r"@\{([1-9][0-9]{0,18})\}")
+RULE_MENTION = re.compile(
+    r"@\{([1-9][0-9]{0,18})\}"
+    r"|(?<![\w#/:])#([0-9a-fA-F]{32}|[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+    r"|[A-Za-z0-9_]{1,16})(?![\w-])"
+)
+_AVATAR = re.compile(
+    r"https://cdn\.discordapp\.com/(?:avatars/[0-9]+/[A-Za-z0-9_]+|embed/avatars/[0-9]+)\.png(?:\?size=128)?"
+)
+_MC_SIGNER = Signer(salt="rules-minecraft")
 
 
-def rule_mention_names(texts: Iterable[str]) -> dict[str, str]:
-    ids = {int(number) for text in texts for number in RULE_MENTION.findall(text)}
-    users = User.objects.filter(pk__in=[pk for pk in ids if pk < 2**63]).only(
-        "display_name", "is_anonymized"
+@dataclass(frozen=True)
+class RuleMention:
+    name: str
+    avatar: str = ""
+    username: str = ""
+    minecraft: str = ""
+
+
+def rule_mentions(texts: Iterable[str]) -> dict[str, RuleMention]:
+    ids = set()
+    mentions = {}
+    for text in texts:
+        for match in RULE_MENTION.finditer(text):
+            if match[1]:
+                ids.add(int(match[1]))
+            else:
+                value = match[2].lower().replace("-", "")
+                mentions[match[0]] = RuleMention(match[0], minecraft=_MC_SIGNER.sign(value))
+    discord = (
+        SocialAccount.objects.filter(provider="discord", user_id=OuterRef("pk"))
+        .annotate(
+            handle_type=Func(
+                F("extra_data"), Value("$.username"), function="JSON_TYPE", output_field=CharField()
+            )
+        )
+        .filter(handle_type="text")
     )
-    return {
-        str(user.pk): _("Anonymous player")
-        if user.is_anonymized
-        else user.display_name or _("Player")
-        for user in users
-    }
+    users = User.objects.filter(pk__in=[pk for pk in ids if pk < 2**63]).values(
+        "pk",
+        "display_name",
+        "avatar_url",
+        "is_anonymized",
+        discord_name=discord.annotate(handle=KT("extra_data__username")).values("handle")[:1],
+    )
+    for user in users:
+        key = "@{" + str(user["pk"]) + "}"
+        if user["is_anonymized"]:
+            mentions[key] = RuleMention(_("Anonymous player"))
+            continue
+        avatar = user["avatar_url"] or ""
+        username = user["discord_name"]
+        mentions[key] = RuleMention(
+            user["display_name"] or _("Player"),
+            avatar if _AVATAR.fullmatch(avatar) else "",
+            username
+            if isinstance(username, str) and re.fullmatch(r"[a-zA-Z0-9_.]{1,32}", username)
+            else "",
+        )
+    return mentions
+
+
+def rule_minecraft_profile(reference: str) -> mojang.Profile | None:
+    try:
+        value = _MC_SIGNER.unsign(reference)
+    except BadSignature:
+        return None
+    return mojang.mention_profile(value)
 
 
 def rules_diff(previous: RulesVersion | None, version: RulesVersion) -> list[str]:

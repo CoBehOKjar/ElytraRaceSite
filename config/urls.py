@@ -42,6 +42,7 @@ urlpatterns = [
     path("rules/", views.rules, name="rules"),
     path("rules/history/", views.rules_history, name="rules_history"),
     path("rules/edit/", views.rules_edit, name="rules_edit"),
+    path("rules/minecraft/<str:reference>/", views.rules_minecraft, name="rules_minecraft"),
     path("rules/mentions/", views.rules_mentions, name="rules_mentions"),
     path("archive/", season_views.archive, name="archive"),
     path("archive/seasons/<int:season_id>/", season_views.archive_season, name="archive_season"),

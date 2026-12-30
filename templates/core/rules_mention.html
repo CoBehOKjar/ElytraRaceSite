@@ -1,0 +1,6 @@
+{% load i18n %}{% if mention.minecraft %}<span hx-get="{% url 'rules_minecraft' mention.minecraft %}"
+      hx-trigger="intersect once" hx-swap="outerHTML">{{ mention.name }}</span>{% else %}{% if mention.username %}<button type="button" class="rules-copy"
+      data-discord="{{ mention.username }}" data-done="{% translate 'Copied' %}"
+      data-manual="{% translate 'Copy the selected text' %}"
+      title="{% translate 'Copy Discord username' %}">{% endif %}<bdi class="rules-mention">{% if mention.avatar %}<img width="24" height="24" alt=""
+      src="{{ mention.avatar }}" loading="lazy">{% else %}@{% endif %}{{ mention.name }}</bdi>{% if mention.username %}</button>{% endif %}{% endif %}
