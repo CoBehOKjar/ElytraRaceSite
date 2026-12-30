@@ -226,17 +226,27 @@
   border: 1px solid var(--border);
   background: linear-gradient(to right, #297350 var(--volume), var(--deep) var(--volume));
 }
-#alert-volume::-moz-range-track { height: 8px; border: 1px solid var(--border); background: var(--deep); }
-#alert-volume::-moz-range-progress { height: 8px; background: #297350; }
+#alert-volume::-moz-range-track { box-sizing: border-box; height: 8px; border: 1px solid var(--border); background: var(--deep); }
+#alert-volume::-moz-range-progress { height: 6px; background: #297350; }
 #alert-volume::-webkit-slider-thumb {
   appearance: none;
   margin-top: -10px;
   width: 18px;
   height: 26px;
+  border: 0;
+  border-radius: 0;
   background: var(--accent);
   transform: skewX(var(--skew));
 }
-#alert-volume::-moz-range-thumb { width: 18px; height: 26px; border: 0; background: var(--accent); }
+#alert-volume::-moz-range-thumb {
+  appearance: none;
+  width: 18px;
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+  transform: skewX(var(--skew));
+}
 .alert-setting:has(:disabled) { cursor: not-allowed; }
 .alert-setting:has(:disabled) > :not(.alert-hint) { opacity: .55; pointer-events: none; }
 .alert-hint {
