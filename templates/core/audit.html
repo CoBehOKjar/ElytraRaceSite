@@ -43,6 +43,8 @@
             <td>
               {% if entry.actor_api_key %}
                 {{ entry.actor_api_key|audit_key }}
+              {% elif entry|is_auto_start %}
+                {% translate "Automatic start" %}
               {% else %}
                 <bdi>{{ entry.actor_user|audit_author }}</bdi>{% if entry.actor_user and not entry.actor_user.is_anonymized %} | №{{ entry.actor_user_id }}{% endif %}
               {% endif %}

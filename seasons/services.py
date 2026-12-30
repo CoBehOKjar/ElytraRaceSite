@@ -18,12 +18,13 @@ from accounts.models import User
 from core.services import has_role, record_audit
 from core.time import now_ts
 from seasons.models import PointsRule, Race, Season
+from seasons.tasks import queue_auto_start
 from seasons.track_download import MAX_IMAGE_BYTES, download_track_image
 from teams.models import TEAM_COLOR_HEX, GameRole, Membership, RoleLimit, Team
 
 
 @transaction.atomic
-def save_with_audit(obj: Season | Race, actor: User) -> None:
+def save_with_audit(obj: Season | Race, actor: User | None) -> None:
     model = type(obj)
     before = model.objects.values().get(pk=obj.pk) if obj.pk is not None else None
     if (
@@ -56,6 +57,18 @@ def save_with_audit(obj: Season | Race, actor: User) -> None:
         before=before,
         after=after,
     )
+    if (
+        isinstance(obj, Race)
+        and obj.auto_start
+        and (not before or not before["auto_start"] or before["starts_at"] != obj.starts_at)
+    ):
+        queue_auto_start(obj.pk, obj.starts_at)
+    if isinstance(obj, Season) and status_changed and obj.status == Season.Status.RUNNING:
+        # Время старта могло пройти до открытия сезона.
+        now = now_ts()
+        current = nearest_race(obj, at=now)
+        if current and current.auto_start and current.starts_at <= now:
+            queue_auto_start(current.pk, current.starts_at)
     if isinstance(obj, Season) and status_changed and obj.status == Season.Status.FINISHED:
         from accounts.services import queue_channel_cleanup
 
@@ -78,6 +91,33 @@ def nearest_race(season: Season, *, at: int | None = None) -> Race | None:
         # Завершение последней гонки не возвращает нас к более ранним стартам.
         current = None if race.status == Race.Status.FINISHED else race
     return current
+
+
+@transaction.atomic
+def auto_start_race(race_id: int, expected_start: int) -> bool:
+    # SQLite IMMEDIATE исключает параллельную запись между проверками и аудитом.
+    now = now_ts()
+    if expected_start > now:
+        return False
+    race = (
+        Race.objects.select_related("season")
+        .filter(
+            pk=race_id,
+            auto_start=True,
+            starts_at=expected_start,
+            status__in=(Race.Status.BUILDING, Race.Status.REGISTRATION),
+            archived_at=None,
+            season__archived_at=None,
+            season__status=Season.Status.RUNNING,
+        )
+        .first()
+    )
+    if race is None or nearest_race(race.season, at=now) != race:
+        return False
+    race.status = Race.Status.RUNNING
+    race.auto_start = False
+    save_with_audit(race, None)
+    return True
 
 
 def registration_closed_reason(
@@ -202,7 +242,7 @@ def _organizer(actor: User) -> User:
 @transaction.atomic
 def change_event_status(
     *, actor: User, season_id: int, status: str, race_id: int | None = None
-) -> None:
+) -> Season | Race:
     operator = _organizer(actor)
     season = visible_seasons().get(pk=season_id)
     event = season if race_id is None else visible_races(season).get(pk=race_id)
@@ -211,6 +251,7 @@ def change_event_status(
     if status != event.status:
         event.status = status
         save_with_audit(event, operator)
+    return event
 
 
 @transaction.atomic
@@ -268,6 +309,7 @@ def save_race(
     difficulty: str,
     starts_at: int,
     laps: int,
+    auto_start: bool,
     track_image: UploadedFile | None = None,
     track_url: str = "",
     remove_image: bool = False,
@@ -286,6 +328,7 @@ def save_race(
             race.name = name.strip()
             if difficulty:
                 race.difficulty = difficulty
+            race.auto_start = auto_start
             race.starts_at = starts_at
             race.laps = laps
             race.full_clean()

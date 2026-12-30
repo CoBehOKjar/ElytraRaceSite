@@ -14,6 +14,7 @@ from core.services import has_role
 from core.time import now_ts
 from scores.exports import race_csv, season_csv
 from scores.services import race_results, results_version, season_standings
+from seasons.htmx import with_statuses
 from seasons.models import Race, Season
 from seasons.services import (
     initial_race_preview,
@@ -97,8 +98,10 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
     context.update(team_cards=cards, teams_version=version)
     if poll_teams:
         if request.GET["teams_version"] == version:
-            return HttpResponse(status=204, content_type="text/plain")
-        return render(request, "seasons/team_list.html", context)
+            response = HttpResponse(status=204, content_type="text/plain")
+        else:
+            response = render(request, "seasons/team_list.html", context)
+        return with_statuses(response, season, *races)
     context.update(
         races=races,
         initial_race=initial,
@@ -119,8 +122,8 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
     version = results_version(results, can_manage=can_manage)
     polling = is_htmx(request) and "results_version" in request.GET
     if polling and request.GET["results_version"] == version:
-        return HttpResponse(status=204, content_type="text/plain")
-    return render(
+        return with_statuses(HttpResponse(status=204, content_type="text/plain"), race)
+    response = render(
         request,
         "scores/race_results.html" if polling else "seasons/race.html",
         {
@@ -132,6 +135,7 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
             "race_statuses": Race.Status.choices if can_manage else None,
         },
     )
+    return with_statuses(response, race) if polling else response
 
 
 @require_safe

@@ -5,7 +5,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 
 from accounts.models import User
-from core.models import ApiKey
+from core.models import ApiKey, AuditLog
 from core.templatetags.event_time import race_time
 
 register = template.Library()
@@ -42,6 +42,18 @@ OBJECTS = {
     "api_key": gettext_noop("API key"),
     "score_entry": gettext_noop("Score"),
 }
+
+
+@register.filter
+def is_auto_start(entry: AuditLog) -> bool:
+    return (
+        entry.actor_user_id is None
+        and entry.object_type == "race"
+        and entry.action == "status_change"
+        and (entry.before or {}).get("auto_start") is True
+        and (entry.after or {}).get("status") == "running"
+        and entry.after.get("auto_start") is False
+    )
 
 
 @register.filter

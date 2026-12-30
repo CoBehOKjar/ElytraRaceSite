@@ -7,7 +7,7 @@
     {% if not race_statuses %}
       <div>
         <dt>{% translate "Race status" %}</dt>
-        <dd>{{ race.get_status_display }}</dd>
+        <dd id="status-race-{{ race.pk }}">{{ race.get_status_display }}</dd>
       </div>
     {% endif %}
     <div>

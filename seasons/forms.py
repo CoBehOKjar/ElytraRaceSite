@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -91,6 +91,9 @@ class RaceSettingsForm(forms.Form):
     starts_at = forms.CharField(
         widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": 1}),
     )
+    auto_start = forms.BooleanField(
+        label=_("Start automatically at the scheduled time"), required=False
+    )
     laps = forms.IntegerField(label=_("Number of laps"), min_value=1, max_value=2**63 - 1)
 
     def __init__(self, *args: Any, race: Race | None, zone: str | None, **kwargs: Any) -> None:
@@ -105,6 +108,7 @@ class RaceSettingsForm(forms.Form):
                 starts_at=datetime.fromtimestamp(race.starts_at, self.zone)
                 .replace(tzinfo=None)
                 .isoformat(),
+                auto_start=race.auto_start,
                 laps=race.laps,
             )
 
@@ -118,7 +122,10 @@ class RaceSettingsForm(forms.Form):
             if self.race and local.isoformat() == self.initial["starts_at"]:
                 return self.race.starts_at
             with timezone.override(self.zone):
-                return int(from_current_timezone(local).timestamp())
+                starts_at = int(from_current_timezone(local).astimezone(UTC).timestamp())
+                if starts_at < 0:
+                    raise forms.ValidationError(_("Enter the start date and time."))
+                return starts_at
         except (ValueError, OverflowError) as exc:
             raise forms.ValidationError(_("Enter the start date and time.")) from exc
 

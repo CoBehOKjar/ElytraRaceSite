@@ -52,7 +52,7 @@ def has_role(user: User | AnonymousUser, minimum: UserRole) -> bool:
 
 def record_audit(
     *,
-    actor_user: User,
+    actor_user: User | None,
     action: str,
     object_type: str,
     object_id: int | None,

@@ -2234,3 +2234,9 @@ msgstr "Средняя"
 #: seasons/models.py
 msgid "Hardcore"
 msgstr "Хардкор"
+
+msgid "Automatic start"
+msgstr "Автостарт"
+
+msgid "Start automatically at the scheduled time"
+msgstr "Автоматически запускать гонку в назначенное время"

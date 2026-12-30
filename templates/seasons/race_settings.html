@@ -46,6 +46,7 @@
     {% include "seasons/setting_field.html" with field=form.starts_at %}
     {% include "seasons/setting_field.html" with field=form.laps %}
   </div>
+  <label class="season-check">{{ form.auto_start }}<span></span>{{ form.auto_start.label }}</label>
   <div class="season-actions">
     <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
     <a class="btn btn--ghost" href="{% url 'staff:events' %}"><span>{% translate "Cancel" %}</span></a>

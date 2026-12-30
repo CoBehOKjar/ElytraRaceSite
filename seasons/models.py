@@ -72,6 +72,7 @@ class Race(models.Model):
         _("Race difficulty"), max_length=8, choices=Difficulty, default=Difficulty.MEDIUM
     )
     starts_at = models.BigIntegerField(_("starts at"))
+    auto_start = models.BooleanField(_("Automatic start"), default=False)
     laps = models.PositiveSmallIntegerField(_("laps"))
     track_image = models.ImageField(
         _("track image"), upload_to="tracks/", blank=True, editable=False

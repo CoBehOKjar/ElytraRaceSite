@@ -6,7 +6,8 @@
   {% url 'staff:season_status' season.pk as endpoint %}
   {% translate "Season status" as label %}
 {% endif %}
-<form class="event-status" method="post" action="{{ endpoint }}">
+<form class="event-status" method="post" action="{{ endpoint }}"
+      {% if source == "season" or source == "race" %}hx-post="{{ endpoint }}" hx-swap="none"{% endif %}>
   {% csrf_token %}
   <input type="hidden" name="source" value="{{ source }}">
   <button type="button" class="btn btn--sm status-toggle"

@@ -37,3 +37,25 @@ for (const form of document.querySelectorAll(".event-status")) {
     items[(index + step + items.length) % items.length].focus();
   });
 }
+
+document.addEventListener("eventStatuses", (event) => {
+  const submitted = event.target.closest("form.event-status");
+  for (const [id, [value, label]] of Object.entries(event.detail.statuses)) {
+    const target = document.getElementById(id);
+    if (!target) continue;
+    if (!target.matches(".status-menu")) {
+      if (target.textContent !== label) target.textContent = label;
+      continue;
+    }
+    const toggle = target.previousElementSibling;
+    const caption = toggle.querySelector("span");
+    if (submitted?.contains(target)) target.hidePopover();
+    if (caption.textContent === label) continue;
+    toggle.ariaLabel = toggle.ariaLabel.slice(0, -caption.textContent.length) + label;
+    caption.textContent = label;
+    for (const button of target.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.value === value));
+    }
+    if (target.matches(":popover-open")) positionActionMenu();
+  }
+});

@@ -34,6 +34,7 @@ from scores.forms import ResultForm
 from scores.models import ScoreEntry
 from scores.services import delete_result, save_manual_result
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
+from seasons.htmx import with_statuses
 from seasons.models import Race, Season
 from seasons.services import (
     archive_blocked,
@@ -336,7 +337,7 @@ def race_settings(request: HttpRequest, season_id: int, race_id: int | None = No
 @require_POST
 def event_status(request: HttpRequest, season_id: int, race_id: int | None = None) -> HttpResponse:
     try:
-        change_event_status(
+        event = change_event_status(
             actor=request.user,
             season_id=season_id,
             race_id=race_id,
@@ -346,8 +347,12 @@ def event_status(request: HttpRequest, season_id: int, race_id: int | None = Non
         raise Http404 from exc
     except ValidationError as exc:
         messages.error(request, exc.message)
+        if is_htmx(request):
+            return HttpResponse()
     else:
         messages.success(request, gettext("Status saved."))
+        if is_htmx(request):
+            return with_statuses(HttpResponse(), event)
 
     source = request.POST.get("source")
     if source == "race" and race_id is not None:
