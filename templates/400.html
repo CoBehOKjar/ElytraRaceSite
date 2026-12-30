@@ -1,0 +1,7 @@
+{% extends "account/profile.html" %}
+{% load i18n %}
+{% block title %}400 · {% translate "Bad request" %} · ElytraRace{% endblock %}
+{% block content %}
+  {% translate "Bad request" as title %}
+  {% include "core/error.html" with code="400" title=title only %}
+{% endblock %}

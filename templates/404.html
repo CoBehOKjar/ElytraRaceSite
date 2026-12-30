@@ -1,0 +1,7 @@
+{% extends "account/profile.html" %}
+{% load i18n %}
+{% block title %}404 · {% translate "Page not found" %} · ElytraRace{% endblock %}
+{% block content %}
+  {% translate "Page not found" as title %}
+  {% include "core/error.html" with code="404" title=title only %}
+{% endblock %}

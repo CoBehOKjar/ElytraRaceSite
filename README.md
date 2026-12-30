@@ -169,7 +169,9 @@ docker compose up --build
 
 ## Шаблоны и HTMX
 
-- Все страницы наследуют `templates/base.html`: шапка, меню, блок сообщений, HTMX.
+- Общий шаблон `templates/base.html` содержит шапку, меню, блок сообщений, HTMX и подвал.
+  В подвале ссылки на Discord и GitHub задаются через `DISCORD_INVITE_URL` и `GITHUB_URL`
+  в `.env`. Пустое значение скрывает соответствующую ссылку.
 - Пункт меню добавляется в `NAV_ITEMS` в `core/navigation.py`.
 - HTMX лежит в `static/vendor/htmx/` (версия 2.0.11, лицензия 0BSD), CDN не используется.
   CSRF-токен уходит в заголовке `X-CSRFToken` со всех запросов HTMX (`hx-headers` на `<body>`).

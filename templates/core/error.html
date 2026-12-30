@@ -1,0 +1,6 @@
+{% load i18n %}
+<section class="error-page">
+  <div class="error-page__art" aria-hidden="true">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <a class="btn btn--primary" href="{% url 'home' %}"><span>{% translate "Home" %}</span></a>
+</section>

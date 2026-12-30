@@ -196,6 +196,7 @@ DISCORD_BOT_TOKEN = env_str("DISCORD_BOT_TOKEN")
 DISCORD_GUILD_ID = env_str("DISCORD_GUILD_ID")
 DISCORD_NOTIFICATION_CATEGORY_ID = env_str("DISCORD_NOTIFICATION_CATEGORY_ID")
 DISCORD_INVITE_URL = env_str("DISCORD_INVITE_URL")
+GITHUB_URL = env_str("GITHUB_URL")
 SOCIALACCOUNT_PROVIDERS = {
     "discord": {
         # Только identify: имя, аватар и ID. Почта не запрашивается.

@@ -1,0 +1,7 @@
+{% extends "account/profile.html" %}
+{% load i18n %}
+{% block title %}403 · {% translate "Access denied" %} · ElytraRace{% endblock %}
+{% block content %}
+  {% translate "Access denied" as title %}
+  {% include "core/error.html" with code="403" title=title only %}
+{% endblock %}

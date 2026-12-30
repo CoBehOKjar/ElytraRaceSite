@@ -47,6 +47,7 @@ DJANGO_LOG_LEVEL=INFO
 ```
 
 - В [Discord Developer Portal](https://discord.com/developers/applications) добавьте OAuth2 Redirect `https://race.example.org/accounts/discord/login/callback/`. Заполните `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_INVITE_URL`, `DISCORD_NOTIFICATION_CATEGORY_ID`. Пригласите бота на технический сервер. Проверьте права на просмотр, создание и удаление каналов, настройку доступа и отправку сообщений в выделенной категории. Для теста лучше использовать отдельную категорию.
+- В подвале всем посетителям видны приглашение `DISCORD_INVITE_URL` и ссылка на проект `GITHUB_URL`. Используйте публичные HTTPS-адреса. Если адрес пуст, соответствующая ссылка скрыта.
 - В [Microsoft Entra](https://entra.microsoft.com/) добавьте для платформы Web адрес `https://race.example.org/profile/minecraft/microsoft/callback/`. Заполните `MICROSOFT_CLIENT_ID` и `MICROSOFT_CLIENT_SECRET` значением секрета (Value). Заранее проверьте [доступ приложения к Minecraft services](https://aka.ms/mce-reviewappid). Вход Discord сам по себе эту интеграцию не проверяет.
 - Сохраните завершающие слеши в обоих адресах. Compose задаёт `DATA_DIR=/data` автоматически. Сохраните резервную копию настроек отдельно от базы в защищённом хранилище.
 

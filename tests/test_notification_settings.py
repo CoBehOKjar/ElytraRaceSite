@@ -17,7 +17,7 @@ def test_signup_and_profile_offer_current_channels(client: Client, settings) -> 
     assert "Discord сервер" in login and "img/logos/discord-logo.svg" in login
     client.force_login(make_user())
     profile = client.get(reverse("profile")).content.decode()
-    assert "Канал: Сайт" in profile and INVITE not in profile
+    assert "Канал: Сайт" in profile and INVITE not in profile.partition("<footer")[0]
     for html in (profile, login):
         assert 'value="dm"' in html and 'value="site"' in html
     assert 'value="channel"' not in login
@@ -76,5 +76,5 @@ def test_profile_discord_invite(client: Client, settings, channel: str) -> None:
     client.force_login(make_user(notify_channel=channel))
     html = client.get(reverse("profile")).content.decode()
     expected = 0 if channel == "site" else 1
-    assert html.count(f'href="{INVITE}"') == expected
+    assert html.partition("<footer")[0].count(f'href="{INVITE}"') == expected
     assert html.count("Чтобы получать уведомления от бота, вступите на сервер Discord.") == expected

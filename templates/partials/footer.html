@@ -1,0 +1,23 @@
+{% load i18n static %}
+<footer class="site-footer">
+  <div class="container">
+    {% if footer_discord_url or footer_github_url %}
+      <div class="site-footer__links">
+        {% if footer_discord_url %}
+          <a href="{{ footer_discord_url }}" target="_blank" rel="noopener noreferrer">
+            <img src="{% static 'img/logos/discord-branding.svg' %}" width="132" height="20" alt="{% translate 'Discord' %}">
+          </a>
+        {% endif %}
+        {% if footer_github_url %}
+          <a href="{{ footer_github_url }}" target="_blank" rel="noopener noreferrer">
+            <img src="{% static 'img/logos/github-branding.svg' %}" width="92" height="26" alt="{% translate 'GitHub' %}">
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+    <p>
+      {% translate "Elytra Race is an unofficial fan project. It is not affiliated with Pepeland." %}<br>
+      <span lang="en">{% translate "Not an official Minecraft product. We are in no way affiliated with or endorsed by Mojang Synergies AB, Microsoft Corporation or other rightsholders." noop %}</span>
+    </p>
+  </div>
+</footer>

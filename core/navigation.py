@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.http import HttpRequest
 from django.urls import reverse
 from django.utils.functional import Promise
@@ -26,8 +28,10 @@ NAV_ITEMS: tuple[NavItem, ...] = (
 )
 
 
-def navigation(request: HttpRequest) -> dict[str, list[dict[str, object]]]:
-    """Контекстный процессор: меню с отметкой текущего раздела."""
+def navigation(request: HttpRequest) -> dict[str, object]:
+    """Меню с отметкой текущего раздела и публичные ссылки подвала."""
+    # Ошибка 400 возможна до запуска AuthenticationMiddleware.
+    user = getattr(request, "user", AnonymousUser())
     match = getattr(request, "resolver_match", None)
     current = match.url_name if match else None
     if current in ("season_detail", "race_detail", "team_create", "team_join"):
@@ -37,9 +41,11 @@ def navigation(request: HttpRequest) -> dict[str, list[dict[str, object]]]:
     if match and match.namespace == "staff":
         current = "staff:moderation"
     return {
+        "footer_discord_url": settings.DISCORD_INVITE_URL,
+        "footer_github_url": settings.GITHUB_URL,
         "nav_items": [
             {"url": reverse(item.url_name), "label": item.label, "active": item.url_name == current}
             for item in NAV_ITEMS
-            if item.minimum is None or has_role(request.user, item.minimum)
-        ]
+            if item.minimum is None or has_role(user, item.minimum)
+        ],
     }

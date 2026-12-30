@@ -2174,3 +2174,23 @@ msgstr "Удаление персональных данных"
 #: templates/account/delete_data.html
 msgid "The bot will delete your Discord channel in the background. The queue keeps your Discord ID and channel ID until deletion is confirmed."
 msgstr "Бот удалит ваш канал Discord в фоне. До подтверждения удаления в очереди останутся ваш Discord ID и ID канала."
+
+#: templates/partials/footer.html
+msgid "GitHub"
+msgstr "GitHub"
+
+#: templates/partials/footer.html
+msgid "Elytra Race is an unofficial fan project. It is not affiliated with Pepeland."
+msgstr "Elytra Race — неофициальный фанатский проект. Сайт не связан с Pepeland."
+
+#: templates/400.html
+msgid "Bad request"
+msgstr "Некорректный запрос"
+
+#: templates/403.html
+msgid "Access denied"
+msgstr "Доступ запрещён"
+
+#: templates/404.html
+msgid "Page not found"
+msgstr "Страница не найдена"
