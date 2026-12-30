@@ -31,6 +31,7 @@ from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
 from scores.models import ScoreEntry
 from seasons.models import Season
+from seasons.services import archived_races
 from teams.models import GameRole, Membership
 from teams.services import (
     account_change_blocker,
@@ -396,6 +397,22 @@ def set_first_admin(discord_id: str) -> User:
     return user
 
 
+def registered_users(actor: User) -> list[User]:
+    if not has_role(actor, UserRole.ADMIN):
+        raise PermissionDenied
+    users = (
+        User.objects.filter(is_anonymized=False)
+        .only("display_name", "role", "avatar_url")
+        .annotate(
+            nickname=F("minecraft_account__nickname"),
+            linked=Exists(
+                MinecraftAccount.objects.filter(user_id=OuterRef("pk"), uuid__isnull=False)
+            ),
+        )
+    )
+    return sorted(users, key=lambda user: ((user.display_name or _("Player")).casefold(), user.pk))
+
+
 def search_role_users(actor: User, query: str) -> list[User]:
     if actor.role != User.Role.ADMIN or actor.is_anonymized:
         raise PermissionDenied
@@ -698,20 +715,24 @@ def minecraft_skin(user: User, preview: str | None) -> str | None:
     return mojang.skin_url(uuid) if uuid else None
 
 
-def head_reference(account_id: int, staff_only: bool = False) -> str:
+def head_reference(account_id: int, staff_only: bool = False, *, archived: bool = False) -> str:
     """Стабильная ссылка без UUID, чтобы не менять версию фрагмента при каждом опросе."""
-    return Signer(salt="minecraft-head").sign_object((account_id, staff_only))
+    scope = "archive" if archived and not staff_only else staff_only
+    return Signer(salt="minecraft-head").sign_object((account_id, scope))
 
 
 def player_skin(user: User | AnonymousUser, reference: str) -> str | None:
     try:
-        account_id, staff_only = Signer(salt="minecraft-head").unsign_object(reference)
+        account_id, scope = Signer(salt="minecraft-head").unsign_object(reference)
     except BadSignature:
         return None
     accounts = MinecraftAccount.objects.filter(pk=account_id, uuid__isnull=False).exclude(
         user__is_anonymized=True
     )
-    if staff_only:
+    if scope == "archive":
+        scores = ScoreEntry.objects.filter(account_id=OuterRef("pk"), race__in=archived_races())
+        accounts = accounts.filter(Exists(scores))
+    elif scope:
         if not has_role(user, UserRole.HELPER):
             return None
     else:

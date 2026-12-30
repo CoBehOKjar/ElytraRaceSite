@@ -190,3 +190,34 @@ def test_search_by_site_number(client: Client, admin: User) -> None:
     assert set(matches) == {target, other, discord}
     assert not client.post(url, {"query": f"№{hidden.pk}"}).context["results"]
     assert not client.post(url, {"query": "№" + "9" * 100}).context["results"]
+
+
+def test_registered_users_list(client: Client, admin: User) -> None:
+    target = make_user(
+        display_name="<Ястреб>", role="helper", avatar_url="https://example.org/secret"
+    )
+    make_user(display_name="Орёл")
+    make_user(display_name="HiddenPilot", is_anonymized=True)
+    make_account(user=target, nickname="PrivateSkin")
+    SocialAccount.objects.create(user=target, provider="discord", uid="9081726354")
+    url = reverse("staff:access")
+    response = client.get(url)
+    assert "no-store" in response["Cache-Control"]
+    listing = response.text.split('<details class="registered-users"', 1)[1].split("</details>", 1)[
+        0
+    ]
+    assert "Зарегистрированные пользователи (3)" in listing
+    assert "Орёл" in listing and "&lt;Ястреб&gt;" in listing
+    assert "Помощник" in listing and f"№{target.pk}" in listing
+    assert target.avatar_url in listing and "PrivateSkin" in listing
+    skin = reverse("staff:player_skin", args=[target.pk])
+    assert skin in listing
+    for private in (target.username, target.minecraft_account.uuid, "9081726354", "HiddenPilot"):
+        assert private not in listing
+
+    User.objects.filter(pk=admin.pk).update(role="organizer")
+    denied = client.get(url, HTTP_HX_REQUEST="true")
+    assert denied.status_code == 403 and "Ястреб" not in denied.text
+    assert client.get(skin).status_code == 403
+    client.logout()
+    assert client.get(url).status_code == 302

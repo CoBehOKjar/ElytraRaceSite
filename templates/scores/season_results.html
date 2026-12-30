@@ -1,10 +1,14 @@
 {% load minecraft i18n event_time %}
 <section class="season-results" aria-labelledby="standings-title"
-         hx-get="{% url 'season_detail' season.pk %}?standings_version={{ standings_version }}"
-         hx-trigger="every 10s" hx-swap="outerHTML">
+         {% if not archived %}hx-get="{% url 'season_detail' season.pk %}?standings_version={{ standings_version }}"
+         hx-trigger="every 10s" hx-swap="outerHTML"{% endif %}>
   <div class="results-heading">
     <h2 id="standings-title">{% translate "Season results" %}</h2>
-    {% url 'season_results_csv' season.pk as csv_url %}
+    {% if archived %}
+      {% url 'archive_season_csv' season.pk as csv_url %}
+    {% else %}
+      {% url 'season_results_csv' season.pk as csv_url %}
+    {% endif %}
     {% include "scores/csv_menu.html" %}
   </div>
   {% if standings %}
@@ -30,7 +34,7 @@
                       <span class="result-team" role="tooltip" id="standing-team-{{ result.place }}-{{ forloop.counter }}"><bdi>{{ team.name }}</bdi></span>
                     </span>
                   {% endfor %}
-                  {% player_head result.head_id %}
+                  {% player_head result.head_id archived=archived %}
                   <bdi>{{ result.player }}</bdi>
                 </div>
               </td>

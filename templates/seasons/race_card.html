@@ -1,7 +1,7 @@
 {% load i18n %}
 <section class="profile-card race-card">
   {% if race.track_image %}
-    <img class="track-image" loading="lazy" src="{% url 'track_image' race.pk %}" alt="{% translate 'Track image' %}">
+    <img class="track-image" loading="lazy" src="{% if archived %}{% url 'archive_track_image' race.pk %}{% else %}{% url 'track_image' race.pk %}{% endif %}" alt="{% translate 'Track image' %}">
   {% endif %}
   <div class="race-details">
     {% if preview %}<h2>{% else %}<h1>{% endif %}
@@ -19,7 +19,7 @@
         {% endif %}
     {% endif %}
     {% if preview %}
-      <a class="btn btn--primary btn--sm" href="{% url 'race_detail' season.pk race.pk %}"><span>{% translate "Details" %}</span></a>
+      <a class="btn btn--primary btn--sm" href="{% if archived %}{% url 'archive_race' season.pk race.pk %}{% else %}{% url 'race_detail' season.pk race.pk %}{% endif %}"><span>{% translate "Details" %}</span></a>
     {% endif %}
     {% if race_statuses %}</div>{% endif %}
   </div>

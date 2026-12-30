@@ -1,0 +1,30 @@
+{% extends "seasons/list.html" %}
+{% load i18n notifications l10n %}
+{% block title %}{% translate "Archive" context "navigation" %} · ElytraRace{% endblock %}
+{% block content %}
+<h1>{% translate "Archive" context "navigation" %}</h1>
+{% if seasons %}
+  <h2>{% translate "Seasons" %}</h2>
+  <div class="profile-grid">
+    {% for season in seasons %}
+      <a class="profile-card season-link" href="{% url 'archive_season' season.pk %}">
+        <strong><bdi>{{ season.name }}</bdi></strong>
+        <span>{{ season.get_status_display }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% if races %}
+  <h2>{% translate "Individually archived races" %}</h2>
+  <div class="profile-grid">
+    {% for race in races %}
+      <a class="profile-card season-link" href="{% url 'archive_race' race.season_id race.pk %}">
+        <strong><bdi>{{ race.name }}</bdi> · <bdi>{{ race.season.name }}</bdi></strong>
+        {% with zone=user.timezone|default:"" %}<span data-event-date="{{ race.starts_at|unlocalize }}">{{ race.starts_at|notification_date:zone|date:"d.m.Y" }}</span>{% endwith %}
+      </a>
+    {% endfor %}
+  </div>
+{% elif not seasons %}
+  <p>{% translate "The archive is empty." %}</p>
+{% endif %}
+{% endblock %}

@@ -1,10 +1,14 @@
 {% load minecraft i18n event_time %}
 <section class="race-results" aria-labelledby="results-title"
-         hx-get="{% url 'race_detail' season.pk race.pk %}?results_version={{ results_version }}"
-         hx-trigger="every 10s" hx-swap="outerHTML">
+         {% if not archived %}hx-get="{% url 'race_detail' season.pk race.pk %}?results_version={{ results_version }}"
+         hx-trigger="every 10s" hx-swap="outerHTML"{% endif %}>
   <div class="results-heading">
     <h2 id="results-title">{% translate "Race results" %}</h2>
-    {% url 'race_results_csv' season.pk race.pk as csv_url %}
+    {% if archived %}
+      {% url 'archive_race_csv' season.pk race.pk as csv_url %}
+    {% else %}
+      {% url 'race_results_csv' season.pk race.pk as csv_url %}
+    {% endif %}
     {% include "scores/csv_menu.html" %}
   </div>
   {% if results %}
@@ -34,12 +38,12 @@
                 {% if result.team_color %}
                   <span class="result-player" tabindex="0" aria-describedby="team-{{ forloop.counter }}">
                     <span class="team-color" style="background-color: {{ result.team_color }}" aria-hidden="true"></span>
-                    {% player_head result.head_id %}
+                    {% player_head result.head_id archived=archived %}
                     <bdi>{{ result.player }}</bdi>
                     <span class="result-team" role="tooltip" id="team-{{ forloop.counter }}"><bdi>{{ result.team_name }}</bdi></span>
                   </span>
                 {% else %}
-                  {% player_head result.head_id %}
+                  {% player_head result.head_id archived=archived %}
                   <bdi>{{ result.player }}</bdi>
                 {% endif %}
               </td>

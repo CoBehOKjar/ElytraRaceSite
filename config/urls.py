@@ -43,6 +43,31 @@ urlpatterns = [
     path("rules/history/", views.rules_history, name="rules_history"),
     path("rules/edit/", views.rules_edit, name="rules_edit"),
     path("rules/mentions/", views.rules_mentions, name="rules_mentions"),
+    path("archive/", season_views.archive, name="archive"),
+    path("archive/seasons/<int:season_id>/", season_views.archive_season, name="archive_season"),
+    path(
+        "archive/seasons/<int:season_id>/results.csv",
+        season_views.season_results_csv,
+        {"archived": True},
+        name="archive_season_csv",
+    ),
+    path(
+        "archive/seasons/<int:season_id>/races/<int:race_id>/",
+        season_views.archive_race,
+        name="archive_race",
+    ),
+    path(
+        "archive/seasons/<int:season_id>/races/<int:race_id>/results.csv",
+        season_views.race_results_csv,
+        {"archived": True},
+        name="archive_race_csv",
+    ),
+    path(
+        "archive/races/<int:race_id>/track.webp",
+        season_views.track_image,
+        {"archived": True},
+        name="archive_track_image",
+    ),
     path("seasons/", season_views.season_list, name="season_list"),
     path("seasons/<int:season_id>/", season_views.season_detail, name="season_detail"),
     path(

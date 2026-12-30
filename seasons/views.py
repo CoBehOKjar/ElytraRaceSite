@@ -17,6 +17,8 @@ from scores.services import race_results, results_version, season_standings
 from seasons.htmx import with_statuses
 from seasons.models import Race, Season
 from seasons.services import (
+    archived_races,
+    archived_seasons,
     initial_race_preview,
     registration_closed_reason,
     season_capacity,
@@ -26,6 +28,54 @@ from seasons.services import (
 )
 from teams.forms import TeamAccessForm
 from teams.services import pending_requests, request_race, role_swap_candidates
+
+
+@require_safe
+@never_cache
+def archive(request: HttpRequest) -> HttpResponse:
+    separate = archived_races().filter(season__archived_at=None).select_related("season")
+    return render(
+        request,
+        "seasons/archive.html",
+        {
+            "seasons": archived_seasons(),
+            "races": separate.order_by("-archived_at", "-pk"),
+        },
+    )
+
+
+@require_safe
+@never_cache
+def archive_season(request: HttpRequest, season_id: int) -> HttpResponse:
+    season = get_object_or_404(archived_seasons(), pk=season_id)
+    return render(
+        request,
+        "seasons/archive_detail.html",
+        {
+            "archived": True,
+            "season": season,
+            "races": archived_races().filter(season=season),
+            "standings": season_standings(season),
+        },
+    )
+
+
+@require_safe
+@never_cache
+def archive_race(request: HttpRequest, season_id: int, race_id: int) -> HttpResponse:
+    race = get_object_or_404(
+        archived_races().select_related("season"), pk=race_id, season_id=season_id
+    )
+    return render(
+        request,
+        "seasons/archive_detail.html",
+        {
+            "archived": True,
+            "season": race.season,
+            "race": race,
+            "results": race_results(race),
+        },
+    )
 
 
 @require_safe
@@ -140,23 +190,27 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
 
 @require_safe
 @never_cache
-def season_results_csv(request: HttpRequest, season_id: int) -> HttpResponse:
-    season = get_object_or_404(visible_seasons(), pk=season_id)
+def season_results_csv(
+    request: HttpRequest, season_id: int, *, archived: bool = False
+) -> HttpResponse:
+    season = get_object_or_404(archived_seasons() if archived else visible_seasons(), pk=season_id)
     return season_csv(season)
 
 
 @require_safe
 @never_cache
-def race_results_csv(request: HttpRequest, season_id: int, race_id: int) -> HttpResponse:
-    race = get_object_or_404(
-        visible_races(), pk=race_id, season_id=season_id, season__archived_at=None
-    )
+def race_results_csv(
+    request: HttpRequest, season_id: int, race_id: int, *, archived: bool = False
+) -> HttpResponse:
+    races = archived_races() if archived else visible_races().filter(season__archived_at=None)
+    race = get_object_or_404(races, pk=race_id, season_id=season_id)
     return race_csv(race)
 
 
 @require_safe
-def track_image(request: HttpRequest, race_id: int) -> FileResponse:
-    race = get_object_or_404(visible_races(), pk=race_id, season__archived_at=None)
+def track_image(request: HttpRequest, race_id: int, *, archived: bool = False) -> FileResponse:
+    races = archived_races() if archived else visible_races().filter(season__archived_at=None)
+    race = get_object_or_404(races, pk=race_id)
     if not race.track_image:
         raise Http404
     try:

@@ -1,0 +1,26 @@
+{% extends "seasons/list.html" %}
+{% load i18n static %}
+{% block title %}{% if race %}{{ race.name }} · {% endif %}{{ season.name }} · {% translate "Archive" context "navigation" %} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/results.css' %}">
+  <script defer src="{% static 'js/event-status.js' %}"></script>
+  <script defer src="{% static 'js/results-csv.js' %}"></script>
+{% endblock %}
+{% block content %}
+<a class="btn btn--ghost btn--sm" data-back href="{% url 'archive' %}"><span>{% translate "Archive" context "navigation" %}</span></a>
+{% if race %}
+  {% if season.archived_at != None %}
+    <a class="btn btn--ghost btn--sm" data-back href="{% url 'archive_season' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
+  {% endif %}
+  {% include "seasons/race_card.html" with preview=False %}
+  {% include "scores/race_results.html" %}
+{% else %}
+  <div class="profile-heading">
+    <h1 class="season-caption"><bdi>{{ season.name }}</bdi></h1>
+    <span class="season-badge">{{ season.get_status_display }}</span>
+  </div>
+  {% include "seasons/race_previews.html" %}
+  {% include "scores/season_results.html" %}
+{% endif %}
+{% endblock %}

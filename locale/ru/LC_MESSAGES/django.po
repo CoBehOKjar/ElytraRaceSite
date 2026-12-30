@@ -1434,11 +1434,11 @@ msgstr "Отправить гонку в архив?"
 msgid "Finish the running race before archiving."
 msgstr "Сначала завершите идущую гонку."
 
-msgid "The race will disappear from the season. Its data and results will be preserved."
-msgstr "Гонка исчезнет из списка сезона. Её данные и результаты сохранятся."
+msgid "The race, track image and results including CSV will be available in the public archive."
+msgstr "Гонка, изображение трассы и результаты, включая CSV, станут доступны в публичном архиве."
 
-msgid "The season and its races will be hidden. Teams, results and bans will be preserved."
-msgstr "Сезон и его гонки будут скрыты. Команды, результаты и баны сохранятся."
+msgid "The season, races, track images and results including CSV will be public in the archive. Team rosters will be hidden."
+msgstr "Сезон, гонки, изображения трасс и результаты, включая CSV, станут доступны в публичном архиве. Составы команд будут скрыты."
 
 msgid "Confirm archiving"
 msgstr "Подтвердить архивацию"
@@ -2246,3 +2246,16 @@ msgstr "Изменение названия или цвета команды"
 
 msgid "Team deletion"
 msgstr "Удаление команды"
+
+msgctxt "navigation"
+msgid "Archive"
+msgstr "Архив"
+
+msgid "Registered users"
+msgstr "Зарегистрированные пользователи"
+
+msgid "Individually archived races"
+msgstr "Отдельные гонки"
+
+msgid "The archive is empty."
+msgstr "В архиве пока ничего нет."

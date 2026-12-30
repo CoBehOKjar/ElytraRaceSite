@@ -9,9 +9,9 @@
 {% if blocked %}
   <p role="alert">{% translate "Finish the running race before archiving." %}</p>
 {% elif race %}
-  <p>{% translate "The race will disappear from the season. Its data and results will be preserved." %}</p>
+  <p>{% translate "The race, track image and results including CSV will be available in the public archive." %}</p>
 {% else %}
-  <p>{% translate "The season and its races will be hidden. Teams, results and bans will be preserved." %}</p>
+  <p>{% translate "The season, races, track images and results including CSV will be public in the archive. Team rosters will be hidden." %}</p>
 {% endif %}
 <form method="post" class="season-actions">
   {% csrf_token %}

@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
-from django.db.models import Case, Prefetch, QuerySet, When
+from django.db.models import Case, Prefetch, Q, QuerySet, When
 from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 
@@ -151,6 +151,17 @@ def registration_notices(user: User | AnonymousUser, *, at: int) -> list[tuple[s
         for season in seasons
         if (reason := registration_closed_reason(season, user, at=at))
     ]
+
+
+def archived_seasons() -> QuerySet[Season]:
+    return Season.objects.filter(archived_at__isnull=False).order_by("-archived_at", "-pk")
+
+
+def archived_races() -> QuerySet[Race]:
+    """При архивации сезона у его гонок сохраняется прежнее archived_at."""
+    return Race.objects.filter(
+        Q(archived_at__isnull=False) | Q(season__archived_at__isnull=False)
+    ).order_by("starts_at", "pk")
 
 
 def visible_seasons() -> QuerySet[Season]:

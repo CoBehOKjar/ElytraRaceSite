@@ -3,7 +3,7 @@
 <div class="managed-seasons">
   {% for season in archive_seasons %}
     <div>
-      <strong><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong>
+      <strong class="archive-season-name"><bdi>{{ season.name }}</bdi> | №{{ season.pk }}</strong>
       <small>{{ season.get_status_display }}</small>
       <a class="btn btn--ghost btn--sm" href="{% url 'staff:season_archive' season.pk %}">
         <span>{% translate "Move to archive" %}</span>

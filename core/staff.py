@@ -80,11 +80,13 @@ def _render_tab(
 ) -> HttpResponse:
     tabs = [item for item in TABS if has_role(request.user, item.minimum)]
     if tab == ACCESS and template == "core/staff.html":
+        extra["registered_users"] = services.registered_users(request.user)
         extra["archive_seasons"] = managed_seasons()
     return render(request, template, {"tabs": tabs, "current": tab, **extra}, status=status)
 
 
 @require_safe
+@never_cache
 def overview(request: HttpRequest, tab: StaffTab) -> HttpResponse:
     if tab == MODERATION:
         return audit_log(request)

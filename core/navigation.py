@@ -8,6 +8,7 @@ from django.http import HttpRequest
 from django.urls import reverse
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from accounts.models import UserRole
 from core.services import has_role
@@ -23,6 +24,7 @@ class NavItem:
 NAV_ITEMS: tuple[NavItem, ...] = (
     NavItem("home", _("Home")),
     NavItem("season_list", _("Seasons")),
+    NavItem("archive", pgettext_lazy("navigation", "Archive")),
     NavItem("rules", _("Rules")),
     NavItem("staff:moderation", _("Management"), UserRole.HELPER),
 )
@@ -36,6 +38,8 @@ def navigation(request: HttpRequest) -> dict[str, object]:
     current = match.url_name if match else None
     if current in ("season_detail", "race_detail", "team_create", "team_join"):
         current = "season_list"
+    if current in ("archive_season", "archive_race"):
+        current = "archive"
     if current in ("rules_history", "rules_edit"):
         current = "rules"
     if match and match.namespace == "staff":

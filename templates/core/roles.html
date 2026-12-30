@@ -51,4 +51,28 @@
     <p>{% translate "No users found." %}</p>
   {% endfor %}
 {% endif %}
+<details class="registered-users" hx-history="false">
+  <summary class="btn btn--outline"><span>{% translate "Registered users" %} ({{ registered_users|length }})</span></summary>
+  <ul>
+    {% for player in registered_users %}
+      <li>
+        <div>
+          {% if player.avatar_url %}<img class="avatar" src="{{ player.avatar_url }}" width="32" height="32" loading="lazy" alt="">{% endif %}
+          <div>
+            <strong><bdi>{{ player.display_name|default:_("Player") }}</bdi> · №{{ player.pk }}</strong>
+            <small class="registered-role">{{ player.get_role_display }}</small>
+          </div>
+        </div>
+        <div>
+          {% if player.linked %}
+            <span class="mc-head mc-head--small" aria-hidden="true" style="--skin: url('{% url 'staff:player_skin' player.pk %}')"></span>
+            <bdi>{{ player.nickname|default:_("Minecraft account") }}</bdi>
+          {% else %}
+            <small>{% translate "No Minecraft account" %}</small>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</details>
 <hr class="role-divider">
