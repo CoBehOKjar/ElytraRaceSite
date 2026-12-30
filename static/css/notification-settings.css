@@ -2,15 +2,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 24px;
+  gap: 8px 12px;
   margin-bottom: 24px;
 }
 
 .notify-dropdown {
-  min-width: min(240px, 100% - 12px);
+  min-width: 0;
   position: relative;
-  margin-inline: 6px;
-  max-width: calc(100% - 12px);
+  margin-inline: 3px;
+  max-width: calc(100% - 6px);
 }
 
 .notify-dropdown summary {
@@ -54,6 +54,15 @@
   background: var(--surface);
   border: 2px solid var(--accent);
   box-shadow: 8px 8px #00000059;
+}
+
+.notify-dropdown-label {
+  padding: 8px 18px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--muted);
 }
 
 .notify-dropdown button {
@@ -122,3 +131,18 @@
 @media (min-width: 481px) {
   .notify-dropdown summary { padding-inline: 28px; }
 }
+
+#reminder-dialog {
+  width: min(460px, 100vw - 24px);
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 28px);
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  box-shadow: 8px 8px #00000059;
+  overflow-wrap: anywhere;
+}
+#reminder-dialog::backdrop { background: #0008; }
+#reminder-dialog h2 { font-size: 20px; }
+#reminder-dialog .mc-actions { margin-top: 20px; }
+#reminder-dialog input { font-variant-numeric: tabular-nums; }

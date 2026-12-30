@@ -2310,3 +2310,45 @@ msgstr "Новый гонщик команды «%(team_name)s» — %(player)s.
 #: teams/services.py
 msgid "You can create up to 10 invitations per minute."
 msgstr "Можно создать не более 10 приглашений за минуту."
+
+#: accounts/services.py
+#, python-format
+msgid "Race “%(race_name)s” in season “%(season_name)s” starts on %(starts_at)s."
+msgstr "Старт гонки «%(race_name)s» в сезоне «%(season_name)s» — %(starts_at)s."
+
+#: accounts/services.py templates/account/notification_settings.html
+msgid "Enter an interval from 00:01 to 99:59."
+msgstr "Введите интервал от 00:01 до 99:59."
+
+#: templates/account/notification_settings.html
+msgid "Reminder"
+msgstr "Напоминание"
+
+#: templates/account/notification_settings.html
+msgid "Disabled"
+msgstr "Отключено"
+
+#: templates/account/notification_settings.html
+msgid "1 hour before"
+msgstr "За 1 час"
+
+#: templates/account/notification_settings.html
+#, python-format
+msgid "%(interval)s before"
+msgstr "За %(interval)s"
+
+#: templates/account/notification_settings.html
+msgid "Custom interval"
+msgstr "Свой вариант"
+
+#: templates/account/notification_settings.html
+msgid "Race start reminder"
+msgstr "Напоминание о старте"
+
+#: templates/account/notification_settings.html
+msgid "Time before the start (HH:MM)"
+msgstr "За сколько до старта (ЧЧ:ММ)"
+
+#: templates/account/notification_settings.html
+msgid "Race start reminder settings"
+msgstr "Напоминание о старте гонки"

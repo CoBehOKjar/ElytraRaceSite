@@ -16,7 +16,7 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import BadSignature, Signer
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q, QuerySet
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
@@ -30,7 +30,7 @@ from core.services import has_role, record_audit
 from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
 from scores.models import ScoreEntry
-from seasons.models import Season
+from seasons.models import Race, Season
 from seasons.services import archived_races
 from teams.models import GameRole, Membership
 from teams.services import (
@@ -50,6 +50,10 @@ PROFILE_NOTIFY_CHANNELS = (
 )
 
 _NOTIFICATION_MESSAGES = {
+    "race_reminder": (
+        gettext_noop("Race “%(race_name)s” in season “%(season_name)s” starts on %(starts_at)s."),
+        {"race_id", "race_name", "season_name", "starts_at"},
+    ),
     "request_approved": (
         gettext_noop(
             "Roster request #%(request_id)s for team “%(team_name)s” "
@@ -194,12 +198,79 @@ def update_notify_channel(user: User, channel: str) -> str:
     return channel
 
 
+def update_race_reminder(user: User, value: str) -> None:
+    minutes = None
+    if value != "off":
+        match = re.fullmatch(r"([0-9]{2}):([0-5][0-9])", value)
+        if not match or value == "00:00":
+            raise ValidationError(_("Enter an interval from 00:01 to 99:59."))
+        minutes = int(match[1]) * 60 + int(match[2])
+    user.reminder_minutes = minutes
+    user.save(update_fields=["reminder_minutes"])
+
+
+def _upcoming_races(now: int) -> QuerySet[Race]:
+    return Race.objects.filter(
+        archived_at=None,
+        season__archived_at=None,
+        season__status=Season.Status.RUNNING,
+        status__in=(Race.Status.BUILDING, Race.Status.REGISTRATION),
+        starts_at__gt=now,
+        starts_at__lte=now + 5999 * 60,
+    )
+
+
+def _reminder_players(race: Race, now: int) -> QuerySet[User]:
+    return User.objects.filter(
+        memberships__season_id=race.season_id,
+        is_anonymized=False,
+        reminder_minutes__gte=(race.starts_at - now + 59) // 60,
+    )
+
+
+def send_race_reminders() -> int:
+    """Раз в минуту. Каждый старт перепроверяется в своей транзакции."""
+    ids = list(_upcoming_races(now_ts()).values_list("pk", flat=True))
+    return sum(_send_race_reminders(pk) for pk in ids)
+
+
+@transaction.atomic
+def _send_race_reminders(race_id: int) -> int:
+    now = now_ts()
+    race = _upcoming_races(now).select_related("season").filter(pk=race_id).first()
+    if not race:
+        return 0
+    key = f"reminder:{race.pk}:{race.starts_at}"
+    previous = Notification.objects.filter(user_id=OuterRef("pk"), kind="race_reminder")
+    blocked = previous.filter(
+        Q(event_key=key) | Q(payload__race_id=race.pk, created_at__gt=now - 300)
+    )
+    players = _reminder_players(race, now).filter(~Exists(blocked))
+    count = 0
+    for player in players:
+        create_notification(
+            player,
+            "race_reminder",
+            {
+                "race_id": race.pk,
+                "race_name": race.name,
+                "season_name": race.season.name,
+                "starts_at": race.starts_at,
+            },
+            event_key=key,
+        )
+        count += 1
+    return count
+
+
 @transaction.atomic
 def notify_team_event(user: User, event_key: str, kind: str, payload: dict[str, str | int]) -> None:
     """Проверки и запись идут под общей блокировкой транзакции IMMEDIATE."""
     if user.notifications.filter(event_key=event_key).exists():
         return
-    recent = user.notifications.filter(event_key__isnull=False, created_at__gt=now_ts() - 60)
+    recent = user.notifications.filter(
+        event_key__isnull=False, created_at__gt=now_ts() - 60
+    ).exclude(kind="race_reminder")
     if recent.count() >= 10:
         return
     create_notification(user, kind, payload, event_key=event_key)
@@ -224,7 +295,7 @@ def create_notification(
         raise ValueError(f"Invalid game role for notification: {kind}")
     if data.keys() != fields or not all(
         type(value) is int
-        if key in {"deadline_at", "player_id", "account_id"}
+        if key in {"deadline_at", "player_id", "account_id", "race_id", "starts_at"}
         else isinstance(value, str)
         for key, value in data.items()
     ):
@@ -266,12 +337,13 @@ def notification_text(notification: Notification) -> str:
         data[field] = str(MinecraftAccount.objects.get(pk=data["account_id"]))
     if "role" in data:
         data["role"] = str(GameRole(data["role"]).label).lower()
-    if "deadline_at" in data:
-        timestamp = data["deadline_at"]
+    if "deadline_at" in data or "starts_at" in data:
+        field = "starts_at" if "starts_at" in data else "deadline_at"
+        timestamp = data[field]
         zone = notification.user.timezone
         tz = ZoneInfo(zone) if zone and valid_timezone(zone) else MOSCOW
         date = datetime.fromtimestamp(timestamp, tz)
-        data["deadline_at"] = f"{date:%d.%m.%Y} {player_time(timestamp, zone)}"
+        data[field] = f"{date:%d.%m.%Y} {player_time(timestamp, zone)}"
     return _(message) % data
 
 
@@ -380,6 +452,17 @@ def _deliver(notification_id: int, channel: str) -> None:
     notification = pending.first()
     if notification is None:
         return
+
+    if notification.kind == "race_reminder":
+        now = now_ts()
+        race = (
+            _upcoming_races(now)
+            .filter(pk=notification.payload["race_id"], starts_at=notification.payload["starts_at"])
+            .first()
+        )
+        if not race or not _reminder_players(race, now).filter(pk=notification.user_id).exists():
+            pending.update(discord_status=DiscordStatus.FAILED)
+            return
 
     status = DiscordStatus.FAILED
     try:
@@ -951,6 +1034,7 @@ def anonymize_player(user: User) -> None:
     player.set_unusable_password()
     player.display_name = player.avatar_url = player.discord_channel_id = None
     player.notify_channel = User.NotifyChannel.SITE
+    player.reminder_minutes = None
     player.timezone = None
     player.is_anonymized = True
     player.anonymized_at = now_ts()

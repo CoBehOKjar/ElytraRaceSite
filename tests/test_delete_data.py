@@ -131,6 +131,7 @@ def test_delete_keeps_history_and_erases_personal_data(client: Client) -> None:
     player.refresh_from_db()
     account.refresh_from_db()
     assert player.is_anonymized and start <= player.anonymized_at <= now_ts()
+    assert player.reminder_minutes is None
     assert str(player) == str(account) == "Анонимный игрок"
     assert player.avatar_url is player.display_name is player.discord_channel_id is None
     assert account.user_id is account.uuid is account.nickname is account.verified_at is None

@@ -19,6 +19,13 @@ def notify_channels() -> tuple[User.NotifyChannel, ...]:
     return PROFILE_NOTIFY_CHANNELS
 
 
+@register.filter
+def reminder_interval(minutes: int | None) -> str:
+    if minutes is None:
+        return ""
+    return f"{minutes // 60:02}:{minutes % 60:02}"
+
+
 @register.simple_tag
 def discord_invite_url() -> str | None:
     return settings.DISCORD_INVITE_URL

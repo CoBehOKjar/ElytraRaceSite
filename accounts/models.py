@@ -50,6 +50,7 @@ class User(AbstractBaseUser):
     notify_channel = models.CharField(
         _("notification channel"), max_length=16, choices=NotifyChannel, default=NotifyChannel.SITE
     )
+    reminder_minutes = models.PositiveSmallIntegerField(default=60, null=True, blank=True)
     discord_channel_id = models.CharField(
         _("Discord channel ID"), max_length=32, null=True, blank=True
     )
@@ -76,6 +77,10 @@ class User(AbstractBaseUser):
             models.CheckConstraint(
                 condition=models.Q(notify_channel__in=NotifyChannel.values),
                 name="user_notify_channel_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(reminder_minutes__range=(1, 5999)),
+                name="user_reminder_minutes_valid",
             ),
         ]
 

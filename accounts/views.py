@@ -76,6 +76,19 @@ def save_notify_channel(request: HttpRequest) -> HttpResponse:
 
 @login_required
 @require_POST
+@never_cache
+def save_race_reminder(request: HttpRequest) -> HttpResponse:
+    try:
+        services.update_race_reminder(request.user, request.POST.get("reminder", ""))
+    except ValidationError as exc:
+        return HttpResponseBadRequest(exc.message, content_type="text/plain")
+    if is_htmx(request):
+        return render(request, "account/notification_settings.html")
+    return redirect(reverse("profile", fragment="notifications"))
+
+
+@login_required
+@require_POST
 def save_timezone(request: HttpRequest) -> HttpResponse:
     try:
         services.update_timezone(request.user, request.POST.get("timezone", ""))

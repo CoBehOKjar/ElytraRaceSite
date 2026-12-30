@@ -1,7 +1,7 @@
 {% load i18n notifications %}<div id="notification-settings">
   <div class="notify-heading">
     <h2 id="notifications-title">{% translate "Notifications" %}</h2>
-    <details class="notify-dropdown">
+    <details class="notify-dropdown" name="notification-options">
       <summary><span>{% blocktranslate with channel=user.get_notify_channel_display %}Channel: {{ channel }}{% endblocktranslate %}</span></summary>
       {% url "save_notify_channel" as save_url %}
       <form method="post" action="{{ save_url }}" hx-post="{{ save_url }}" hx-target="#notification-settings" hx-swap="outerHTML">
@@ -15,6 +15,37 @@
         {% endfor %}
       </form>
     </details>
+    {% url "save_race_reminder" as reminder_url %}
+    {% with interval=user.reminder_minutes|reminder_interval %}
+      <details class="notify-dropdown" name="notification-options">
+        <summary><span>{% translate "Reminder" %}: {% if not interval %}{% translate "Disabled" %}{% elif interval == "01:00" %}{% translate "1 hour before" %}{% else %}{% blocktranslate %}{{ interval }} before{% endblocktranslate %}{% endif %}</span></summary>
+        <form method="post" action="{{ reminder_url }}" aria-labelledby="reminder-options-title" hx-post="{{ reminder_url }}" hx-target="#notification-settings" hx-swap="outerHTML">
+          {% csrf_token %}
+          <div class="notify-dropdown-label" id="reminder-options-title">{% translate "Race start reminder settings" %}</div>
+          <button type="submit" name="reminder" value="off" aria-pressed="{% if interval %}false{% else %}true{% endif %}">{% translate "Disabled" %}</button>
+          <button type="submit" name="reminder" value="01:00" aria-pressed="{% if interval == '01:00' %}true{% else %}false{% endif %}">{% translate "1 hour before" %}</button>
+          <button type="button" data-custom-reminder aria-haspopup="dialog" aria-controls="reminder-dialog"
+                  aria-pressed="{% if interval and interval != '01:00' %}true{% else %}false{% endif %}">
+            {% if interval and interval != "01:00" %}{% blocktranslate %}{{ interval }} before{% endblocktranslate %}{% else %}{% translate "Custom interval" %}{% endif %}
+          </button>
+        </form>
+      </details>
+      <dialog id="reminder-dialog" aria-labelledby="reminder-title">
+        <h2 id="reminder-title">{% translate "Race start reminder" %}</h2>
+        <form class="mc-link" method="post" action="{{ reminder_url }}" hx-post="{{ reminder_url }}" hx-target="#notification-settings" hx-swap="outerHTML">
+          {% csrf_token %}
+          <label for="reminder-interval">{% translate "Time before the start (HH:MM)" %}</label>
+          <input id="reminder-interval" name="reminder" type="text" inputmode="numeric" autocomplete="off"
+                 required pattern="(?!00:00)[0-9]{2}:[0-5][0-9]" placeholder="00:30" autofocus
+                 aria-describedby="reminder-range" value="{% if interval != '01:00' %}{{ interval }}{% endif %}">
+          <small id="reminder-range">{% translate "Enter an interval from 00:01 to 99:59." %}</small>
+          <div class="mc-actions">
+            <button type="submit" class="btn btn--primary btn--sm"><span>{% translate "Save" %}</span></button>
+            <button type="button" class="btn btn--ghost btn--sm" data-cancel-reminder><span>{% translate "Cancel" %}</span></button>
+          </div>
+        </form>
+      </dialog>
+    {% endwith %}
   </div>
   {% if user.notify_channel == "dm" or user.notify_channel == "channel" %}{% include "account/discord_invite.html" %}{% endif %}
 </div>
