@@ -16,7 +16,7 @@ def test_footer_links(client: Client, settings, discord: bool, github: bool) -> 
     settings.DISCORD_INVITE_URL = invite if discord else None
     settings.GITHUB_URL = repository if github else None
     footer = client.get(reverse("home")).content.decode().split("<footer")[1]
-    assert "Сайт не связан с Pepeland.<br>" in footer
+    assert 'Сайт не связан с ТОО "PepeLand (ПепеЛэнд)".<br>' in footer
     assert (
         '<span lang="en">Not an official Minecraft product. We are in no way affiliated with '
         "or endorsed by Mojang Synergies AB, Microsoft Corporation or other rightsholders.</span>"

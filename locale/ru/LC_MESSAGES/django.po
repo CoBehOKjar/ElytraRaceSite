@@ -2180,8 +2180,8 @@ msgid "GitHub"
 msgstr "GitHub"
 
 #: templates/partials/footer.html
-msgid "Elytra Race is an unofficial fan project. It is not affiliated with Pepeland."
-msgstr "Elytra Race — неофициальный фанатский проект. Сайт не связан с Pepeland."
+msgid "Elytra Race is an unofficial fan project. It is not affiliated with PepeLand LLP."
+msgstr "Elytra Race — неофициальный фанатский проект. Сайт не связан с ТОО \"PepeLand (ПепеЛэнд)\"."
 
 #: templates/400.html
 msgid "Bad request"
