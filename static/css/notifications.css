@@ -106,7 +106,6 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 12px 12px 12px 20px;
   background: var(--deep);
@@ -125,6 +124,7 @@
 .notification-tools a:hover { background: #96e63f; }
 
 .notification-tools button {
+  margin-left: auto;
   width: 44px;
   height: 44px;
   background: transparent;

@@ -702,10 +702,6 @@ msgstr "Закрыть"
 msgid "Choose an available notification channel."
 msgstr "Выберите доступный канал уведомлений."
 
-#: templates/account/login.html
-msgid "Notifications on first registration"
-msgstr "Где получать уведомления"
-
 #: templates/account/notification_settings.html
 #, python-format
 msgid "Channel: %(channel)s"

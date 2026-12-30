@@ -1,6 +1,6 @@
 {% load i18n notifications %}
 {% if refresh %}
-  {% notification_list user as notifications %}
+  {% notification_list user limit=5 as notifications %}
   <div class="notification-list" hx-swap-oob="outerHTML:.notification-list">
 {% endif %}
 {% if notifications %}

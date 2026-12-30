@@ -175,17 +175,35 @@ def test_display_name_falls_back_to_username() -> None:
     assert discord_display_name({"username": "nelly", "global_name": "Nelly"}) == "Nelly"
 
 
-@pytest.mark.parametrize(
-    ("choice", "expected"), [("dm", "dm"), ("site", "site"), ("channel", "site"), (None, "site")]
-)
-def test_notification_choice_only_applies_to_signup(
-    client: Client, fake_discord: dict, choice: str | None, expected: str
+@pytest.mark.parametrize("choice", ["dm", "site", "channel", None])
+def test_signup_ignores_notification_choice(
+    client: Client, fake_discord: dict, choice: str | None
 ) -> None:
     login_via_discord(client, choice)
-    assert User.objects.get().notify_channel == expected
-    client.post(reverse("account_logout"))
-    login_via_discord(client, "site" if expected == "dm" else "dm")
-    assert User.objects.get().notify_channel == expected
+    assert User.objects.get().notify_channel == User.NotifyChannel.SITE
+
+
+def test_login_csrf_and_saved_notification_channel(fake_discord: dict) -> None:
+    client = Client(enforce_csrf_checks=True)
+    client.get(reverse("account_login"))
+    assert client.post(LOGIN_URL).status_code == 403
+    token = client.cookies["csrftoken"].value
+    client.defaults["HTTP_X_CSRFTOKEN"] = token
+    login_via_discord(client)
+    user = User.objects.get()
+    assert client.session["_auth_user_id"] == str(user.pk)
+    url = reverse("save_notify_channel")
+    assert client.post(url, {"notify_channel": "dm"}).status_code == 403
+    client.defaults["HTTP_X_CSRFTOKEN"] = client.cookies["csrftoken"].value
+    assert client.post(url, {"notify_channel": "dm"}).status_code == 302
+    assert client.post(reverse("account_logout")).status_code == 302
+    assert "_auth_user_id" not in client.session
+    client.get(reverse("account_login"))
+    client.defaults["HTTP_X_CSRFTOKEN"] = client.cookies["csrftoken"].value
+    login_via_discord(client, "site")
+    assert client.session["_auth_user_id"] == str(user.pk)
+    user.refresh_from_db()
+    assert user.notify_channel == User.NotifyChannel.DM
 
 
 def test_login_after_deletion_creates_a_new_player(client: Client, fake_discord: dict) -> None:

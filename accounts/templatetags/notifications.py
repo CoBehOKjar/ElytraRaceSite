@@ -7,7 +7,7 @@ from django.core.paginator import Page, Paginator
 from django.db.models import QuerySet
 
 from accounts.models import Notification, User
-from accounts.services import AVAILABLE_NOTIFY_CHANNELS, PROFILE_NOTIFY_CHANNELS, notification_text
+from accounts.services import PROFILE_NOTIFY_CHANNELS, notification_text
 from core.time import valid_timezone
 
 register = template.Library()
@@ -15,8 +15,8 @@ register.filter(notification_text)
 
 
 @register.simple_tag
-def notify_channels(profile: bool = False) -> tuple[User.NotifyChannel, ...]:
-    return PROFILE_NOTIFY_CHANNELS if profile else AVAILABLE_NOTIFY_CHANNELS
+def notify_channels() -> tuple[User.NotifyChannel, ...]:
+    return PROFILE_NOTIFY_CHANNELS
 
 
 @register.simple_tag
@@ -36,8 +36,8 @@ def notification_date(timestamp: int, zone: str | None) -> date:
 
 
 @register.simple_tag
-def notification_list(user: User) -> QuerySet[Notification]:
-    return user.notifications.order_by("-created_at", "-pk")
+def notification_list(user: User, limit: int | None = None) -> QuerySet[Notification]:
+    return user.notifications.order_by("-created_at", "-pk")[:limit]
 
 
 @register.simple_tag

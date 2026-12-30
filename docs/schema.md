@@ -33,7 +33,7 @@
 | display\_name | TEXT NULL | Имя из Discord, стирается при обезличивании |
 | avatar\_url | TEXT NULL | Аватар из Discord, стирается при обезличивании |
 | role | TEXT | player, helper, organizer или admin |
-| notify\_channel | TEXT | Где игрок получает уведомления: dm, channel или site |
+| notify\_channel | TEXT | Канал уведомлений игрока, по умолчанию site. В профиле можно выбрать dm, channel или site |
 | discord\_channel\_id | TEXT NULL | Приватный канал на техническом сервере. После завершения сезона у его участников с сохранённым каналом notify\_channel переключается на site. ID становится NULL после подтверждения удаления или отсутствия канала, до этого сохраняется для повтора |
 | timezone | TEXT NULL | Часовой пояс игрока, по нему показывается местное время |
 | is\_anonymized | INTEGER | 1 после удаления данных игрока |

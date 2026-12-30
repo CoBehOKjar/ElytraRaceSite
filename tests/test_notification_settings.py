@@ -10,17 +10,15 @@ pytestmark = pytest.mark.django_db
 INVITE = "https://discord.gg/example"
 
 
-def test_signup_and_profile_offer_current_channels(client: Client, settings) -> None:
+def test_only_profile_offers_notification_channels(client: Client, settings) -> None:
     settings.DISCORD_INVITE_URL = INVITE
     login = client.get(reverse("account_login")).content.decode()
-    assert "<legend>Где получать уведомления</legend>" in login and INVITE in login
-    assert "Discord сервер" in login and "img/logos/discord-logo.svg" in login
+    assert "notify_channel" not in login and "Где получать уведомления" not in login
+    assert INVITE not in login.partition("<footer")[0]
     client.force_login(make_user())
     profile = client.get(reverse("profile")).content.decode()
     assert "Канал: Сайт" in profile and INVITE not in profile.partition("<footer")[0]
-    for html in (profile, login):
-        assert 'value="dm"' in html and 'value="site"' in html
-    assert 'value="channel"' not in login
+    assert 'value="dm"' in profile and 'value="site"' in profile
     assert 'value="channel"' in profile
 
 

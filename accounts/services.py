@@ -43,8 +43,11 @@ from teams.services import (
 )
 
 DISCORD_CDN = "https://cdn.discordapp.com"
-AVAILABLE_NOTIFY_CHANNELS = (User.NotifyChannel.SITE, User.NotifyChannel.DM)
-PROFILE_NOTIFY_CHANNELS = (*AVAILABLE_NOTIFY_CHANNELS, User.NotifyChannel.CHANNEL)
+PROFILE_NOTIFY_CHANNELS = (
+    User.NotifyChannel.SITE,
+    User.NotifyChannel.DM,
+    User.NotifyChannel.CHANNEL,
+)
 
 _NOTIFICATION_MESSAGES = {
     "request_approved": (

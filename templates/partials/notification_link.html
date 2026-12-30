@@ -10,9 +10,11 @@
        hx-get="{% url 'notifications' %}" hx-trigger="toggle[newState=='open']"
        hx-swap="none">
   <div class="notification-tools">
-    <a href="{% url 'profile' %}#notifications" onclick="this.closest('[popover]').hidePopover()">
-      <span>{% translate "All notifications" %} <span aria-hidden="true">→</span></span>
-    </a>
+    {% if request.resolver_match.url_name != "profile" %}
+      <a href="{% url 'profile' %}#notifications" onclick="this.closest('[popover]').hidePopover()">
+        <span>{% translate "All notifications" %} <span aria-hidden="true">→</span></span>
+      </a>
+    {% endif %}
     <button type="button" popovertarget="notification-popup" popovertargetaction="hide"
             aria-label="{% translate 'Close' %}">×</button>
   </div>
