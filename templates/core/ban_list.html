@@ -1,4 +1,4 @@
-{% load i18n static notifications event_time %}
+{% load minecraft i18n static notifications event_time %}
 <section id="bans" aria-labelledby="bans-title">
   <div class="audit-heading">
     <h2 id="bans-title">{% translate "Bans" %}</h2>
@@ -20,6 +20,7 @@
           {% for ban in bans %}
             <tr>
               <th scope="row">
+                {% if ban.head_id %}{% player_head ban.head_id staff_only=True %}{% endif %}
                 <bdi>{{ ban.player }}</bdi>{% if ban.user_id %} | №{{ ban.user_id }}{% endif %}
                 <small><bdi>{{ ban.season__name|default:_("All seasons") }}</bdi></small>
               </th>

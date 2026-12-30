@@ -329,6 +329,14 @@ main > h1::before, .profile-heading h1::before, #notifications h2::before {
   image-rendering: pixelated;
 }
 
+.mc-head--small {
+  --face: 24px;
+  --outer: 27px;
+  --skin: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
 .mc-head::before,
 .mc-head::after {
   content: "";

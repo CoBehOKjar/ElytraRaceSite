@@ -1,14 +1,17 @@
-"""Публичные профили Minecraft Java. Сохраняем в кэше только ник и UUID."""
+"""Публичные профили Minecraft Java и адреса текстур скинов."""
 
 import base64
 import json
 import re
 from dataclasses import dataclass
 from enum import Enum, auto
+from time import monotonic
 from typing import Literal
 
 import httpx
 from django.core.cache import cache
+
+from core.http import public_target
 
 _NAME = re.compile(r"[A-Za-z0-9_]{1,16}")
 _UUID = re.compile(r"[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.I)
@@ -81,6 +84,30 @@ def _lookup(kind: Literal["name", "uuid"], value: str, url: str) -> Profile | Lo
     return profile
 
 
+def _skin_profile(uuid: str) -> dict:
+    deadline = monotonic() + _TIMEOUT
+    url = httpx.URL(f"https://sessionserver.mojang.com/session/minecraft/profile/{uuid}")
+    with (
+        httpx.Client(trust_env=False, timeout=_TIMEOUT) as client,
+        client.stream(
+            "GET",
+            public_target(url),
+            headers={"Host": url.host, "Accept-Encoding": "identity"},
+            extensions={"sni_hostname": url.host},
+            follow_redirects=False,
+        ) as response,
+    ):
+        response.raise_for_status()
+        if response.headers.get("content-encoding", "identity").lower() != "identity":
+            raise ValueError
+        data = bytearray()
+        for chunk in response.iter_bytes():
+            if monotonic() >= deadline or len(data) + len(chunk) > 64 * 1024:
+                raise ValueError
+            data.extend(chunk)
+    return json.loads(data)
+
+
 def skin_url(uuid: str) -> str | None:
     """Берём из профиля только адрес текстуры официального сервера Minecraft."""
     if not _UUID.fullmatch(uuid):
@@ -92,18 +119,14 @@ def skin_url(uuid: str) -> str | None:
         return cached or None
 
     try:
-        response = httpx.get(
-            f"https://sessionserver.mojang.com/session/minecraft/profile/{uuid}", timeout=_TIMEOUT
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = _skin_profile(uuid)
         if data["id"] != uuid:
-            return None
+            raise ValueError
         encoded = next(prop["value"] for prop in data["properties"] if prop["name"] == "textures")
         textures = json.loads(base64.b64decode(encoded, validate=True))["textures"]
         url = textures["SKIN"]["url"]
         match = re.fullmatch(r"https?://textures\.minecraft\.net/texture/([a-f0-9]{1,64})", url)
-    except httpx.HTTPError, ValueError, KeyError, TypeError, StopIteration, RecursionError:
+    except httpx.HTTPError, OSError, ValueError, KeyError, TypeError, StopIteration, RecursionError:
         match = None
     if not match:
         cache.set(key, "", timeout=60)

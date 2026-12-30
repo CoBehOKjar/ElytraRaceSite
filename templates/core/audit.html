@@ -1,5 +1,5 @@
 {% extends "core/staff.html" %}
-{% load i18n static notifications audit event_time %}
+{% load minecraft i18n static notifications audit event_time %}
 {% block title %}{% translate "Audit log" %} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
@@ -48,7 +48,7 @@
               {% endif %}
             </td>
             <td>{{ entry.action|audit_action }}</td>
-            <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}{% if entry.object_name %}<br><bdi>{{ entry.object_name }}</bdi>{% endif %}</td>
+            <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}{% if entry.object_name %}<br>{% if entry.head_id %}{% player_head entry.head_id staff_only=True %}{% endif %}<bdi>{{ entry.object_name }}</bdi>{% endif %}</td>
             <td>
               <details>
                 <summary>{% translate "Details" %}</summary>

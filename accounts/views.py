@@ -200,6 +200,13 @@ def minecraft_skin(request: HttpRequest) -> HttpResponse:
     return redirect(url) if url else HttpResponse(status=204)
 
 
+@require_safe
+@never_cache
+def player_skin(request: HttpRequest, reference: str) -> HttpResponse:
+    url = services.player_skin(request.user, reference)
+    return redirect(url) if url else HttpResponse(status=204)
+
+
 @login_required
 @require_safe
 @never_cache

@@ -47,6 +47,7 @@
 .audit-filters .errorlist { margin-top: 6px; padding: 0; list-style: none; color: #ff8877; }
 .audit-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
+.audit-table .mc-head { margin-right: 6px; }
 .audit-scroll { overflow-x: auto; border: 2px solid var(--border); }
 .audit-table {
   width: 100%;

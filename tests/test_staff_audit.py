@@ -189,6 +189,11 @@ def test_object_names_by_type(client: Client, viewer: User) -> None:
     ]:
         AuditLog.objects.create(action=action, object_type=kind, object_id=obj.pk)
     response = client.get(reverse("staff:moderation"))
+    assert {row.object_type for row in response.context["page"] if row.head_id} == {
+        "membership",
+        "ban",
+    }
+    assert response.text.count("/minecraft/heads/") == 3
     assert {row.object_type: row.object_name for row in response.context["page"]} == {
         "user": player.display_name,
         "season": season.name,
@@ -209,9 +214,11 @@ def test_object_name_fallback_and_anonymization(client: Client, viewer: User) ->
     AuditLog.objects.create(action="role_change", object_type="user", object_id=player.pk)
     url = reverse("staff:moderation")
     assert "<bdi>Owl</bdi>" in client.get(url).content.decode()
+    assert "/minecraft/heads/" in client.get(url).text
     player.display_name = "<Pilot>"
     player.save(update_fields=["display_name"])
     assert "<bdi>&lt;Pilot&gt;</bdi>" in client.get(url).content.decode()
+    assert "/minecraft/heads/" not in client.get(url).text
     player.is_anonymized = True
     player.save(update_fields=["is_anonymized"])
     html = client.get(url).content.decode()

@@ -133,7 +133,7 @@
 .season-results th:first-child { width: 1%; }
 .season-player { min-width: 90px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .season-player > bdi { white-space: normal; overflow-wrap: anywhere; }
-.season-player .result-player + bdi { margin-left: 6px; }
+.season-player .result-player + .mc-head { margin-left: 6px; }
 .standings-toggle { margin-top: 12px; text-align: right; }
 .standings-toggle summary { list-style: none; }
 .standings-toggle summary::-webkit-details-marker { display: none; }

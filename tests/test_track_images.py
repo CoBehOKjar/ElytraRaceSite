@@ -117,7 +117,7 @@ def test_rollback_track(client: Client, season: Season, tmp_path: Path) -> None:
 @pytest.fixture
 def public_host(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "seasons.track_download.socket.getaddrinfo",
+        "core.http.socket.getaddrinfo",
         lambda host, *args, **kwargs: [
             (
                 None,

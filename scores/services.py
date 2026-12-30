@@ -344,6 +344,7 @@ def recalculate_season_points(*, season: Season, actor: User) -> None:
 @dataclass(frozen=True)
 class RaceResult:
     entry_id: int
+    head_id: int | None
     editable: bool
     place: int
     player: str
@@ -365,6 +366,7 @@ def race_results(race: Race) -> list[RaceResult]:
         results.append(
             RaceResult(
                 entry_id=entry.pk,
+                head_id=entry.account_id if account.uuid else None,
                 editable=roster is None or roster.game_role == GameRole.RACER,
                 place=entry.place,
                 player=player,
@@ -390,6 +392,7 @@ def results_version(
 class SeasonResult:
     place: int
     account_id: int
+    head_id: int | None
     player: str
     best_time_ticks: int
     points: int
@@ -416,6 +419,7 @@ def season_results(season: Season) -> list[SeasonResult]:
         SeasonResult(
             place=place,
             account_id=row["account_id"],
+            head_id=row["account_id"] if row["uuid"] else None,
             player=(row["nickname"] or row["uuid"]) if row["uuid"] else _("Anonymous player"),
             best_time_ticks=row["best_time"],
             points=row["total"],

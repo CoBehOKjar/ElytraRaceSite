@@ -131,6 +131,8 @@ def test_moderation_menu_and_kick(client: Client, captain: Membership, role: str
     manual.account.save()
     log = client.get(reverse("staff:moderation"))
     assert log.context["page"][0].object_name == "NewOwl"
+    assert log.context["page"][0].head_id == manual.account_id
+    assert "/minecraft/heads/" in log.text
     assert "Этого игрока больше нет в команде." in client.post(kick_url(manual), follow=True).text
     assert AuditLog.objects.count() == 1
 

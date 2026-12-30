@@ -1,4 +1,4 @@
-{% load i18n event_time %}
+{% load minecraft i18n event_time %}
 <section class="race-results" aria-labelledby="results-title"
          hx-get="{% url 'race_detail' season.pk race.pk %}?results_version={{ results_version }}"
          hx-trigger="every 10s" hx-swap="outerHTML">
@@ -34,10 +34,12 @@
                 {% if result.team_color %}
                   <span class="result-player" tabindex="0" aria-describedby="team-{{ forloop.counter }}">
                     <span class="team-color" style="background-color: {{ result.team_color }}" aria-hidden="true"></span>
+                    {% player_head result.head_id %}
                     <bdi>{{ result.player }}</bdi>
                     <span class="result-team" role="tooltip" id="team-{{ forloop.counter }}"><bdi>{{ result.team_name }}</bdi></span>
                   </span>
                 {% else %}
+                  {% player_head result.head_id %}
                   <bdi>{{ result.player }}</bdi>
                 {% endif %}
               </td>

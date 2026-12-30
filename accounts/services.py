@@ -10,11 +10,13 @@ from zoneinfo import ZoneInfo
 
 from allauth.socialaccount.models import SocialAccount
 from django.contrib.auth import SESSION_KEY
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.models import Session
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.signing import BadSignature, Signer
 from django.db import DatabaseError, connection, transaction
-from django.db.models import F, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
@@ -22,12 +24,14 @@ from django_q.tasks import async_task, schedule
 
 from accounts import discord, mojang
 from accounts.microsoft import TransferClaim
-from accounts.models import DiscordStatus, MinecraftAccount, Notification, User
+from accounts.models import DiscordStatus, MinecraftAccount, Notification, User, UserRole
 from core.models import AuditLog
-from core.services import record_audit
+from core.services import has_role, record_audit
 from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
+from scores.models import ScoreEntry
 from seasons.models import Season
+from teams.models import GameRole, Membership
 from teams.services import (
     account_change_blocker,
     complete_verification,
@@ -691,6 +695,32 @@ def minecraft_skin(user: User, preview: str | None) -> str | None:
         uuid = pending[0].uuid if pending else None
     else:
         return None
+    return mojang.skin_url(uuid) if uuid else None
+
+
+def head_reference(account_id: int, staff_only: bool = False) -> str:
+    """Стабильная ссылка без UUID, чтобы не менять версию фрагмента при каждом опросе."""
+    return Signer(salt="minecraft-head").sign_object((account_id, staff_only))
+
+
+def player_skin(user: User | AnonymousUser, reference: str) -> str | None:
+    try:
+        account_id, staff_only = Signer(salt="minecraft-head").unsign_object(reference)
+    except BadSignature:
+        return None
+    accounts = MinecraftAccount.objects.filter(pk=account_id, uuid__isnull=False).exclude(
+        user__is_anonymized=True
+    )
+    if staff_only:
+        if not has_role(user, UserRole.HELPER):
+            return None
+    else:
+        members = Membership.objects.filter(account_id=OuterRef("pk"), season__archived_at=None)
+        scores = ScoreEntry.objects.filter(
+            account_id=OuterRef("pk"), race__season__archived_at=None
+        ).exclude(race__archived_at__isnull=False, roster__game_role=GameRole.PIT_STOPPER)
+        accounts = accounts.filter(Exists(members) | Exists(scores))
+    uuid = accounts.values_list("uuid", flat=True).first()
     return mojang.skin_url(uuid) if uuid else None
 
 

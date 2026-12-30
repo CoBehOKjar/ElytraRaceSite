@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load minecraft i18n %}
 <dl class="season-capacity">
   <div><dt>{% translate "Teams left to create" %}</dt><dd>{{ remaining_teams }}</dd></div>
   <div><dt>{% translate "Available places in the season" %}</dt><dd>{{ remaining_places }}</dd></div>
@@ -29,6 +29,7 @@
         {% for member in team.memberships.all %}
           <li{% if can_moderate and teams|length > 1 %}{% if member.rebind_deadline_at == None or member.rebind_deadline_at > roster_time %} draggable="true"{% endif %}{% endif %}>
             <strong class="player-nickname">
+              {% player_head member.account_id %}
               {% if not member.user_id %}
                 {% translate "This player was added manually and is not registered on the site" as manual %}
                 <span class="manual" role="img" aria-label="{{ manual }}" title="{{ manual }}">●</span>

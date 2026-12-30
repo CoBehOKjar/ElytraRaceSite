@@ -9,7 +9,18 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Case, CharField, Exists, F, OuterRef, Q, QuerySet, Value, When
+from django.db.models import (
+    BigIntegerField,
+    Case,
+    CharField,
+    Exists,
+    F,
+    OuterRef,
+    Q,
+    QuerySet,
+    Value,
+    When,
+)
 from django.db.models.functions import Coalesce, NullIf
 from django.db.transaction import TransactionManagementError
 from django.utils.translation import gettext as _
@@ -62,12 +73,20 @@ def record_audit(
     )
 
 
+def _player_head_id() -> Case:
+    return Case(
+        When(user__is_anonymized=True, then=None),
+        When(account__uuid__isnull=False, account__nickname__isnull=False, then=F("account_id")),
+    )
+
+
 def staff_bans(viewer: User) -> QuerySet:
     if not has_role(viewer, UserRole.HELPER):
         raise PermissionDenied
     at = now_ts()
     return (
         Ban.objects.annotate(
+            head_id=_player_head_id(),
             active=Q(revoked_at=None, expires_at__gt=at),
             remaining=F("expires_at") - at,
             duration=F("expires_at") - F("created_at"),
@@ -92,6 +111,7 @@ def staff_bans(viewer: User) -> QuerySet:
         .values(
             "pk",
             "player",
+            "head_id",
             "user_id",
             "season__name",
             "created_at",
@@ -170,6 +190,42 @@ def _audit_object_name() -> Case:
     )
 
 
+def _audit_head_id() -> Case:
+    """Голова только для объектов, у которых журнал показывает ник Minecraft."""
+    pk = OuterRef("object_id")
+    accounts = MinecraftAccount.objects.filter(uuid__isnull=False, nickname__isnull=False).exclude(
+        user__is_anonymized=True
+    )
+    kicked = accounts.filter(pk=OuterRef("before__account_id"))
+    anonymous = User.objects.filter(pk=OuterRef("before__user_id"), is_anonymized=True)
+    return Case(
+        When(
+            object_type="user",
+            then=accounts.filter(user_id=pk)
+            .filter(Q(user__display_name=None) | Q(user__display_name=""))
+            .values("pk"),
+        ),
+        When(
+            object_type="score_entry",
+            then=accounts.filter(
+                pk=Coalesce(OuterRef("after__account_id"), OuterRef("before__account_id"))
+            ).values("pk"),
+        ),
+        When(
+            object_type="membership",
+            action="kick",
+            before__isnull=False,
+            then=Case(When(Exists(anonymous), then=None), default=kicked.values("pk")),
+        ),
+        When(
+            object_type="membership",
+            then=Membership.objects.filter(pk=pk).values(head=_player_head_id()),
+        ),
+        When(object_type="ban", then=Ban.objects.filter(pk=pk).values(head=_player_head_id())),
+        output_field=BigIntegerField(),
+    )
+
+
 def filter_audit(
     entries: QuerySet[AuditLog],
     *,
@@ -206,6 +262,7 @@ def filter_audit(
         entries.select_related("actor_user", "actor_api_key")
         .annotate(
             object_name=_audit_object_name(),
+            head_id=_audit_head_id(),
             active_ban=Exists(
                 Ban.objects.filter(
                     pk=OuterRef("object_id"), revoked_at=None, expires_at__gt=now_ts()
