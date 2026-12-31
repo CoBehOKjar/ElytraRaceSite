@@ -59,14 +59,11 @@ def _lookup(kind: Literal["name", "uuid"], value: str, url: str) -> Profile | Lo
         return cached
 
     try:
-        response = httpx.get(url, timeout=_TIMEOUT)
-        if response.status_code in (204, 404):
-            return LookupFailure.NOT_FOUND
-        if response.status_code != 200:
-            return LookupFailure.UNAVAILABLE
-        data = response.json()
-    except httpx.HTTPError, ValueError, RecursionError:
+        data = _public_profile(httpx.URL(url))
+    except httpx.HTTPError, OSError, ValueError, RecursionError:
         return LookupFailure.UNAVAILABLE
+    if data is None:
+        return LookupFailure.NOT_FOUND
 
     return _save_profile(data, kind, value)
 
@@ -90,9 +87,12 @@ def _save_profile(
     return profile
 
 
-def _public_profile(url: httpx.URL) -> dict:
+def _public_profile(url: httpx.URL) -> dict | None:
     deadline = monotonic() + _TIMEOUT
-    if url.host not in ("api.minecraftservices.com", "sessionserver.mojang.com"):
+    if url.scheme != "https" or url.host not in (
+        "api.minecraftservices.com",
+        "sessionserver.mojang.com",
+    ):
         raise ValueError
     with (
         httpx.Client(trust_env=False, timeout=_TIMEOUT) as client,
@@ -104,7 +104,10 @@ def _public_profile(url: httpx.URL) -> dict:
             follow_redirects=False,
         ) as response,
     ):
-        response.raise_for_status()
+        if response.status_code in (204, 404):
+            return None
+        if response.status_code != 200:
+            raise ValueError
         if response.headers.get("content-encoding", "identity").lower() != "identity":
             raise ValueError
         data = bytearray()
@@ -168,7 +171,7 @@ def skin_url(uuid: str, *, session: dict | None = None) -> str | None:
 
     try:
         data = session if session is not None else _public_profile(_session_url(uuid))
-        if data["id"] != uuid:
+        if data is None or data["id"] != uuid:
             raise ValueError
         encoded = next(prop["value"] for prop in data["properties"] if prop["name"] == "textures")
         textures = json.loads(base64.b64decode(encoded, validate=True))["textures"]

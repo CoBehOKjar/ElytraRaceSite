@@ -25,6 +25,14 @@ UUID = "1234567890abcdef1234567890abcdef"
 DASHED = "12345678-90AB-CDEF-1234-567890ABCDEF"
 
 
+@pytest.fixture(autouse=True)
+def public_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "core.http.socket.getaddrinfo",
+        lambda *args, **kwargs: [(None, None, None, None, ("93.184.216.34", 0))],
+    )
+
+
 @pytest.fixture
 def race() -> Race:
     return make_race(make_season(), starts_at=now_ts(), status=Race.Status.RUNNING)
@@ -37,7 +45,7 @@ def key() -> ApiKey:
     )
 
 
-@patch("accounts.mojang.httpx.get")
+@patch("httpx.HTTPTransport.handle_request")
 def test_first_outsider_and_replacement(get: Mock, race: Race, key: ApiKey) -> None:
     get.return_value = httpx.Response(200, json={"id": UUID, "name": "GuestPilot"})
     team = make_team(race.season)
@@ -60,9 +68,13 @@ def test_first_outsider_and_replacement(get: Mock, race: Race, key: ApiKey) -> N
     assert updated.place == 1000 and updated.points == 0 and updated.roster_id is None
     assert race.scores.count() == 2
     assert AuditLog.objects.filter(actor_api_key=key, object_id=first.pk).count() == 2
-    get.assert_called_once_with(
-        f"https://sessionserver.mojang.com/session/minecraft/profile/{UUID}", timeout=5.0
+    get.assert_called_once()
+    request = get.call_args.args[0]
+    assert (
+        request.headers["host"] == request.extensions["sni_hostname"] == "sessionserver.mojang.com"
     )
+    assert str(request.url) == f"https://93.184.216.34/session/minecraft/profile/{UUID}"
+    assert request.extensions["timeout"]["read"] == 5.0
 
 
 @patch("accounts.mojang.by_uuid")
@@ -76,7 +88,7 @@ def test_existing_owner_and_verification_survive(lookup: Mock, race: Race, key: 
     lookup.assert_not_called()
 
 
-@patch("accounts.mojang.httpx.get")
+@patch("httpx.HTTPTransport.handle_request")
 def test_failed_audit_rolls_back_new_account(get: Mock, race: Race, key: ApiKey) -> None:
     get.return_value = httpx.Response(200, json={"id": UUID, "name": "GuestPilot"})
     make_membership(make_team(race.season), account=make_account())
@@ -89,7 +101,7 @@ def test_failed_audit_rolls_back_new_account(get: Mock, race: Race, key: ApiKey)
     assert not race.scores.exists() and not race.roster.exists()
 
 
-@patch("accounts.mojang.httpx.get")
+@patch("httpx.HTTPTransport.handle_request")
 def test_rejected_input_does_not_contact_mojang(get: Mock, race: Race, key: ApiKey) -> None:
     for invalid in ("", "not-a-uuid", UUID + "1", "-" + UUID):
         with pytest.raises(ValidationError):
@@ -114,7 +126,7 @@ def test_lookup_retries_on_next_result(
     failure: httpx.Response | httpx.ReadTimeout, race: Race, key: ApiKey
 ) -> None:
     success = httpx.Response(200, json={"id": UUID, "name": "NewPilot"})
-    with patch("accounts.mojang.httpx.get", side_effect=[failure, success]) as get:
+    with patch("httpx.HTTPTransport.handle_request", side_effect=[failure, success]) as get:
         first = store_result_by_uuid(race=race, uuid=UUID, actor=key, time_ticks=20)
         assert first.account.uuid == UUID and first.account.user_id is None
         assert first.account.nickname is None and first.account.nickname_synced_at is None
@@ -140,11 +152,11 @@ def test_key_revoked_during_lookup(race: Race, key: ApiKey) -> None:
 def test_account_linked_while_mojang_responds(race: Race, key: ApiKey) -> None:
     owner = make_user()
 
-    def link_account(url: str, timeout: float) -> httpx.Response:
+    def link_account(request: httpx.Request) -> httpx.Response:
         make_account(uuid=UUID, user=owner, nickname="CurrentName")
         return httpx.Response(200, json={"id": UUID, "name": "OlderName"})
 
-    with patch("accounts.mojang.httpx.get", side_effect=link_account):
+    with patch("httpx.HTTPTransport.handle_request", side_effect=link_account):
         entry = store_result_by_uuid(race=race, uuid=UUID, actor=key, time_ticks=10)
     assert entry.account.user == owner
     assert entry.account.nickname == "CurrentName"
