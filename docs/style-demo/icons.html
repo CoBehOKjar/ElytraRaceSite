@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Иконки и эмодзи — Elytra Race</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../static/css/notifications.css">
+  <link rel="stylesheet" href="../../static/css/notification-settings.css">
+  <link rel="stylesheet" href="../../static/css/seasons.css">
+  <link rel="stylesheet" href="../../static/css/season-settings.css">
+  <link rel="stylesheet" href="../../static/css/event-status.css">
+  <link rel="stylesheet" href="../../static/css/results.css">
+  <link rel="stylesheet" href="../../static/css/staff.css">
+  <link rel="stylesheet" href="../../static/css/audit.css">
+  <style>
+    :root { --deep: var(--bg-deep); --muted: var(--text-muted); }
+    main.container { padding-block: 36px 64px; }
+    main h1 { font-size: clamp(30px, 6vw, 64px); text-transform: uppercase; }
+    nav, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+    nav { font-weight: 700; }
+    section { padding-top: 40px; }
+    .catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+    article { display: flex; flex-direction: column; min-width: 0; padding: 20px; background: var(--surface); border-top: 3px solid var(--border); }
+    article:hover, article:focus-within { border-color: var(--accent); }
+    article h3 { font-size: 17px; line-height: 1.3; }
+    article p { color: var(--muted); font-size: 14px; }
+    .sample { display: grid; align-content: center; gap: 16px; min-height: 106px; padding: 16px 6px; margin-block: auto 16px; }
+    .files { display: flex; flex-wrap: wrap; gap: 6px 12px; padding-top: 12px; border-top: 1px solid var(--border); font: 13px/1.5 monospace; }
+    .files a { overflow-wrap: anywhere; }
+    .sample .burger { display: block; margin: 0; }
+    .sample .btn { max-width: 100%; }
+    .sample .btn svg { vertical-align: middle; margin-right: 8px; }
+    .sample .notification-tools { position: static; padding: 6px; gap: 4px; font-size: 14px; }
+    .sample .notification-tools a { padding: 8px; }
+    .sample .notification { background: var(--deep); }
+    summary { cursor: pointer; }
+    .sample .audit-filters { grid-template-columns: 1fr; margin: 0; }
+    .sample .pagination { gap: 4px; margin: 0; }
+    .sample .pagination > * { min-width: 30px; padding: 2px; }
+    .sample .table :is(th, td) { padding: 8px; }
+    .wide { grid-column: 1 / -1; }
+    .chart { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+    .chart > * { width: 100%; background: var(--deep); }
+    .play, .pause, .sort { display: inline-block; }
+    .play { border-left: 12px solid; border-block: 8px solid transparent; }
+    .pause { width: 12px; height: 15px; border-inline: 4px solid; }
+    .sort { border-inline: 5px solid transparent; border-bottom: 7px solid; }
+    .down { transform: rotate(180deg); }
+    .sample [hidden] { display: none; }
+    .sample details:is(.event-status, .team-actions)[open] summary::after { transform: skewX(12deg) rotate(180deg); }
+    .sample .team-actions summary { list-style: none; }
+    .sample .burger { padding-top: 8px; }
+    iframe { width: 100%; height: 75vh; border: 0; }
+    @media (max-width: 440px) {
+      main.container { padding-inline: 12px; }
+      article { padding: 14px; }
+      .sample .btn { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <nav aria-label="Демонстрационные страницы">
+      <a href="index.html">Elytra Race</a>
+      <a href="race-infographic.html">Инфографика гонки</a>
+    </nav>
+    <h1>Иконки и эмодзи</h1>
+    <p>Знаки вне <code>static/img/</code> в элементах интерфейса. Под каждым примером есть ссылки на исходники.</p>
+    <nav aria-label="Разделы каталога">
+      <a class="btn btn--sm" href="#site"><span>Сайт</span></a>
+      <a class="btn btn--outline btn--sm" href="#demo"><span>Демо</span></a>
+      <a href="../backlog.md">Бэклог</a>
+    </nav>
+    <section id="site">
+      <h2 class="section__title">Сайт</h2>
+      <div class="catalog">
+        <article>
+          <h3>Уведомления в шапке</h3>
+          <p>Колокольчик, встроенный SVG</p>
+          <div class="sample">
+            <div class="row">
+              <span class="btn btn--sm btn--ghost"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"> <path d="M5 10a7 7 0 0 1 14 0v4l2 3v1H3v-1l2-3zM10 21h4M12 1v2"/> </svg>Уведомления</span></span>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/partials/notification_link.html">notification_link.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Настройки в колокольчике</h3>
+          <p>Наклонный тумблер и ползунок громкости, CSS</p>
+          <div class="sample">
+            <label class="desktop-switch"><input type="checkbox" checked><span class="switch-track"></span>Уведомления на рабочем столе</label>
+            <div class="alert-setting">
+              <label for="alert-volume">Громкость</label><output for="alert-volume">60%</output>
+              <input type="range" id="alert-volume" value="60" style="--volume:60%">
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../static/css/notifications.css">notifications.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Окно уведомлений</h3>
+          <p>Символы → для перехода ко всем уведомлениям и × для закрытия</p>
+          <div class="sample">
+            <div class="notification-tools"><a href="#history"><span>Все уведомления →</span></a><button type="button" aria-label="Закрыть" onclick="this.parentElement.hidden=true;this.parentElement.nextElementSibling.hidden=false">×</button></div>
+            <button hidden onclick="this.hidden=true;this.previousElementSibling.hidden=false">Показать окно</button>
+          </div>
+          <div class="files">
+            <a href="../../templates/partials/notification_link.html">notification_link.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Непрочитанное уведомление</h3>
+          <p>Символ !</p>
+          <div class="sample">
+            <div id="history" class="notification"><span class="notification-mark">!</span>До старта гонки остался час</div>
+          </div>
+          <div class="files">
+            <a href="../../templates/account/notification.html">notification.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Мобильное меню</h3>
+          <p>Символ ☰</p>
+          <div class="sample">
+            <div class="row">
+              <span class="btn btn--sm btn--ghost"><span>☰</span></span>
+              Главная
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/account/profile.html">profile.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Переход к сезонам с главной</h3>
+          <p>Символ →</p>
+          <div class="sample">
+            <div><a href="#season">Сезоны →</a></div>
+          </div>
+          <div class="files">
+            <a href="../../templates/core/home.html">home.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Замена гонщика</h3>
+          <p>Встречные стрелки, встроенный SVG</p>
+          <div class="sample">
+            <div class="row">
+              <span class="btn btn--sm btn--primary"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4"/></svg>Заменить гонщика</span></span>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/teams/swap_roles.html">swap_roles.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Заявки капитана и компактная кнопка доступа во время гонки</h3>
+          <p>Лист со строками и замок, встроенные SVG</p>
+          <div class="sample">
+            <div class="row">
+              <span class="btn btn--sm btn--dark"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Заявки</span></span>
+              <span class="btn btn--sm btn--dark"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Доступ</span></span>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/teams/card_actions.html">card_actions.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Действия команды</h3>
+          <p>Конверт, плюс, дверь со стрелкой наружу и внутрь, четыре встроенных SVG</p>
+          <div class="sample">
+            <div class="row">
+              <span class="btn btn--sm btn--dark"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h20v14H2z M2 5l10 8L22 5"/></svg>Приглашения</span></span>
+              <span class="btn btn--sm btn--dark"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Добавить игрока</span></span>
+              <span class="btn btn--sm btn--ghost"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"> <path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/> </svg>Выйти</span></span>
+              <span class="btn btn--sm btn--primary"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"> <path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/> </svg>Вступить</span></span>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/teams/card_actions.html">card_actions.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Удаление команды</h3>
+          <p>Корзина, встроенный SVG</p>
+          <div class="sample">
+            <div class="row">
+              <span class="btn btn--sm btn--danger"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"> <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/> </svg>Удалить команду</span></span>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/teams/edit.html">edit.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Меню действий с игроком</h3>
+          <p>Символы •••</p>
+          <div class="sample">
+            <div class="row">
+              SkyRider
+              Гонщик
+              <span class="btn btn--sm btn--dark"><span>•••</span></span>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/teams/member_actions.html">member_actions.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Индикатор меню CSV</h3>
+          <p>Треугольник, CSS</p>
+          <div class="sample">
+            <div><button class="btn btn--sm csv-toggle" popovertarget="csv"><span>CSV</span></button><div class="csv-menu" id="csv" popover>Скопировать · Скачать</div></div>
+          </div>
+          <div class="files">
+            <a href="../../static/css/results.css">results.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Меню действий с результатом</h3>
+          <p>Символы •••</p>
+          <div class="sample">
+            <div class="row">
+              SkyRider
+              01:42.350
+              <span class="btn btn--sm btn--dark"><span>•••</span></span>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/scores/result_actions.html">result_actions.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Участник без регистрации, добавленный вручную</h3>
+          <p>Символ ●</p>
+          <div class="sample">
+            <div class="row">
+              SkyRider <span class="manual" title="Добавлен вручную">●</span>
+              Питстопер
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/seasons/team_cards.html">team_cards.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Загрузка изображения трассы</h3>
+          <p>Символ ↑ и знак клавиши ⌘ в подсказке</p>
+          <div class="sample">
+            <label class="track-file">
+              <input type="file" accept="image/*">
+              <span class="track-file-icon">↑</span>
+              <span><strong>Изображение трассы</strong>Перетащите файл или вставьте его с помощью Ctrl+V или ⌘V.</span>
+            </label>
+          </div>
+          <div class="files">
+            <a href="../../templates/seasons/race_settings.html">race_settings.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Обязательные поля</h3>
+          <p>Символ *</p>
+          <div class="sample">
+            <div class="setting-field"><label for="name">Название сезона <span>*</span></label><input id="name" required></div>
+            <label class="label">Ник Minecraft <span class="req">*</span><input class="input" required></label>
+          </div>
+          <div class="files">
+            <a href="../../templates/seasons/setting_field.html">setting_field.html</a>
+            <a href="../../templates/core/roles.html">roles.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Фильтры журнала и выбор сезона для бана</h3>
+          <p>Стрелка раскрытия из CSS-градиентов</p>
+          <div class="sample">
+            <div class="audit-filters">
+              <div><label for="action">Действие</label><select id="action"><option>Все действия</option><option>Бан</option></select></div>
+              <div><label for="ban">Сезон для бана</label><select id="ban"><option>Сезон 4</option><option>Сезон 5</option></select></div>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../static/css/audit.css">audit.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Сезоны в блоке «Архивация сезонов и гонок»</h3>
+          <p>Лаймовый параллелограмм 18 × 10 перед названием сезона, CSS</p>
+          <div class="sample">
+            <div id="season"><strong class="archive-season-name">Сезон 4</strong></div>
+          </div>
+          <div class="files">
+            <a href="../../static/css/staff.css">staff.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Раскрывающиеся меню</h3>
+          <p>Треугольники из CSS-границ с поворотом при раскрытии</p>
+          <div class="sample">
+            <details class="team-actions"><summary class="btn btn--sm access-toggle"><span>Доступ</span></summary>По приглашению</details>
+            <details class="event-status"><summary class="btn btn--sm status-toggle"><span>Сезон</span></summary>Открыт</details>
+            <details class="event-status"><summary class="btn btn--sm status-toggle"><span>Гонка</span></summary>Запланирована</details>
+            <details class="role-picker"><summary class="btn btn--sm "><span>Роль</span></summary>Помощник</details>
+            <details class="registered-users"><summary class="btn btn--sm "><span>Пользователи</span></summary>SkyRider</details>
+            <details class="notify-dropdown"><summary class="btn btn--sm "><span>Канал</span></summary>Сайт</details>
+          </div>
+          <div class="files">
+            <a href="../../static/css/seasons.css">seasons.css</a>
+            <a href="../../static/css/event-status.css">event-status.css</a>
+            <a href="../../static/css/staff.css">staff.css</a>
+            <a href="../../static/css/notification-settings.css">notification-settings.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Флажки в настройках сезонов и гонок</h3>
+          <p>Галочка из CSS-границ</p>
+          <div class="sample">
+            <label class="season-check"><input type="checkbox" checked><span></span>Требовать подтверждение аккаунта</label>
+          </div>
+          <div class="files">
+            <a href="../../static/css/season-settings.css">season-settings.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Выбор варианта</h3>
+          <p>Ромб с заполненной серединой, CSS</p>
+          <div class="sample">
+            <div class="difficulty-options"><label><input type="radio" name="channel" checked>Сайт</label><label><input type="radio" name="channel">Discord</label></div>
+            <div class="difficulty-options"><label><input type="radio" name="role" checked>Гонщик</label><label><input type="radio" name="role">Питстопер</label></div>
+            <div class="difficulty-options"><label><input type="radio" name="level" checked>Лёгкая</label><label><input type="radio" name="level">Сложная</label></div>
+          </div>
+          <div class="files">
+            <a href="../../static/css/notification-settings.css">notification-settings.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Раскрытие истории регламента и деталей журнала</h3>
+          <p>Стандартный маркер браузера у summary</p>
+          <div class="sample">
+            <details><summary>История регламента</summary>Редакция от 12 мая</details>
+            <details open><summary>Детали записи журнала</summary>Изменён штраф гонщика</details>
+          </div>
+          <div class="files">
+            <a href="../../templates/core/rules_history.html">rules_history.html</a>
+            <a href="../../templates/core/audit.html">audit.html</a>
+          </div>
+        </article>
+        <article class="wide">
+          <h3>Инфографика гонки</h3>
+          <p>CSS для воспроизведения, паузы, сортировки и галочек, символы + и −, SVG для траекторий и меток, Canvas для графиков</p>
+          <div class="sample">
+            <div class="row">
+              <span class="btn btn--icon" title="Воспроизвести"><span><i class="play"></i></span></span>
+              <span class="btn btn--icon" title="Пауза"><span><i class="pause"></i></span></span>
+              <span>Масштаб</span><span class="btn btn--dark btn--sm"><span>+</span></span><span class="btn btn--dark btn--sm"><span>−</span></span>
+              <label class="check"><input type="checkbox" checked><span class="check__box"></span>Выбрать всех</label>
+              <strong>Место <i class="sort"></i></strong><strong>Очки <i class="sort down"></i></strong>
+            </div>
+            <div class="chart">
+              <svg viewBox="0 0 320 120" role="img" aria-label="Траектории и метки гонщиков">
+                <path d="M12 95L84 34 145 77 219 26 308 89" fill="none" stroke="#405662" stroke-width="3"/>
+                <polyline points="84,34 145,77 219,26 259,55" fill="none" stroke="#83d72a" stroke-width="3"/>
+                <rect x="253" y="49" width="12" height="12" fill="#83d72a"/>
+                <polyline points="25,94 84,45 145,88 180,64" fill="none" stroke="#3aa6c9" stroke-width="3"/>
+                <rect x="174" y="58" width="12" height="12" fill="#3aa6c9"/>
+              </svg>
+              <canvas width="640" height="240" aria-label="График скорости двух гонщиков"></canvas>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../templates/scores/replay.html">replay.html</a>
+            <a href="../../static/css/replay.css">replay.css</a>
+            <a href="../../static/js/replay.js">replay.js</a>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="demo">
+      <h2 class="section__title">Демо</h2>
+      <div class="catalog">
+        <article>
+          <h3>Добавление, загрузка файла, обязательные поля</h3>
+          <p>Символы +, ↑, *</p>
+          <div class="sample">
+            <div class="row"><span class="btn btn--icon"><span>+</span></span>Добавить</div>
+            <label class="label">Ник в игре <span class="req">*</span><input class="input" required></label>
+            <label class="file"><input type="file"><span class="file__icon">↑</span><span class="file__text"><strong>Загрузить скин</strong>PNG 64×64</span></label>
+          </div>
+          <div class="files">
+            <a href="../../docs/style-demo/index.html">index.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Таблица результатов и переключение страниц</h3>
+          <p>Символы Δ, ▲, ▼, ‹, …, ›</p>
+          <div class="sample">
+            <table class="table">
+              <thead><tr><th>Пилот</th><th class="num">Δ</th></tr></thead>
+              <tbody>
+                <tr><td>SkyRider</td><td class="num delta-up">▲ 2</td></tr>
+                <tr><td>Falcon</td><td class="num delta-down">▼ 1</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination"><span>‹</span><span class="is-active">1</span><span>2</span><span>…</span><span>9</span><span>›</span></div>
+          </div>
+          <div class="files">
+            <a href="../../docs/style-demo/index.html">index.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Информация, предупреждение и ошибка</h3>
+          <p>Символы i, !, ×</p>
+          <div class="sample">
+            <div class="alert"><span class="alert__icon">i</span><strong>Обновление трасс</strong></div>
+            <div class="alert alert--warning"><span class="alert__icon">!</span><strong>Техработы</strong></div>
+            <div class="alert alert--danger"><span class="alert__icon">×</span><strong>Ошибка</strong></div>
+          </div>
+          <div class="files">
+            <a href="../../docs/style-demo/index.html">index.html</a>
+          </div>
+        </article>
+        <article>
+          <h3>Мобильное меню, флажок, переключатель и выпадающий список</h3>
+          <p>Три полосы, галочка, ромб и треугольник, CSS</p>
+          <div class="sample">
+            <div class="row"><div class="burger"><span></span><span></span><span></span></div>Меню</div>
+            <label class="check"><input type="checkbox" checked><span class="check__box"></span>Согласен с правилами</label>
+            <label class="check check--radio"><input type="radio" checked><span class="check__box"></span>Соло на время</label>
+            <label class="switch"><input type="checkbox" checked><span class="switch__track"></span>Звук колец</label>
+            <select class="select" aria-label="Лига"><option>Любитель</option><option>Профессионал</option></select>
+            <details class="dropdown"><summary class="btn btn--dark dropdown__toggle"><span>Сортировка</span></summary>По времени</details>
+          </div>
+          <div class="files">
+            <a href="../../docs/style-demo/style.css">style.css</a>
+          </div>
+        </article>
+        <article>
+          <h3>Раскрытие и сворачивание секций</h3>
+          <p>Символы + и − в CSS</p>
+          <div class="sample">
+            <div class="accordion">
+              <details><summary>Как участвовать?</summary><p>Зарегистрируйтесь в команде.</p></details>
+              <details open><summary>Где смотреть результаты?</summary><p>На странице гонки.</p></details>
+            </div>
+          </div>
+          <div class="files">
+            <a href="../../docs/style-demo/style.css">style.css</a>
+          </div>
+        </article>
+        <article class="wide">
+          <h3>Инфографика гонки</h3>
+          <p>Пиксельные головы и рельеф на Canvas, разметка трассы и финиша в SVG, воспроизведение, пауза и стрелки сортировки в CSS, кнопки «+» и «−»</p>
+          <div class="sample">
+            <iframe loading="lazy" src="race-infographic.html" title="Интерактивная инфографика гонки"></iframe>
+          </div>
+          <div class="files">
+            <a href="../../docs/style-demo/race-infographic.html">race-infographic.html</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+  <script>
+    const volume = document.querySelector('#alert-volume');
+    volume.addEventListener('input', () => {
+      const percent = volume.value + '%';
+      volume.style.setProperty('--volume', percent);
+      document.querySelector('output').value = percent;
+    });
+
+    const chart = document.querySelector('canvas').getContext('2d');
+    chart.scale(2, 2);
+    chart.fillStyle = '#9aa8b4';
+    chart.font = '12px sans-serif';
+    chart.fillText('Скорость, м/с', 14, 20);
+    chart.strokeStyle = '#3d4955';
+    for (const y of [36, 68, 100]) {
+      chart.beginPath();
+      chart.moveTo(14, y);
+      chart.lineTo(306, y);
+      chart.stroke();
+    }
+    function plot(color, points) {
+      chart.strokeStyle = color;
+      chart.lineWidth = 2;
+      chart.beginPath();
+      points.forEach((y, i) => chart.lineTo(14 + i * 36, y));
+      chart.stroke();
+    }
+    plot('#83d72a', [95, 78, 40, 55, 37, 61, 58, 46, 34]);
+    plot('#3aa6c9', [98, 89, 68, 77, 52, 42, 72, 62, 50]);
+  </script>
+</body>
+</html>
