@@ -7,7 +7,7 @@ from datetime import datetime
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.translation import gettext as _
-from django.utils.translation import ngettext
+from django.utils.translation import ngettext, pgettext
 
 from core.models import RulesVersion
 from core.templatetags.event_time import MOSCOW, race_time
@@ -67,7 +67,7 @@ def overview(*, season_count: int | None = None) -> Preview:
     current = _("Current season - %s") % season.name if season else ""
     if season_count is not None:
         return Preview(
-            _("Seasons | ElytraRace"),
+            _("Seasons"),
             _text(
                 _("Available seasons - %d. Choose a season to see the schedule, teams and results.")
                 % season_count,
@@ -75,16 +75,14 @@ def overview(*, season_count: int | None = None) -> Preview:
             ),
         )
     return Preview(
-        "ElytraRace",
-        _text(
-            _("A site for organizing elytra races."), current, _start(race), _("Vibecode forever")
-        ),
+        _("Some website"),
+        _text(_("For organizing elytra races."), current, _start(race), _("Vibecode forever")),
     )
 
 
 def rules(version: RulesVersion | None) -> Preview:
     return Preview(
-        _("Rules | ElytraRace"),
+        _("Rules"),
         _text(
             _("Racers' problems are no concern of the organizers."),
             _("Last update - %s") % _date(version.created_at, time=False) if version else "",
@@ -94,7 +92,7 @@ def rules(version: RulesVersion | None) -> Preview:
 
 def archive(season_count: int) -> Preview:
     return Preview(
-        _("Archive | ElytraRace"),
+        pgettext("navigation", "Archive"),
         _text(
             _("Tracks, race results and standings from past seasons."),
             _("Seasons - %(seasons)d · Races - %(races)d")

@@ -44,10 +44,25 @@ def metadata(response: HttpResponse) -> dict[str, str]:
     return parser.tags
 
 
+@pytest.mark.parametrize(
+    ("url", "title"),
+    [
+        ("/", "Какой то сайт"),
+        ("/seasons/", "Сезоны"),
+        ("/rules/", "Регламент"),
+        ("/archive/", "Архив"),
+    ],
+)
+def test_preview_keeps_site_name_separate(client: Client, url: str, title: str) -> None:
+    tags = metadata(client.get(url))
+    assert tags["og:site_name"] == "ElytraRace"
+    assert tags["og:title"] == title
+
+
 def test_overviews_select_upcoming_visible_start(client: Client) -> None:
     assert (
         metadata(client.get("/"))["og:description"]
-        == "Сайт для организации гонок на элитрах.\nВайбкод форева"
+        == "Для организации гонок на элитрах.\nВайбкод форева"
     )
     first = make_season(status="running", name="Первый")
     second = make_season(status="running", name="Второй")

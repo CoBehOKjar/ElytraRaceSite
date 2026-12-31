@@ -2395,21 +2395,18 @@ msgstr "Ближайшая гонка - %(race)s · %(start)s"
 msgid "Current season - %s"
 msgstr "Текущий сезон - %s"
 
-msgid "Seasons | ElytraRace"
-msgstr "Сезоны | ElytraRace"
-
 #, python-format
 msgid "Available seasons - %d. Choose a season to see the schedule, teams and results."
 msgstr "Доступно сезонов - %d. Выберите сезон, чтобы посмотреть расписание, команды и результаты."
 
-msgid "A site for organizing elytra races."
-msgstr "Сайт для организации гонок на элитрах."
+msgid "Some website"
+msgstr "Какой то сайт"
+
+msgid "For organizing elytra races."
+msgstr "Для организации гонок на элитрах."
 
 msgid "Vibecode forever"
 msgstr "Вайбкод форева"
-
-msgid "Rules | ElytraRace"
-msgstr "Регламент | ElytraRace"
 
 msgid "Racers' problems are no concern of the organizers."
 msgstr "Проблемы гонщиков, организаторов не волнуют."
@@ -2417,9 +2414,6 @@ msgstr "Проблемы гонщиков, организаторов не во�
 #, python-format
 msgid "Last update - %s"
 msgstr "Последнее изменение - %s"
-
-msgid "Archive | ElytraRace"
-msgstr "Архив | ElytraRace"
 
 msgid "Tracks, race results and standings from past seasons."
 msgstr "Трассы, результаты заездов и итоговые таблицы прошлых сезонов."
