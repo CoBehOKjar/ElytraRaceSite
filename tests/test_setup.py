@@ -23,6 +23,12 @@ def test_home_page_opens(client: Client) -> None:
     response = client.get(reverse("home"))
     assert response.status_code == 200
     assert response["Content-Language"] == "ru"
+    overlay = "img/misc/site-logo-easter-egg.png"
+    assert response.text.count(overlay) == 1
+    assert "js/home-scratch.js" in response.text
+    assert '<canvas data-image="' in response.text
+    login = client.get(reverse("account_login")).text
+    assert overlay not in login and "js/home-scratch.js" not in login
 
 
 def test_database_settings() -> None:

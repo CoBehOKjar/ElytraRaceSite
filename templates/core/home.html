@@ -21,8 +21,14 @@
       {% endif %}
     </div>
   </div>
-  <img src="{% static 'img/logos/site-logo-light.png' %}" width="1987" height="679" alt="">
+  <div class="hero-logo">
+    <img src="{% static 'img/logos/site-logo-light.png' %}" width="2048" height="1024" alt="" draggable="false">
+  </div>
+  <div class="hero-scratch" aria-hidden="true">
+    <canvas data-image="{% static 'img/misc/site-logo-easter-egg.png' %}" width="2071" height="974"></canvas>
+  </div>
 </section>
+<script defer src="{% static 'js/home-scratch.js' %}"></script>
 {% for season_name, reason in notices %}
   <p class="message message--info"><strong><bdi>{{ season_name }}</bdi></strong> · {{ reason }}</p>
 {% endfor %}
