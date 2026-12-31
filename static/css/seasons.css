@@ -421,3 +421,5 @@ main h1, .race-details h2 { margin: 20px 0; text-transform: none; }
 @container (max-width: 280px) {
   .team-actions:has(.team-requests) .btn--sm.icon-only { width: 25px; }
 }
+
+.rosters .profile-card[id] { scroll-margin-top: 104px; }

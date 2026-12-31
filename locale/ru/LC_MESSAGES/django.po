@@ -1675,12 +1675,13 @@ msgstr "Игрок будет исключён из команды выбран�
 msgid "You were removed from team “%(team_name)s”."
 msgstr "Вас исключили из команды «%(team_name)s»."
 
-msgid "You have been banned. See your profile for the duration and reason."
-msgstr "Вам выдан бан. Срок и причину можно посмотреть в профиле."
+#, python-format
+msgid "You have been banned. See your %(profile)s for the duration and reason."
+msgstr "Вам выдан бан. Срок и причину можно посмотреть в %(profile)s."
 
 #, python-format
-msgid "You have been banned and removed from the following teams: %(teams)s. See your profile for the duration and reason."
-msgstr "Вам выдан бан. Вас исключили из состава команд: %(teams)s. Срок и причину можно посмотреть в профиле."
+msgid "You have been banned and removed from the following teams: %(teams)s. See your %(profile)s for the duration and reason."
+msgstr "Вам выдан бан. Вас исключили из состава команд: %(teams)s. Срок и причину можно посмотреть в %(profile)s."
 
 msgid "Ban ends in"
 msgstr "До разбана"
@@ -2285,12 +2286,12 @@ msgstr "Игрока %(player)s переместили из команды «%(t
 #: accounts/services.py
 #, python-format
 msgid "Your new role in team “%(team_name)s” is %(role)s."
-msgstr "Ваша новая роль в команде «%(team_name)s» — %(role)s."
+msgstr "Ваша новая роль в команде «%(team_name)s» - %(role)s."
 
 #: accounts/services.py
 #, python-format
 msgid "New role for %(player)s in team “%(team_name)s”: %(role)s."
-msgstr "Новая роль игрока %(player)s в команде «%(team_name)s» — %(role)s."
+msgstr "Новая роль игрока %(player)s в команде «%(team_name)s» - %(role)s."
 
 #: accounts/services.py
 #, python-format
@@ -2305,7 +2306,7 @@ msgstr "Команду «%(team_name)s» переименовали в «%(new_n
 #: accounts/services.py
 #, python-format
 msgid "Team “%(team_name)s” has a new racer: %(player)s. The previous racer is now a pit stopper."
-msgstr "Новый гонщик команды «%(team_name)s» — %(player)s. Прежний гонщик стал питстопером."
+msgstr "Новый гонщик команды «%(team_name)s» - %(player)s. Прежний гонщик стал питстопером."
 
 #: teams/services.py
 msgid "You can create up to 10 invitations per minute."
@@ -2314,7 +2315,7 @@ msgstr "Можно создать не более 10 приглашений за
 #: accounts/services.py
 #, python-format
 msgid "Race “%(race_name)s” in season “%(season_name)s” starts on %(starts_at)s."
-msgstr "Старт гонки «%(race_name)s» в сезоне «%(season_name)s» — %(starts_at)s."
+msgstr "Старт гонки «%(race_name)s» в сезоне «%(season_name)s» - %(starts_at)s."
 
 #: accounts/services.py templates/account/notification_settings.html
 msgid "Enter an interval from 00:01 to 99:59."
@@ -2716,3 +2717,12 @@ msgstr "Загрузка карты для записи гонки"
 
 msgid "The map applies to all replay versions of this race."
 msgstr "Карта используется для всех версий записи этой гонки."
+
+msgid "profile"
+msgstr "профиле"
+
+msgid "“"
+msgstr "«"
+
+msgid "”"
+msgstr "»"

@@ -1,11 +1,11 @@
-{% load event_time i18n notifications %}<li {% if oob %}hx-swap-oob="outerHTML:.notification-{{ item.pk }}"{% endif %} class="notification notification-{{ item.pk }}{% if item.is_read %} notification--read{% endif %}">
+{% load event_time i18n notifications %}<li {% if oob %}hx-swap-oob="outerHTML:.notification-{{ item.pk }}"{% endif %} class="notification notification-{{ item.pk }}{% if item.is_read %} notification--read{% endif %}" style="--status: {{ item|notification_color }}">
   <span class="notification-mark" aria-hidden="true">{% if not item.is_read %}!{% endif %}</span>
   <div>
     <div class="notification-meta">
       <strong>{% if item.is_read %}{% translate "Read" %}{% else %}{% translate "New" %}{% endif %}</strong>
       <span>{{ item.created_at|notification_date:user.timezone|date:"SHORT_DATE_FORMAT" }} · {{ item.created_at|player_time:user.timezone }}</span>
     </div>
-    <p>{{ item|notification_text }}</p>
+    <p>{% for part in item|notification_parts %}{% if part.url %}<a href="{{ part.url }}">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% endfor %}</p>
   </div>
   {% if not item.is_read %}
     {% url "read_notification" item.pk as read_url %}

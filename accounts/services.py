@@ -5,10 +5,11 @@ import re
 import secrets
 from collections.abc import Mapping
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo
 
 from allauth.socialaccount.models import SocialAccount
+from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.models import Session
@@ -17,6 +18,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import BadSignature, Signer
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Count, Exists, F, Max, OuterRef, Q, QuerySet
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
@@ -32,7 +34,7 @@ from core.time import now_ts, valid_timezone
 from scores.models import ReplayPlayer, ScoreEntry
 from seasons.models import Race, Season
 from seasons.services import archived_races
-from teams.models import GameRole, Membership
+from teams.models import ChangeRequest, GameRole, Membership, Team
 from teams.services import (
     account_change_blocker,
     complete_verification,
@@ -113,13 +115,13 @@ _NOTIFICATION_MESSAGES = {
     ),
     "team_kicked": (gettext_noop("You were removed from team “%(team_name)s”."), {"team_name"}),
     "ban_issued": (
-        gettext_noop("You have been banned. See your profile for the duration and reason."),
+        gettext_noop("You have been banned. See your %(profile)s for the duration and reason."),
         set(),
     ),
     "ban_removed_from_teams": (
         gettext_noop(
             "You have been banned and removed from the following teams: %(teams)s. "
-            "See your profile for the duration and reason."
+            "See your %(profile)s for the duration and reason."
         ),
         {"teams"},
     ),
@@ -276,11 +278,33 @@ def notify_team_event(user: User, event_key: str, kind: str, payload: dict[str, 
     create_notification(user, kind, payload, event_key=event_key)
 
 
+def _valid_notification_value(key: str, value: Any) -> bool:
+    if key == "teams" and isinstance(value, list):
+        return bool(value) and all(
+            isinstance(team, dict)
+            and team.keys() == {"team_name", "team_id", "season_id"}
+            and all(_valid_notification_value(k, v) for k, v in team.items())
+            for team in value
+        )
+    if key in {
+        "deadline_at",
+        "starts_at",
+        "player_id",
+        "account_id",
+        "race_id",
+        "season_id",
+        "team_id",
+        "destination_id",
+    }:
+        return type(value) is int
+    return isinstance(value, str)
+
+
 @transaction.atomic
 def create_notification(
     user: User,
     kind: str,
-    payload: dict[str, str | int] | None = None,
+    payload: dict[str, Any] | None = None,
     *,
     event_key: str | None = None,
 ) -> Notification:
@@ -293,11 +317,14 @@ def create_notification(
         fields = (fields - {"player_id"}) | {"account_id"}
     if "role" in fields and data.get("role") not in GameRole.values:
         raise ValueError(f"Invalid game role for notification: {kind}")
+    if "team_name" in fields and "team_id" in data:
+        fields = fields | {"team_id", "season_id"}
+        if "destination" in fields:
+            fields = fields | {"destination_id"}
+        if "race_name" in fields:
+            fields = fields | {"race_id"}
     if data.keys() != fields or not all(
-        type(value) is int
-        if key in {"deadline_at", "player_id", "account_id", "race_id", "starts_at"}
-        else isinstance(value, str)
-        for key, value in data.items()
+        _valid_notification_value(key, value) for key, value in data.items()
     ):
         raise ValueError(f"Invalid payload for notification: {kind}")
 
@@ -341,7 +368,67 @@ def notification_summary(user: User, after: str = "") -> dict[str, Any]:
     return summary
 
 
-def notification_text(notification: Notification) -> str:
+class NotificationPart(NamedTuple):
+    text: str
+    url: str = ""
+
+
+def notification_color(notification: Notification) -> str:
+    kind = notification.kind
+    if kind == "race_reminder":
+        return "#83D72C"
+    if kind.startswith("request_"):
+        return "#E7B82C"
+    if kind in {"ban_issued", "ban_removed_from_teams", "player_banned"}:
+        return "#E5533D"
+    if kind.startswith(("verification_", "rebind_", "minecraft_")):
+        return "#F9801D"
+    return "#3AA6C8"
+
+
+def _event_links(data: dict[str, Any]) -> dict[str, str]:
+    links = {}
+    race_id = data.get("race_id")
+    if not race_id and re.fullmatch(r"[0-9]{1,18}", data.get("request_id", "")):
+        # Старые заявки хранили только номер заявки и названия.
+        change = ChangeRequest.objects.filter(pk=data["request_id"]).first()
+        if change:
+            race_id = change.race_id
+            data["team_id"] = change.team_id
+    if race_id:
+        race = Race.objects.select_related("season").filter(pk=race_id).first()
+        if not race:
+            return links
+        season = race.season
+        archived = race.archived_at is not None or season.archived_at is not None
+        links["race_name"] = reverse(
+            "archive_race" if archived else "race_detail", args=[season.pk, race.pk]
+        )
+    elif data.get("season_id"):
+        season = Season.objects.filter(pk=data["season_id"]).first()
+        if not season:
+            return links
+    else:
+        return links
+    archived = season.archived_at is not None
+    overview = reverse("archive_season" if archived else "season_detail", args=[season.pk])
+    links["season_name"] = overview
+    if "team_id" in data:
+        ids = {data["team_id"], data.get("destination_id")}
+        active = (
+            set()
+            if archived
+            else set(Team.objects.filter(season=season, pk__in=ids).values_list("pk", flat=True))
+        )
+        for key in ("team_name", "new_name", "destination"):
+            pk = data.get("destination_id" if key == "destination" else "team_id")
+            links[key] = f"{overview}#team-{pk}" if pk in active else overview
+    return links
+
+
+def notification_parts(
+    notification: Notification, *, links: bool = True, moscow_only: bool = False
+) -> list[NotificationPart]:
     message, _fields = _NOTIFICATION_MESSAGES[notification.kind]
     data = dict(notification.payload or {})
     if "player_id" in data:
@@ -354,11 +441,51 @@ def notification_text(notification: Notification) -> str:
     if "deadline_at" in data or "starts_at" in data:
         field = "starts_at" if "starts_at" in data else "deadline_at"
         timestamp = data[field]
-        zone = notification.user.timezone
+        zone = MOSCOW.key if moscow_only else notification.user.timezone
         tz = ZoneInfo(zone) if zone and valid_timezone(zone) else MOSCOW
         date = datetime.fromtimestamp(timestamp, tz)
-        data[field] = f"{date:%d.%m.%Y} {player_time(timestamp, zone)}"
-    return _(message) % data
+        if moscow_only:
+            data[field] = f"{date:%d.%m.%Y %H:%M} {_('MSK')}"
+        else:
+            data[field] = f"{date:%d.%m.%Y} {player_time(timestamp, zone)}"
+    urls = _event_links(data) if links else {}
+    if notification.kind in {"ban_issued", "ban_removed_from_teams"}:
+        data["profile"] = _("profile")
+        urls["profile"] = reverse("profile")
+    parts = []
+    # Делим шаблон до подстановки, чтобы текст игрока не мог добавить ссылку.
+    for index, key in enumerate(re.split(r"%\((\w+)\)s", _(message))):
+        if index % 2 == 0:
+            parts.append(NotificationPart(key))
+        elif key == "teams" and isinstance(data[key], list):
+            for i, team in enumerate(data[key]):
+                if i:
+                    parts.append(NotificationPart(", "))
+                url = _event_links(team).get("team_name", "") if links else ""
+                parts.extend(
+                    [
+                        NotificationPart(_("“")),
+                        NotificationPart(team["team_name"], url),
+                        NotificationPart(_("”")),
+                    ]
+                )
+        else:
+            parts.append(NotificationPart(str(data[key]), urls.get(key, "")))
+    return parts
+
+
+def notification_text(notification: Notification) -> str:
+    return "".join(part.text for part in notification_parts(notification, links=False))
+
+
+def notification_description(notification: Notification) -> str:
+    result = []
+    for text, url in notification_parts(notification, moscow_only=True):
+        escaped = re.sub(r"([\\`*_~|<>\[\]])", r"\\\1", text)
+        if url:
+            escaped = f"[{escaped}]({settings.SITE_URL}{url})"
+        result.append(escaped)
+    return "".join(result)
 
 
 def ensure_notification_channel(user: User, *, recheck: bool = False) -> str | None:
@@ -491,11 +618,12 @@ def _deliver(notification_id: int, channel: str) -> None:
     except SocialAccount.DoesNotExist, SocialAccount.MultipleObjectsReturned:
         pass
     else:
-        content = notification_text(notification)
+        content = notification_description(notification)
+        color = int(notification_color(notification)[1:], 16)
         if channel == User.NotifyChannel.DM:
-            result = discord.send_direct_message(discord_id, content)
+            result = discord.send_direct_message(discord_id, content, color=color)
         else:
-            result = discord.send_private_message(discord_id, channel_id, content)
+            result = discord.send_private_message(discord_id, channel_id, content, color=color)
         if result == discord.DeliveryResult.SENT:
             status = DiscordStatus.SENT
     pending.update(discord_status=status)

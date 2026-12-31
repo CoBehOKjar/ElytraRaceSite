@@ -8,11 +8,19 @@ from django.core.paginator import Page, Paginator
 from django.db.models import QuerySet
 
 from accounts.models import Notification, User
-from accounts.services import PROFILE_NOTIFY_CHANNELS, notification_summary, notification_text
+from accounts.services import (
+    PROFILE_NOTIFY_CHANNELS,
+    notification_color,
+    notification_parts,
+    notification_summary,
+    notification_text,
+)
 from core.time import valid_timezone
 
 register = template.Library()
 register.filter(notification_text)
+register.filter(notification_color)
+register.filter(notification_parts)
 register.simple_tag(notification_summary)
 
 

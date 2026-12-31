@@ -18,7 +18,7 @@
   font-size: 14px;
 }
 
-.notification--read { --status: var(--muted); }
+.notification--read .notification-mark { opacity: .7; }
 .notification--read p, .notification-empty { color: var(--muted); }
 
 .notification-mark {
@@ -53,7 +53,9 @@
   color: var(--status);
 }
 
-.notification p { margin: 4px 0 0; }
+.notification p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.notification p a { color: inherit; text-decoration: underline; text-decoration-color: var(--status); text-underline-offset: 3px; }
+.notification p a:is(:hover, :focus-visible) { color: var(--status); }
 
 .notification form {
   grid-column: 1 / -1;

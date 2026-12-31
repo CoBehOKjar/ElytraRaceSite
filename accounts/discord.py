@@ -83,9 +83,9 @@ def _post(client: httpx.Client, path: str, data: dict[str, object]) -> str | Del
     return DeliveryResult.FAILED
 
 
-def send_direct_message(discord_id: str, content: str) -> DeliveryResult:
+def send_direct_message(discord_id: str, content: str, *, color: int = 0x3AA6C8) -> DeliveryResult:
     token = settings.DISCORD_BOT_TOKEN
-    if not token or not discord_id.isdecimal() or not content.strip() or len(content) > 2000:
+    if not token or not discord_id.isdecimal() or not content.strip() or len(content) > 4096:
         return DeliveryResult.FAILED
     if cache.get(_COOLDOWN):
         return DeliveryResult.RATE_LIMITED
@@ -95,7 +95,7 @@ def send_direct_message(discord_id: str, content: str) -> DeliveryResult:
             channel = _post(client, "users/@me/channels", {"recipient_id": discord_id})
             if isinstance(channel, DeliveryResult):
                 return channel
-            return _send(client, channel, content)
+            return _send(client, channel, content, color=color)
     except httpx.HTTPError, ValueError, RecursionError:
         # После тайм-аута сообщение уже могло дойти. Повтор создаст дубликат.
         return DeliveryResult.FAILED
@@ -109,17 +109,20 @@ def _client() -> httpx.Client:
     )
 
 
-def _send(client: httpx.Client, channel: str, content: str) -> DeliveryResult:
+def _send(
+    client: httpx.Client, channel: str, content: str, *, color: int = 0x3AA6C8
+) -> DeliveryResult:
     message = _post(
         client,
         f"channels/{channel}/messages",
-        {"content": content, "allowed_mentions": {"parse": []}},
+        {"embeds": [{"description": content, "color": color}], "allowed_mentions": {"parse": []}},
     )
     return message if isinstance(message, DeliveryResult) else DeliveryResult.SENT
 
 
 _VIEW = 1 << 10
 _SEND = 1 << 11
+_EMBED_LINKS = 1 << 14
 _HISTORY = 1 << 16
 
 
@@ -145,7 +148,7 @@ def _channel_rules(client: httpx.Client, discord_id: str) -> list[dict] | None:
     return [
         {"id": guild, "type": 0, "allow": "0", "deny": str(_VIEW)},
         {"id": discord_id, "type": 1, "allow": str(_VIEW | _HISTORY), "deny": "0"},
-        {"id": bot["id"], "type": 1, "allow": str(_VIEW | _SEND), "deny": "0"},
+        {"id": bot["id"], "type": 1, "allow": str(_VIEW | _SEND | _EMBED_LINKS), "deny": "0"},
     ]
 
 
@@ -153,6 +156,8 @@ def _private(channel: object, permissions: list[dict]) -> bool:
     if not isinstance(channel, dict):
         return False
     rules = channel.get("permission_overwrites")
+    # В ранее созданных каналах право вставки ссылок наследуется от роли бота.
+    legacy = permissions[-1] | {"allow": str(_VIEW | _SEND)}
     return (
         _valid_id(channel.get("id"))
         and channel.get("type") == 0
@@ -160,7 +165,8 @@ def _private(channel: object, permissions: list[dict]) -> bool:
         and channel.get("parent_id") == settings.DISCORD_NOTIFICATION_CATEGORY_ID
         and isinstance(rules, list)
         and len(rules) == len(permissions)
-        and all(rule in rules for rule in permissions)
+        and all(rule in rules for rule in permissions[:-1])
+        and (permissions[-1] in rules or legacy in rules)
     )
 
 
@@ -232,12 +238,14 @@ def private_channel_available(discord_id: str, channel_id: str) -> bool:
         return False
 
 
-def send_private_message(discord_id: str, channel_id: str, content: str) -> DeliveryResult:
+def send_private_message(
+    discord_id: str, channel_id: str, content: str, *, color: int = 0x3AA6C8
+) -> DeliveryResult:
     if (
         not _configured(discord_id)
         or not _valid_id(channel_id)
         or not content.strip()
-        or len(content) > 2000
+        or len(content) > 4096
     ):
         return DeliveryResult.FAILED
     if cache.get(_COOLDOWN):
@@ -246,7 +254,7 @@ def send_private_message(discord_id: str, channel_id: str, content: str) -> Deli
         with _client() as client:
             if not _available(client, discord_id, channel_id):
                 return DeliveryResult.FAILED
-            return _send(client, channel_id, content)
+            return _send(client, channel_id, content, color=color)
     except httpx.HTTPError, ValueError, RecursionError:
         return DeliveryResult.FAILED
 

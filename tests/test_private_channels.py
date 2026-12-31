@@ -89,7 +89,7 @@ def test_create_once_and_deliver(player: User, api: dict) -> None:
     route, data = api["calls"][-1]
     assert route == "POST guilds/10/channels"
     assert data["parent_id"] == "20" and data["type"] == 0
-    assert data["permission_overwrites"] == RULES
+    assert data["permission_overwrites"] == [*RULES[:-1], RULES[-1] | {"allow": "19456"}]
     event = create_notification(player, "team_added", {"team_name": "@everyone"})
     assert event.discord_status == DiscordStatus.PENDING
     assert OrmQ.objects.get().task["args"] == (event.pk,)
@@ -101,7 +101,7 @@ def test_create_once_and_deliver(player: User, api: dict) -> None:
     assert api["calls"][-1] == (
         "POST channels/50/messages",
         {
-            "content": "Вас добавили в команду «@everyone».",
+            "embeds": [{"description": "Вас добавили в команду «@everyone».", "color": 0x3AA6C8}],
             "allowed_mentions": {"parse": []},
         },
     )

@@ -59,7 +59,7 @@ def test_delivery_keeps_site_notification_and_skips_replays(
     with patch("accounts.discord.send_direct_message", return_value=result) as send:
         deliver_direct_message(event.pk)
         deliver_direct_message(event.pk)
-        send.assert_called_once_with("12345", "Вас добавили в команду «Ветер».")
+        send.assert_called_once_with("12345", "Вас добавили в команду «Ветер».", color=0x3AA6C8)
     saved = user.notifications.get()
     assert saved.discord_status == expected
     assert saved.is_read

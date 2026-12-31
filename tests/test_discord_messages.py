@@ -48,7 +48,10 @@ def test_send_dm(requests_sent, caplog) -> None:
         req.method == "POST" and req.headers["authorization"] == "Bot test-bot" for req in sent
     )
     assert json.loads(sent[0].content) == {"recipient_id": "123"}
-    assert json.loads(sent[1].content) == {"content": text, "allowed_mentions": {"parse": []}}
+    assert json.loads(sent[1].content) == {
+        "embeds": [{"description": text, "color": 0x3AA6C8}],
+        "allowed_mentions": {"parse": []},
+    }
     assert "test-bot" not in caplog.text
 
 

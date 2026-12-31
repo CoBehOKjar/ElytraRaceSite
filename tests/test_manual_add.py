@@ -128,7 +128,11 @@ def test_registered(client: Client, team: Team, lookup: Mock, channel: str) -> N
     assert member.account.verified and member.account.verified_at == 123
     assert member.account.nickname == PROFILE.nickname
     event = Notification.objects.get(user=player, kind="team_added")
-    assert event.payload == {"team_name": team.name} and event.is_read == (channel == "dm")
+    assert event.payload == {
+        "team_name": team.name,
+        "team_id": team.pk,
+        "season_id": team.season_id,
+    } and event.is_read == (channel == "dm")
     assert task.call_count == int(channel == "dm")
     assert "уже состоит" in confirm(client, team, DATA).text
     captain = team.memberships.get(is_captain=True).user

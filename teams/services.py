@@ -210,9 +210,14 @@ def _notify_member_change(
 ) -> None:
     from accounts.services import notify_team_event
 
-    data: dict[str, str | int] = {"team_name": member.team.name}
+    data: dict[str, str | int] = {
+        "team_name": member.team.name,
+        "team_id": member.team_id,
+        "season_id": member.season_id,
+    }
     if destination:
         data["destination"] = destination.name
+        data["destination_id"] = destination.pk
     if role:
         data["role"] = role
     if member.user_id:
@@ -253,6 +258,8 @@ def edit_team(
                 "team_renamed",
                 {
                     "team_name": before["name"],
+                    "season_id": team.season_id,
+                    "team_id": team.pk,
                     "new_name": name,
                 },
             )
@@ -544,7 +551,10 @@ def delete_team(*, season_id: int, team_id: int, user: User, confirmed: bool) ->
 
     for member in team.memberships.filter(user__is_anonymized=False).select_related("user"):
         notify_team_event(
-            member.user, f"delete:{team_id}", "team_deleted", {"team_name": team.name}
+            member.user,
+            f"delete:{team_id}",
+            "team_deleted",
+            {"team_name": team.name, "season_id": team.season_id, "team_id": team_id},
         )
     _disband_team(team)
     if editor.actor.role != User.Role.PLAYER:
@@ -659,7 +669,12 @@ _WAIT_TASK = "teams.services.resume_rebind"
 def _notify_deadline(member: Membership, kind: str) -> None:
     from accounts.services import create_notification
 
-    data: dict[str, str | int] = {"team_name": member.team.name, "player_id": member.user_id}
+    data: dict[str, str | int] = {
+        "team_name": member.team.name,
+        "team_id": member.team_id,
+        "season_id": member.season_id,
+        "player_id": member.user_id,
+    }
     if member.rebind_deadline_at is not None:
         data["deadline_at"] = member.rebind_deadline_at
     create_notification(member.user, kind, data)
@@ -825,6 +840,8 @@ def _remove_manual_duplicate(entry: Membership, account: MinecraftAccount, user:
             "manual_entry_removed",
             {
                 "team_name": entry.team.name,
+                "team_id": entry.team_id,
+                "season_id": entry.team.season_id,
                 "account_id": account.pk,
             },
         )
@@ -876,7 +893,16 @@ def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> No
                 before={"user_id": None},
                 after={"user_id": user.pk},
             )
-        notify_team_event(user, f"add:{member.pk}", "team_added", {"team_name": member.team.name})
+        notify_team_event(
+            user,
+            f"add:{member.pk}",
+            "team_added",
+            {
+                "team_name": member.team.name,
+                "team_id": member.team_id,
+                "season_id": member.season_id,
+            },
+        )
 
 
 def role_swap_candidates(captain: Membership) -> tuple[list[Membership], list[Membership]]:
@@ -941,6 +967,8 @@ def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stop
             "team_swap",
             {
                 "team_name": captain.team.name,
+                "team_id": captain.team_id,
+                "season_id": captain.team.season_id,
                 "account_id": incoming.account_id,
             },
         )
@@ -1160,11 +1188,12 @@ def _remove_banned_members(ban: Ban) -> list[dict[str, object]]:
     if ban.season_id:
         members = members.filter(season_id=ban.season_id)
     removed = []
-    team_names = []
+    removed_teams = []
     # При совпадении двух мест в команде убираем капитана последним.
     for member in members.select_related("team", "account", "user").order_by("is_captain", "pk"):
         team = member.team
-        team_names.append(team.name)
+        team_info = {"team_id": team.pk, "season_id": team.season_id, "team_name": team.name}
+        removed_teams.append(team_info)
         target_id = (
             {"account_id": member.account_id}
             if member.account_id
@@ -1181,12 +1210,10 @@ def _remove_banned_members(ban: Ban) -> list[dict[str, object]]:
         else:
             captain = team.memberships.select_related("user").get(is_captain=True).user
         if captain and captain.pk != ban.user_id:
-            create_notification(captain, "player_banned", {"team_name": team.name, **target_id})
+            create_notification(captain, "player_banned", team_info | target_id)
     if ban.user_id:
-        if team_names:
-            create_notification(
-                ban.user, "ban_removed_from_teams", {"teams": ", ".join(team_names)}
-            )
+        if removed_teams:
+            create_notification(ban.user, "ban_removed_from_teams", {"teams": removed_teams})
         else:
             create_notification(ban.user, "ban_issued")
     return removed
@@ -1594,7 +1621,10 @@ def _resolve_request(
     if change.requested_by and not change.requested_by.is_anonymized:
         payload = {
             "team_name": change.team.name,
+            "team_id": change.team_id,
+            "season_id": change.team.season_id,
             "race_name": change.race.name,
+            "race_id": change.race_id,
             "request_id": str(change.pk),
         }
         if "added_member_id" in after:

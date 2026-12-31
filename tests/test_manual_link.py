@@ -66,7 +66,11 @@ def test_seasons_resolved_independently() -> None:
     assert existing.account == account and existing.is_captain and existing.joined_at == 321
     assert existing.game_role == "racer" and existing.rebind_deadline_at is None
     assert not Membership.objects.filter(pk=other.pk).exists()
-    assert player.notifications.get().payload == {"team_name": manual.team.name}
+    assert player.notifications.get().payload == {
+        "team_name": manual.team.name,
+        "team_id": manual.team_id,
+        "season_id": manual.season_id,
+    }
     message = notification_text(captain.notifications.get())
     assert other.team.name in message and account.nickname in message
     assert Notification.objects.count() == 2

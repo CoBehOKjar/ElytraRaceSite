@@ -76,7 +76,11 @@ def test_disband_whole_team(client: Client, team: Team) -> None:
     assert User.objects.count() == 2
     for user in User.objects.all():
         event = user.notifications.get()
-        assert event.kind == "team_deleted" and event.payload == {"team_name": team.name}
+        assert event.kind == "team_deleted" and event.payload == {
+            "team_name": team.name,
+            "team_id": team.pk,
+            "season_id": team.season_id,
+        }
     assert not AuditLog.objects.exists()
     assert client.post(delete_url(team), {"confirm": "yes"}).status_code == 302
 

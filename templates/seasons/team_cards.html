@@ -9,7 +9,7 @@
 {% endif %}
 <div class="profile-grid rosters">
   {% for team, color in teams %}
-    <section class="profile-card"{% if can_moderate %} data-team-id="{{ team.pk }}"{% endif %}>
+    <section id="team-{{ team.pk }}" class="profile-card"{% if can_moderate %} data-team-id="{{ team.pk }}"{% endif %}>
       <h2>
         {% if can_moderate or team.pk == my_team_id and is_captain and not closed_reason %}
           {% translate "Edit team name and color" as edit_label %}

@@ -74,7 +74,13 @@ def test_move_and_repeat(client: Client, player: Membership, destination: Team, 
     assert "Этого игрока больше нет" in client.post(url(player), data, follow=True).text
     event = player.user.notifications.get()
     assert event.kind == "team_moved"
-    assert event.payload == {"team_name": player.team.name, "destination": destination.name}
+    assert event.payload == {
+        "team_name": player.team.name,
+        "destination": destination.name,
+        "team_id": player.team_id,
+        "season_id": player.season_id,
+        "destination_id": destination.pk,
+    }
     for team in (player.team, destination):
         notice = team.memberships.get(is_captain=True).user.notifications.get()
         assert notice.kind == "team_member_moved" and notice.event_key == event.event_key
