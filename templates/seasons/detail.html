@@ -19,8 +19,8 @@
   {% else %}
     <span class="season-badge" id="status-season-{{ season.pk }}">{{ season.get_status_display }}</span>
   {% endif %}
+  <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
 </div>
-<a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
 {% include "seasons/race_previews.html" %}
 {% include "scores/season_results.html" %}
 {% if queue %}{% include "core/request_queue.html" %}{% endif %}

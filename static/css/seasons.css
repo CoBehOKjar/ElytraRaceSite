@@ -182,6 +182,7 @@ main h1, .race-details h2 { margin: 20px 0; text-transform: none; }
 .btn-group .btn--dark[aria-current] { background: var(--accent); color: var(--bg); }
 .btn-group .btn--dark:focus-visible { position: relative; z-index: 1; }
 .profile-heading .season-caption { min-width: 0; }
+.season-caption ~ [data-back] { margin-inline-start: auto; }
 .season-badge,
 .season-caption + .event-status .status-toggle {
   padding: 6px 16px;

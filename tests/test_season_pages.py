@@ -168,7 +168,9 @@ def test_season_heading_and_capacity_order(client: Client, role: str | None) -> 
     if role:
         client.force_login(make_user(role=role))
     html = client.get(reverse("season_detail", args=[season.pk])).text
-    heading, rest = html.split("Все сезоны", 1)
+    heading, rest = html.split('class="profile-heading">', 1)[1].split("</a>", 1)
+    assert heading.endswith("Все сезоны</span>")
+    assert "</div>" not in heading.split("</form>")[-1]
     assert "<bdi>Sky &lt;Cup&gt;</bdi>" in heading
     assert str(season.get_status_display()) in heading
     manages = role in ("organizer", "admin")
