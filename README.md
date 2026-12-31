@@ -157,6 +157,8 @@ uv run pytest
 
 ## Проверка защиты
 
+[Итоги проверки этапа 6](docs/backlog.md#618-итоговая-проверка-рисков) связывают требования с тестами. Для быстрой проверки смены ролей, доступа к реплеям, обработки ответов Mojang и параллельной отправки уведомлений выполните `uv run pytest tests/test_stage_six_risks.py`. Полный набор запускается командой `uv run pytest`.
+
 Для продакшена установите `DJANGO_DEBUG=0`, задайте отдельный `DJANGO_SECRET_KEY`,
 укажите домены в `DJANGO_ALLOWED_HOSTS` и HTTPS-адреса без пути в
 `DJANGO_CSRF_TRUSTED_ORIGINS`. Например, для `race.example.org` укажите
