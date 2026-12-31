@@ -74,6 +74,7 @@ class Race(models.Model):
     starts_at = models.BigIntegerField(_("starts at"))
     auto_start = models.BooleanField(_("Automatic start"), default=False)
     laps = models.PositiveSmallIntegerField(_("laps"))
+    replay_track = models.FileField(blank=True, editable=False)
     track_image = models.ImageField(
         _("track image"), upload_to="tracks/", blank=True, editable=False
     )

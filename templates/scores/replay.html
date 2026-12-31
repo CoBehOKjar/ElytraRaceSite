@@ -1,0 +1,83 @@
+{% load i18n %}
+<section class="race-replay" aria-labelledby="replay-title" data-url="{% url 'replay_data' race.pk replay.pk %}"
+    data-map="{% translate 'Race track' %}"
+    data-zoom="{% translate 'Selected racer positions' %}"
+    data-death="{% translate 'crashed' %}"
+    data-rocket="{% translate 'used a firework' %}"
+    data-lap-event="{% translate 'completed lap {n}' %}"
+    data-no-events="{% translate 'No events for selected racers' %}"
+    data-no-laps="{% translate 'No completed laps' %}"
+    data-choose="{% translate 'Select racers on the map' %}"
+    data-axis="{% translate 'by lap time' %}"
+    data-speed="{% translate 'Speed' %}"
+    data-unit="{% translate 'blocks/s' %}"
+    data-height="{% translate 'Altitude' %}"
+    data-lap="{% translate 'Lap' %}"
+    data-none="{% translate 'No racers' %}"
+    data-pause="{% translate 'Pause' %}"
+    data-play="{% translate 'Play' %}"
+    data-leaders="{% translate 'Lap leaders' %}"
+    data-failure="{% translate 'Could not load the replay. Reload the page.' %}"
+>
+  <h2 id="replay-title">{% translate 'Race infographic' %}</h2>
+  <p role="status">{% translate 'Loading replay…' %}</p>
+  <div class="replay-content" hidden>
+<section class="first">
+  <aside class="box feed">
+    <div class="cap flex spread"><h3>{% translate 'Event list' %}</h3><span class="count" id="eventCount"></span></div>
+    <div class="scroll" id="events" tabindex="0" aria-label="{% translate 'Race events' %}"></div>
+    <label class="switch"><input type="checkbox" id="filter"><span class="switch__track"></span>{% translate 'Only show events for selected players' %}</label>
+  </aside>
+  <div class="playback box">
+    <div class="map-col">
+      <div class="map" id="track">
+        <div class="badge-lap micro" id="lapBadge"></div>
+        <div class="map-tools">
+          <button id="plus" aria-label="{% translate 'Zoom in' %}">+</button>
+          <button id="reset" title="{% translate 'Fit track' %}" aria-label="{% translate 'Fit track' %}">1:1</button>
+          <button id="minus" aria-label="{% translate 'Zoom out' %}">−</button>
+        </div>
+        <div class="stamp" id="scale"></div>
+      </div>
+      <div class="controls">
+        <input type="range" class="range" id="seek" value="0" min="0" step="1" aria-label="{% translate 'Replay time' %}">
+        <div class="flex transport">
+          <button class="btn btn--primary" aria-label="{% translate 'Play' %}" id="play" aria-keyshortcuts="Space" title="{% translate 'Play / pause (Space)' %}"><span></span></button>
+          <div id="time"></div>
+          <div class="speed flex">
+            <button id="slower" aria-label="{% translate 'Slow down' %}">−</button><output id="rate"></output><button id="faster" aria-label="{% translate 'Speed up' %}">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="roster">
+      <div class="cap flex spread"><h3>{% translate 'Racers' %}</h3><span class="count" id="selectedCount"></span></div>
+      <label class="check all"><input type="checkbox" id="all"><span class="check__box"></span>{% translate 'Select all' %}</label>
+      <div id="racers" class="scroll"></div>
+    </aside>
+  </div>
+</section>
+<section class="second">
+  <div class="box"><h2 class="cap">{% translate 'Lap number' %}</h2><div id="laps" class="scroll"></div></div>
+  <div class="box">
+    <h2 class="cap" id="lapHeading">{% translate 'Lap leaders' %}</h2>
+    <div class="table-wrap scroll">
+      <table class="table" id="records" aria-labelledby="lapHeading">
+        <thead><tr><th>{% translate 'Best time' %}</th><th>{% translate 'Fewest fireworks' %}</th><th>{% translate 'Shortest distance, blocks' %}</th><th>{% translate 'Highest average speed, blocks/s' %}</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="box stats-section">
+  <h2 class="cap">{% translate 'Racer statistics' %}</h2>
+  <div class="table-wrap scroll">
+    <table class="table" id="stats">
+      <thead><tr><th>{% translate 'Nickname' %}</th><th>{% translate 'Best lap time' %}</th><th>{% translate 'Average lap time' %}</th><th>{% translate 'Worst lap time' %}</th><th>{% translate 'Avg. fireworks per lap' %}</th><th>{% translate 'Race average speed, blocks/s' %}</th><th>{% translate 'Best lap average speed, blocks/s' %}</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+<div id="graphs"></div>
+  </div>
+</section>

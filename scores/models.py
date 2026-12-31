@@ -84,3 +84,48 @@ class ScoreEntry(models.Model):
 
     def __str__(self) -> str:
         return f"score_entry #{self.pk}"
+
+
+class RaceReplay(models.Model):
+    race = models.ForeignKey(Race, on_delete=models.CASCADE, related_name="replays")
+    published = models.BooleanField(default=False)
+    positions = models.FileField()
+    events = models.FileField()
+    # Исторические пути до переноса карт в Race.replay_track.
+    track = models.FileField(blank=True)
+    created_at = models.BigIntegerField(default=now_ts)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+    class Meta:
+        db_table = "race_replay"
+        ordering = ("-pk",)
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["race"], condition=models.Q(published=True), name="one_published_replay"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(published__in=[False, True]), name="replay_published_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Replay #{self.pk}"
+
+
+class ReplayPlayer(models.Model):
+    replay = models.ForeignKey(RaceReplay, on_delete=models.CASCADE, related_name="players")
+    player_id = models.PositiveIntegerField()
+    account = models.ForeignKey(
+        MinecraftAccount, on_delete=models.PROTECT, related_name="replay_players"
+    )
+
+    class Meta:
+        db_table = "replay_player"
+        ordering = ("player_id",)
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["replay", "player_id"], name="unique_replay_player"),
+            models.UniqueConstraint(fields=["replay", "account"], name="unique_replay_account"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.replay_id}/{self.player_id}"

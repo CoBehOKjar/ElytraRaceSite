@@ -32,6 +32,8 @@ from core.services import (
 )
 from scores.forms import ResultForm
 from scores.models import ScoreEntry
+from scores.replay.services import import_replay, upload_replay_track
+from scores.replay.views import replay_csv, select_replay
 from scores.services import delete_result, save_manual_result
 from seasons.forms import PointsFormSet, RaceSettingsForm, SeasonForm
 from seasons.htmx import with_statuses
@@ -272,7 +274,45 @@ def race_result(
         entry = get_object_or_404(
             race.scores.exclude(roster__game_role=GameRole.PIT_STOPPER), pk=entry_id
         )
-    form = ResultForm(request.POST if request.method == "POST" else None, race=race, entry=entry)
+    uploading = entry is None and request.method == "POST"
+    upload = uploading and "upload_replay" in request.POST
+    upload_map = uploading and "upload_track" in request.POST
+    form = ResultForm(
+        request.POST if request.method == "POST" and not (upload or upload_map) else None,
+        race=race,
+        entry=entry,
+    )
+    replay_errors = []
+    track_errors = []
+    if upload_map:
+        try:
+            upload_replay_track(actor=request.user, race=race, track=request.FILES.get("track"))
+        except Race.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            track_errors = exc.messages
+        else:
+            messages.success(request, gettext("Map uploaded."))
+            return redirect("staff:race_result", season_id, race_id)
+    elif upload:
+        try:
+            _, skipped = import_replay(
+                actor=request.user,
+                race=race,
+                files=request.FILES.getlist("recordings"),
+            )
+        except Race.DoesNotExist as exc:
+            raise Http404 from exc
+        except ValidationError as exc:
+            replay_errors = exc.messages
+        else:
+            messages.success(request, gettext("Replay published."))
+            if skipped:
+                messages.warning(
+                    request,
+                    gettext("Skipped players without a position or UUID: %s.") % ", ".join(skipped),
+                )
+            return redirect("staff:race_result", season_id, race_id)
     if form.is_valid():
         try:
             save_manual_result(
@@ -292,6 +332,8 @@ def race_result(
         EVENTS,
         template="scores/result_form.html",
         editing=entry is not None,
+        replay_errors=replay_errors,
+        track_errors=track_errors,
         race=race,
         form=form,
         finished=race.status == Race.Status.FINISHED,
@@ -531,6 +573,16 @@ urlpatterns = [
         "events/<int:season_id>/races/<int:race_id>/result/<int:entry_id>/delete/",
         remove_result,
         name="delete_result",
+    ),
+    path(
+        "events/<int:season_id>/races/<int:race_id>/result/replays/<int:replay_id>/publish/",
+        select_replay,
+        name="select_replay",
+    ),
+    path(
+        "events/<int:season_id>/races/<int:race_id>/result/replays/<int:replay_id>/<str:part>.csv",
+        replay_csv,
+        name="replay_csv",
     ),
     path("events/<int:season_id>/races/<int:race_id>/result/", race_result, name="race_result"),
     path("events/new/", season_settings, name="season_create"),

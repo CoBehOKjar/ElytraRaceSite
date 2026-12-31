@@ -690,6 +690,7 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
   cursor: pointer;
 }
 .range::-moz-range-track {
+  box-sizing: border-box;
   height: 8px;
   background: var(--bg-deep);
   border: 1px solid var(--border);
@@ -700,6 +701,7 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
   border: 1px solid var(--border);
 }
 .range::-webkit-slider-thumb {
+  border-radius: 0;
   -webkit-appearance: none;
   margin-top: -10px;
   width: 18px;
@@ -710,13 +712,16 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
   cursor: pointer;
 }
 .range::-moz-range-thumb {
+  appearance: none;
+  border-radius: 0;
+  transform: skewX(var(--skew));
   width: 18px;
   height: 26px;
   background: var(--accent);
   border: 0;
   cursor: pointer;
 }
-.range::-moz-range-progress { height: 8px; background: var(--secondary); }
+.range::-moz-range-progress { height: 6px; background: var(--secondary); }
 
 /* Загрузка файла */
 .file {

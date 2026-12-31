@@ -84,6 +84,7 @@ def archive_race(request: HttpRequest, season_id: int, race_id: int) -> HttpResp
             "race": race,
             "results": results,
             "link_preview": previews.race_card(race, results, archived=True),
+            "replay": race.replays.filter(published=True).first(),
         },
     )
 
@@ -200,6 +201,7 @@ def race_detail(request: HttpRequest, season_id: int, race_id: int) -> HttpRespo
             "race": race,
             "results": results,
             "results_version": version,
+            "replay": None if polling else race.replays.filter(published=True).first(),
             "link_preview": None if polling else previews.race_card(race, results),
             "race_statuses": Race.Status.choices if can_manage else None,
         },

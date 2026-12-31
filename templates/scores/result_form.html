@@ -1,5 +1,5 @@
 {% extends "seasons/manage.html" %}
-{% load i18n static %}
+{% load i18n static notifications %}
 {% block title %}{% if editing %}{% translate "Edit result" %}{% else %}{% translate "Enter result" %}{% endif %} · {{ race.name }} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
@@ -40,4 +40,51 @@
     <p>{% translate "There are no players available for this race yet." %}</p>
   {% endif %}
 </form>
+{% if not editing %}
+  <form method="post" enctype="multipart/form-data" class="season-settings">
+    {% csrf_token %}
+    <input type="hidden" name="upload_replay" value="1">
+    <fieldset>
+      <legend>{% translate "Race replay" %}</legend>
+      {% for error in replay_errors %}<p role="alert" class="errorlist">{{ error }}</p>{% endfor %}
+      <div class="setting-field">
+        <label for="recordings">{% translate "TXT recordings in merge order (100 MiB, 1,500,000 rows, 100 players total)" %}</label>
+        <input id="recordings" type="file" name="recordings" multiple required accept=".txt">
+      </div>
+      <p>{% translate "A successful upload immediately replaces the public replay. You can switch back below." %}</p>
+    </fieldset>
+    <div class="season-actions">
+      <button class="btn btn--primary" type="submit"><span>{% translate "Upload and publish" %}</span></button>
+    </div>
+  </form>
+  <form method="post" enctype="multipart/form-data" class="season-settings">
+    {% csrf_token %}
+    <input type="hidden" name="upload_track" value="1">
+    <div class="setting-field">
+      {% for error in track_errors %}<p role="alert" class="errorlist">{{ error }}</p>{% endfor %}
+      <label for="replay-track">{% translate "Track map (optional Inkscape SVG, up to 10 MiB)" %}</label>
+      <input id="replay-track" type="file" name="track" required accept=".svg">
+      <p>{% translate "The map applies to all replay versions of this race." %} {% translate "Embed a PNG at one pixel per block. Label the anchor group with the Minecraft X and Z of its centre, separated by a space." %}</p>
+    </div>
+    <div class="season-actions">
+      <button class="btn btn--primary" type="submit"><span>{% if race.replay_track %}{% translate "Replace map" %}{% else %}{% translate "Upload map" %}{% endif %}</span></button>
+    </div>
+  </form>
+  {% for version in race.replays.all %}
+    <form method="post" class="season-settings" action="{% url 'staff:select_replay' race.season_id race.pk version.pk %}">
+      {% csrf_token %}
+      <strong>№{{ version.pk }} · {{ version.created_at|notification_date:user.timezone|date:"d.m.Y" }} · {% include "partials/event_time.html" with timestamp=version.created_at %}
+        {% if version.published %} · {% translate "Public version" %}{% endif %}
+      </strong>
+      <div class="season-actions">
+        {% if not version.published %}
+          <button class="btn btn--primary btn--sm" type="submit"><span>{% translate "Publish this version" %}</span></button>
+        {% endif %}
+        <a class="btn btn--ghost btn--sm" href="{% url 'staff:replay_csv' race.season_id race.pk version.pk 'positions' %}"><span>positions.csv</span></a>
+        <a class="btn btn--ghost btn--sm" href="{% url 'staff:replay_csv' race.season_id race.pk version.pk 'events' %}"><span>events.csv</span></a>
+        <a class="btn btn--ghost btn--sm" href="{% url 'staff:replay_csv' race.season_id race.pk version.pk 'mapping' %}"><span>mapping.csv</span></a>
+      </div>
+    </form>
+  {% endfor %}
+{% endif %}
 {% endblock %}

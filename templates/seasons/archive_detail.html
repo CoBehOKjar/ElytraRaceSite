@@ -3,6 +3,10 @@
 {% block title %}{% if race %}{{ race.name }} · {% endif %}{{ season.name }} · {% translate "Archive" context "navigation" %} · ElytraRace{% endblock %}
 {% block head %}
   {{ block.super }}
+  {% if replay %}
+    <link rel="stylesheet" href="{% static 'css/replay.css' %}">
+    <script defer src="{% static 'js/replay.js' %}"></script>
+  {% endif %}
   <link rel="stylesheet" href="{% static 'css/results.css' %}">
   <script defer src="{% static 'js/event-status.js' %}"></script>
   <script defer src="{% static 'js/results-csv.js' %}"></script>
@@ -15,6 +19,7 @@
   {% endif %}
   {% include "seasons/race_card.html" with preview=False %}
   {% include "scores/race_results.html" %}
+  {% if replay %}{% include "scores/replay.html" %}{% endif %}
 {% else %}
   <div class="profile-heading">
     <h1 class="season-caption"><bdi>{{ season.name }}</bdi></h1>

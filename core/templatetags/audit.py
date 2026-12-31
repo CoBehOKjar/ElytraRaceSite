@@ -30,6 +30,9 @@ ACTIONS = {
     "kick": gettext_noop("Kick"),
     "move": gettext_noop("Move"),
     "revoke_api_key": gettext_noop("API key revocation"),
+    "replay_track_upload": gettext_noop("Replay map upload"),
+    "replay_upload": gettext_noop("Replay upload"),
+    "replay_publish": gettext_noop("Replay version change"),
     "score_change": gettext_noop("Score change"),
 }
 OBJECTS = {

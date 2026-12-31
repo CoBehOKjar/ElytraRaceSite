@@ -29,7 +29,7 @@ from core.models import AuditLog
 from core.services import has_role, record_audit
 from core.templatetags.event_time import MOSCOW, player_time
 from core.time import now_ts, valid_timezone
-from scores.models import ScoreEntry
+from scores.models import ReplayPlayer, ScoreEntry
 from seasons.models import Race, Season
 from seasons.services import archived_races
 from teams.models import GameRole, Membership
@@ -885,9 +885,12 @@ def player_skin(user: User | AnonymousUser, reference: str) -> str | None:
     accounts = MinecraftAccount.objects.filter(pk=account_id, uuid__isnull=False).exclude(
         user__is_anonymized=True
     )
+    replays = ReplayPlayer.objects.filter(account_id=OuterRef("pk"), replay__published=True)
     if scope == "archive":
         scores = ScoreEntry.objects.filter(account_id=OuterRef("pk"), race__in=archived_races())
-        accounts = accounts.filter(Exists(scores))
+        accounts = accounts.filter(
+            Exists(scores) | Exists(replays.filter(replay__race__in=archived_races()))
+        )
     elif scope:
         if not has_role(user, UserRole.HELPER):
             return None
@@ -896,7 +899,15 @@ def player_skin(user: User | AnonymousUser, reference: str) -> str | None:
         scores = ScoreEntry.objects.filter(
             account_id=OuterRef("pk"), race__season__archived_at=None
         ).exclude(race__archived_at__isnull=False, roster__game_role=GameRole.PIT_STOPPER)
-        accounts = accounts.filter(Exists(members) | Exists(scores))
+        accounts = accounts.filter(
+            Exists(members)
+            | Exists(scores)
+            | Exists(
+                replays.filter(
+                    replay__race__archived_at=None, replay__race__season__archived_at=None
+                )
+            )
+        )
     uuid = accounts.values_list("uuid", flat=True).first()
     return mojang.skin_url(uuid) if uuid else None
 

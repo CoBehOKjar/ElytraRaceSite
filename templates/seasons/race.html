@@ -2,6 +2,10 @@
 {% load i18n static %}
 {% block head %}
   {{ block.super }}
+  {% if replay %}
+    <link rel="stylesheet" href="{% static 'css/replay.css' %}">
+    <script defer src="{% static 'js/replay.js' %}"></script>
+  {% endif %}
   <script defer src="{% static 'js/live-updates.js' %}"></script>
   {% if not race_statuses %}<script defer src="{% static 'js/event-status.js' %}"></script>{% endif %}
   <script defer src="{% static 'js/results-csv.js' %}"></script>
@@ -13,4 +17,5 @@
 {% include "seasons/race_buttons.html" %}
 {% include "seasons/race_card.html" with preview=False %}
 {% include "scores/race_results.html" %}
+{% if replay %}{% include "scores/replay.html" %}{% endif %}
 {% endblock %}

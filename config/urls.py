@@ -18,6 +18,7 @@ from accounts.views import (
     verify_minecraft,
 )
 from core import views
+from scores.replay.views import replay_data
 from seasons import views as season_views
 from seasons.admin import site
 from teams.views import (
@@ -38,6 +39,7 @@ from teams.views import (
 )
 
 urlpatterns = [
+    path("races/<int:race_id>/replays/<int:replay_id>/data/", replay_data, name="replay_data"),
     path("api/", include("api.urls")),
     path("", views.home, name="home"),
     path("rules/", views.rules, name="rules"),

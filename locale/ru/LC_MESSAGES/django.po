@@ -2494,3 +2494,225 @@ msgstr[0] "%d очко"
 msgstr[1] "%d очка"
 msgstr[2] "%d очков"
 msgstr[3] "%d очка"
+
+msgid "Race infographic"
+msgstr "Инфографика"
+
+msgid "Event list"
+msgstr "Список событий"
+
+msgid "Race events"
+msgstr "События гонки"
+
+msgid "Only show events for selected players"
+msgstr "Отображать только события выбранных игроков"
+
+msgid "Zoom in"
+msgstr "Приблизить"
+
+msgid "Zoom out"
+msgstr "Отдалить"
+
+msgid "Fit track"
+msgstr "Вписать трассу"
+
+msgid "Replay time"
+msgstr "Время записи"
+
+msgid "Play"
+msgstr "Воспроизвести"
+
+msgid "Play / pause (Space)"
+msgstr "Воспроизведение / пауза (пробел)"
+
+msgid "Slow down"
+msgstr "Замедлить"
+
+msgid "Speed up"
+msgstr "Ускорить"
+
+msgid "Racers"
+msgstr "Гонщики"
+
+msgid "Select all"
+msgstr "Выбрать всех"
+
+msgid "Lap number"
+msgstr "Номер круга"
+
+msgid "Lap leaders"
+msgstr "Лидеры круга"
+
+msgid "Fewest fireworks"
+msgstr "Меньше всего фейерверков"
+
+msgid "Shortest distance, blocks"
+msgstr "Самая короткая дистанция, бл."
+
+msgid "Highest average speed, blocks/s"
+msgstr "Самая большая средняя скорость, бл/с"
+
+msgid "Racer statistics"
+msgstr "Статистика гонщиков"
+
+msgid "Nickname"
+msgstr "Ник"
+
+msgid "Best lap time"
+msgstr "Лучшее время круга"
+
+msgid "Average lap time"
+msgstr "Среднее время круга"
+
+msgid "Worst lap time"
+msgstr "Худшее время круга"
+
+msgid "Avg. fireworks per lap"
+msgstr "Фейерверки за круг, ср."
+
+msgid "Race average speed, blocks/s"
+msgstr "Средняя скорость за гонку, бл/с"
+
+msgid "Best lap average speed, blocks/s"
+msgstr "Лучшая средняя скорость круга, бл/с"
+
+msgid "Race track"
+msgstr "Трасса гонки"
+
+msgid "Selected racer positions"
+msgstr "Позиции выбранных гонщиков"
+
+msgid "crashed"
+msgstr "разбился"
+
+msgid "used a firework"
+msgstr "фейерверкнул"
+
+msgid "completed lap {n}"
+msgstr "пролетел {n} круг"
+
+msgid "No events for selected racers"
+msgstr "Нет событий выбранных гонщиков"
+
+msgid "No completed laps"
+msgstr "Нет завершённых кругов"
+
+msgid "Select racers on the map"
+msgstr "Выберите гонщиков на карте"
+
+msgid "by lap time"
+msgstr "по времени круга"
+
+msgid "Speed"
+msgstr "Скорость"
+
+msgid "blocks/s"
+msgstr "бл/с"
+
+msgid "Altitude"
+msgstr "Высота"
+
+msgid "Lap"
+msgstr "Круг"
+
+msgid "No racers"
+msgstr "Нет гонщиков"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "Could not load the replay. Reload the page."
+msgstr "Не удалось загрузить запись. Обновите страницу."
+
+msgid "Loading replay…"
+msgstr "Загрузка записи…"
+
+msgid "Replay upload"
+msgstr "Загрузка записи гонки"
+
+msgid "Replay version change"
+msgstr "Смена версии записи гонки"
+
+msgid "Race replay"
+msgstr "Запись гонки"
+
+msgid "TXT recordings in merge order (100 MiB, 1,500,000 rows, 100 players total)"
+msgstr "Файлы TXT в порядке объединения (всего до 100 МиБ, 1 500 000 строк и 100 игроков)"
+
+msgid "A successful upload immediately replaces the public replay. You can switch back below."
+msgstr "После загрузки новая запись сразу станет публичной. Вернуть предыдущую версию можно ниже."
+
+msgid "Upload and publish"
+msgstr "Загрузить и опубликовать"
+
+msgid "Public version"
+msgstr "Публичная версия"
+
+msgid "Publish this version"
+msgstr "Опубликовать эту версию"
+
+msgid "Replay published."
+msgstr "Запись гонки опубликована."
+
+#, python-format
+msgid "Skipped players without a position or UUID: %s."
+msgstr "Пропущены игроки без позиций или UUID: %s."
+
+#, python-format
+msgid "Two nicknames refer to the same Minecraft account: %s."
+msgstr "У одного Minecraft-аккаунта два ника. Проверьте ник %s."
+
+#, python-format
+msgid "No players with a position and UUID: %s."
+msgstr "Нет игроков с позициями и UUID. Пропущены: %s."
+
+msgid "The Minecraft account changed during import. Try again."
+msgstr "Minecraft-аккаунт изменился во время загрузки. Повторите попытку."
+
+msgid "Select TXT files totalling at most 100 MiB."
+msgstr "Выберите файлы TXT общим размером до 100 МиБ."
+
+msgid "Only TXT recordings are supported."
+msgstr "Запись должна быть в формате TXT."
+
+#, python-format
+msgid "The recording exceeds %(limit)d rows."
+msgstr "В записи больше %(limit)d строк."
+
+#, python-format
+msgid "Invalid recording in %(file)s, line %(line)d."
+msgstr "Ошибка в файле %(file)s, строка %(line)d."
+
+#, python-format
+msgid "The recording exceeds %(limit)d players."
+msgstr "В записи больше %(limit)d игроков."
+
+msgid "The recording contains no positions."
+msgstr "В записи нет координат игроков."
+
+msgid "Track map (optional Inkscape SVG, up to 10 MiB)"
+msgstr "Карта трассы (необязательно, SVG из Inkscape до 10 МиБ)"
+
+msgid "Embed a PNG at one pixel per block. Label the anchor group with the Minecraft X and Z of its centre, separated by a space."
+msgstr "Встройте PNG с масштабом 1 пиксель на блок. В метке группы с ID anchor укажите через пробел координаты X и Z её центра в Minecraft."
+
+msgid "Upload an Inkscape SVG with one embedded PNG and an anchor group of rectangles labelled X Z."
+msgstr "Загрузите SVG из Inkscape с одним встроенным PNG и группой прямоугольников с ID anchor и меткой X Z."
+
+msgid "Upload map"
+msgstr "Загрузить карту"
+
+msgid "Replace map"
+msgstr "Заменить карту"
+
+msgid "Map uploaded."
+msgstr "Карта загружена."
+
+msgid "Select an SVG map."
+msgstr "Выберите карту в формате SVG."
+
+msgid "Replay map upload"
+msgstr "Загрузка карты для записи гонки"
+
+msgid "The map applies to all replay versions of this race."
+msgstr "Карта используется для всех версий записи этой гонки."
