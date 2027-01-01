@@ -402,6 +402,12 @@ main > h1::before, .profile-heading h1::before, #notifications h2::before {
   background: var(--accent);
   color: var(--bg);
 }
+.btn--secondary {
+  --btn-shadow: #1d5239;
+  --btn-hover: #318a60;
+  background: #297350;
+  color: var(--text);
+}
 .btn[data-back] { gap: 10px; }
 .btn[data-back]::before {
   content: "";

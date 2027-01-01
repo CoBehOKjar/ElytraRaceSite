@@ -202,6 +202,10 @@ msgstr "Русский"
 msgid "Home"
 msgstr "Главная"
 
+#: templates/seasons/list.html templates/seasons/detail.html templates/seasons/race.html
+msgid "Settings"
+msgstr "Настройки"
+
 #: core/navigation.py:19 templates/core/home.html:16
 #: templates/seasons/list.html:3 templates/seasons/list.html:9
 msgid "Seasons"

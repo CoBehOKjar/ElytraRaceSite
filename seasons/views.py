@@ -90,12 +90,17 @@ def archive_race(request: HttpRequest, season_id: int, race_id: int) -> HttpResp
 
 
 @require_safe
+@never_cache
 def season_list(request: HttpRequest) -> HttpResponse:
     seasons = visible_seasons()
     return render(
         request,
         "seasons/list.html",
-        {"seasons": seasons, "link_preview": previews.overview(season_count=len(seasons))},
+        {
+            "seasons": seasons,
+            "can_manage": has_role(request.user, UserRole.ORGANIZER),
+            "link_preview": previews.overview(season_count=len(seasons)),
+        },
     )
 
 

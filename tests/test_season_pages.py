@@ -216,3 +216,36 @@ def test_overfilled_team_does_not_reduce_other_places(client: Client) -> None:
     response = client.get(reverse("season_detail", args=[season.pk]))
     assert response.context["remaining_teams"] == 0
     assert response.context["remaining_places"] == 1
+
+
+@pytest.mark.parametrize("role", [None, "player", "helper", "organizer", "admin"])
+def test_event_settings_shortcuts(client: Client, role: str | None) -> None:
+    if role:
+        client.force_login(make_user(role=role))
+    season = make_season()
+    make_race(season)
+    race = make_race(season)
+    args = [season.pk, race.pk]
+    for page, target in [
+        (reverse("season_list"), reverse("staff:events")),
+        (
+            reverse("season_detail", args=[season.pk]),
+            reverse("staff:season_edit", args=[season.pk]),
+        ),
+        (reverse("race_detail", args=args), reverse("staff:race_edit", args=args)),
+    ]:
+        response = client.get(page)
+        assert "no-store" in response["Cache-Control"]
+        if role in ("organizer", "admin"):
+            link = (
+                f'class="btn btn--secondary event-settings" href="{target}"><span>Настройки</span>'
+            )
+            assert response.text.count(link) == 1
+            assert client.get(target).status_code == 200
+        else:
+            assert "event-settings" not in response.text
+            assert client.get(target).status_code == (403 if role else 302)
+    season.archived_at = 1
+    season.save()
+    assert "event-settings" not in client.get(reverse("archive_season", args=[season.pk])).text
+    assert "event-settings" not in client.get(reverse("archive_race", args=args)).text

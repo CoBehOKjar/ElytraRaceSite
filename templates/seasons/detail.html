@@ -19,7 +19,12 @@
   {% else %}
     <span class="season-badge" id="status-season-{{ season.pk }}">{{ season.get_status_display }}</span>
   {% endif %}
-  <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
+  <div class="season-actions-end">
+    <a class="btn btn--ghost btn--sm" data-back href="{% url 'season_list' %}"><span>{% translate "All seasons" %}</span></a>
+    {% if season_statuses %}
+      <a class="btn btn--secondary event-settings" href="{% url 'staff:season_edit' season.pk %}"><span>{% translate "Settings" %}</span></a>
+    {% endif %}
+  </div>
 </div>
 {% include "seasons/race_previews.html" %}
 {% include "scores/season_results.html" %}

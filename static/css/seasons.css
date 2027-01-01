@@ -182,7 +182,22 @@ main h1, .race-details h2 { margin: 20px 0; text-transform: none; }
 .btn-group .btn--dark[aria-current] { background: var(--accent); color: var(--bg); }
 .btn-group .btn--dark:focus-visible { position: relative; z-index: 1; }
 .profile-heading .season-caption { min-width: 0; }
-.season-caption ~ [data-back] { margin-inline-start: auto; }
+.profile-heading.seasons-heading { margin-block: 20px; }
+.season-actions-end, .race-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px 8px;
+  min-width: 0;
+}
+.season-caption ~ [data-back], .season-actions-end, .seasons-heading .event-settings {
+  margin-inline-start: auto;
+}
+.race-navigation { margin-block: 20px; }
+.race-navigation .btn-group { flex: 1 1 260px; min-width: 0; margin-block: 0; }
+.event-settings { min-height: 0; }
+.event-settings,
 .season-badge,
 .season-caption + .event-status .status-toggle {
   padding: 6px 16px;
@@ -198,6 +213,7 @@ main h1, .race-details h2 { margin: 20px 0; text-transform: none; }
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
 }
 @media (min-width: 561px) {
+  .event-settings,
   .season-badge,
   .season-caption + .event-status .status-toggle { font-size: 32px; }
 }

@@ -8,7 +8,12 @@
   {% if race_statuses or can_moderate %}{% include "seasons/status_assets.html" %}{% endif %}
 {% endblock %}
 {% block content %}
-<h1>{% translate "Seasons" %}</h1>
+<div class="profile-heading seasons-heading">
+  <h1>{% translate "Seasons" %}</h1>
+  {% if can_manage %}
+    <a class="btn btn--secondary event-settings" href="{% url 'staff:events' %}"><span>{% translate "Settings" %}</span></a>
+  {% endif %}
+</div>
 <div class="profile-grid">
   {% for season in seasons %}
     <a class="profile-card season-link" href="{% url 'season_detail' season.pk %}">
