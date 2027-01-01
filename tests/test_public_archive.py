@@ -69,12 +69,19 @@ def test_public_archive(client: Client, role: str | None, tmp_path: Path, settin
     assert detail in season_page and "PreviousRace" in season_page
     assert reverse("archive_race", args=[season.pk, earlier.pk]) in season_page
     race_page = client.get(detail).text
-    assert overview in race_page
+    back = 'data-back href="/archive/"'
+    assert back in season_page.split('class="profile-heading">', 1)[1].split("</div>", 1)[0]
+    assert (
+        race_page.index(back)
+        < race_page.index(f'data-back href="{overview}"')
+        < race_page.index('class="profile-card race-card"')
+    )
     for html, csv in [
         (season_page, reverse("archive_season_csv", args=[season.pk])),
         (race_page, reverse("archive_race_csv", args=args)),
     ]:
         assert 'href="/archive/" aria-current="page"' in html
+        assert html.count('data-back href="/archive/"') == 1
         assert "FastPilot" in html and "HighPeak" in html and image in html
         assert "HiddenReserve" not in html and "rosters" not in html
         assert "status-toggle" not in html and "result-actions" not in html

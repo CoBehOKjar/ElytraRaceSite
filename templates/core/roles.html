@@ -1,78 +1,73 @@
-{% load i18n static %}
+{% load i18n %}
 <h2>{% translate "Site roles" %}</h2>
 <form class="role-form" method="post" action="{% url 'staff:search_users' %}">
   {% csrf_token %}
   <label>
-    <span>{% translate "User number, Discord name, Minecraft nickname or full Discord ID" %} <b aria-hidden="true">*</b></span>
-    <input type="search" name="query" value="{{ query }}" required{% if search_error %} aria-invalid="true" aria-describedby="search-error"{% endif %}>
+    <span>{% translate "User number, Discord or Minecraft name, Discord ID or Minecraft UUID" %}</span>
+    <input type="search" name="query" value="{{ query }}"{% if search_error %} aria-invalid="true" aria-describedby="search-error"{% endif %}>
   </label>
   <button class="btn btn--primary" type="submit"><span>{% translate "Find user" %}</span></button>
+  {% if query %}<a class="btn btn--ghost" href="{% url 'staff:access' %}"><span>{% translate "Reset filters" %}</span></a>{% endif %}
 </form>
 {% if search_error %}
   <p id="search-error" role="alert">{{ search_error }}</p>
-{% elif query %}
-  <script defer src="{% static 'js/role-picker.js' %}"></script>
-  {% for player in results %}
-    <form class="role-form" method="post" action="{% url 'staff:change_role' player.pk %}">
-      {% csrf_token %}
-      <div class="role-identity">
-        {% if player.avatar_url or player.nickname %}
-          <div class="role-images">
-            {% if player.avatar_url %}
-              <img src="{{ player.avatar_url }}" width="48" height="48" loading="lazy" alt="">
-            {% endif %}
-            {% if player.nickname %}
-              <span class="mc-head" aria-hidden="true"
-                    style="--skin: url('{% url 'staff:player_skin' player.pk %}')"></span>
-            {% endif %}
-          </div>
-        {% endif %}
-        <div>
-          <strong><bdi>{{ player.display_name|default:_("Player") }}</bdi> | №{{ player.pk }}</strong>
-          {% if player.pk == user.pk %}({% translate "You" %}){% endif %}
-          {% if player.discord_id %}<small>{% translate "Discord ID" %} {{ player.discord_id }}</small>{% endif %}
-          {% if player.nickname %}<small>Minecraft · <bdi>{{ player.nickname }}</bdi></small>{% endif %}
-        </div>
-      </div>
-      <details class="role-picker" name="role-picker">
-        <summary class="btn btn--outline"><span>{% translate "role" %}: <span data-selection>{{ player.get_role_display }}</span></span></summary>
-        <div class="role-options">
-          {% for value, label in roles %}
-            <label>
-              <input type="radio" name="role" value="{{ value }}"{% if value == player.role %} checked{% endif %}>
-              <span>{{ label }}</span>
-            </label>
-          {% endfor %}
-        </div>
-      </details>
-      <button class="btn btn--primary" type="submit"><span>{% translate "Save" %}</span></button>
-    </form>
-  {% empty %}
-    <p>{% translate "No users found." %}</p>
-  {% endfor %}
+{% else %}
+  <div class="registered-users" hx-history="false" data-done="{% translate 'Copied' %}" data-manual="{% translate 'Copy the selected text' %}">
+    <div id="registered-count">{% translate "Registered users" %} ({{ registered_users|length }})</div>
+    <table aria-labelledby="registered-count">
+      <thead>
+        <tr><th scope="col">№</th><th scope="col">{% translate "Discord" %}</th><th scope="col">{% translate "Minecraft" %}</th><th scope="col">{% translate "role" %}</th></tr>
+      </thead>
+      <tbody>
+        {% for player in registered_users %}
+          <tr>
+            <td>№{{ player.pk }}{% if player.pk == user.pk %} <small>({% translate "You" %})</small>{% endif %}</td>
+            <td>
+              <div class="role-identity">
+                {% if player.avatar_url %}<img class="avatar" src="{{ player.avatar_url }}" width="32" height="32" loading="lazy" alt="">{% endif %}
+                <div>
+                  {% if player.discord_name or player.display_name %}
+                    <button type="button" title="{% translate 'Copy' %}"><bdi>{% firstof player.discord_name player.display_name %}</bdi></button>
+                  {% else %}{% translate "Player" %}{% endif %}
+                  {% if player.discord_id %}<button type="button" class="role-id" title="{% translate 'Copy' %}">{{ player.discord_id }}</button>{% endif %}
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if player.minecraft_uuid %}
+                <div class="role-identity">
+                  <span class="mc-head mc-head--small" aria-hidden="true" style="--skin: url('{% url 'staff:player_skin' player.pk %}')"></span>
+                  <div>
+                    {% if player.nickname %}<button type="button" title="{% translate 'Copy' %}"><bdi>{{ player.nickname }}</bdi></button>{% endif %}
+                    <button type="button" class="role-id" title="{% translate 'Copy' %}">{{ player.minecraft_uuid }}</button>
+                  </div>
+                </div>
+              {% else %}
+                <small>{% translate "No Minecraft account" %}</small>
+              {% endif %}
+            </td>
+            <td>
+              {% url 'staff:change_role' player.pk as change_url %}
+              <form class="event-status" method="post" action="{{ change_url }}" hx-post="{{ change_url }}" hx-swap="none">
+                {% csrf_token %}
+                <button type="button" class="btn btn--sm status-toggle" popovertarget="role-{{ player.pk }}"
+                        aria-label="{% translate 'role' %} · №{{ player.pk }} · {{ player.get_role_display }}">
+                  <span>{{ player.get_role_display }}</span>
+                </button>
+                <div popover class="status-menu" id="role-{{ player.pk }}">
+                  <div class="status-label">{% firstof player.discord_name player.display_name %} · №{{ player.pk }}</div>
+                  {% for value, label in roles %}
+                    <button type="submit" name="role" value="{{ value }}" aria-pressed="{% if value == player.role %}true{% else %}false{% endif %}">{{ label }}</button>
+                  {% endfor %}
+                </div>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">{% translate "No users found." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% endif %}
-<details class="registered-users" hx-history="false">
-  <summary class="btn btn--outline"><span>{% translate "Registered users" %} ({{ registered_users|length }})</span></summary>
-  <ul>
-    {% for player in registered_users %}
-      <li>
-        <div>
-          {% if player.avatar_url %}<img class="avatar" src="{{ player.avatar_url }}" width="32" height="32" loading="lazy" alt="">{% endif %}
-          <div>
-            <strong><bdi>{{ player.display_name|default:_("Player") }}</bdi> · №{{ player.pk }}</strong>
-            <small class="registered-role">{{ player.get_role_display }}</small>
-          </div>
-        </div>
-        <div>
-          {% if player.linked %}
-            <span class="mc-head mc-head--small" aria-hidden="true" style="--skin: url('{% url 'staff:player_skin' player.pk %}')"></span>
-            <bdi>{{ player.nickname|default:_("Minecraft account") }}</bdi>
-          {% else %}
-            <small>{% translate "No Minecraft account" %}</small>
-          {% endif %}
-        </div>
-      </li>
-    {% endfor %}
-  </ul>
-</details>
 <hr class="role-divider">

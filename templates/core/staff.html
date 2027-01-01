@@ -4,7 +4,11 @@
 {% block head %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/staff.css' %}">
-  {% if current.name == "access" %}<link rel="stylesheet" href="{% static 'css/season-settings.css' %}">{% endif %}
+  {% if current.name == "access" %}
+    <link rel="stylesheet" href="{% static 'css/season-settings.css' %}">
+    {% include "seasons/status_assets.html" %}
+    <script defer src="{% static 'js/role-picker.js' %}"></script>
+  {% endif %}
 {% endblock %}
 {% block content %}
 <h1>{% translate "Management" %}</h1>

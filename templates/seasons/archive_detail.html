@@ -12,8 +12,8 @@
   <script defer src="{% static 'js/results-csv.js' %}"></script>
 {% endblock %}
 {% block content %}
-<a class="btn btn--ghost btn--sm" data-back href="{% url 'archive' %}"><span>{% translate "Archive" context "navigation" %}</span></a>
 {% if race %}
+  <a class="btn btn--ghost btn--sm" data-back href="{% url 'archive' %}"><span>{% translate "Archive" context "navigation" %}</span></a>
   {% if season.archived_at != None %}
     <a class="btn btn--ghost btn--sm" data-back href="{% url 'archive_season' season.pk %}"><span><bdi>{{ season.name }}</bdi></span></a>
   {% endif %}
@@ -24,6 +24,7 @@
   <div class="profile-heading">
     <h1 class="season-caption"><bdi>{{ season.name }}</bdi></h1>
     <span class="season-badge">{{ season.get_status_display }}</span>
+    <a class="btn btn--ghost btn--sm" data-back href="{% url 'archive' %}"><span>{% translate "Archive" context "navigation" %}</span></a>
   </div>
   {% include "seasons/race_previews.html" %}
   {% include "scores/season_results.html" %}

@@ -49,14 +49,13 @@
   padding-bottom: 8px;
 }
 
-.role-form + .role-form, .role-divider {
+.role-divider {
   margin: 20px 0 0;
   border: 0;
   border-top: 1px solid var(--border);
   padding-top: 20px;
 }
 
-.role-form small { display: block; color: var(--muted); }
 .role-form > label { display: grid; gap: 8px; min-width: 0; }
 .role-form > label span {
   color: var(--muted);
@@ -65,7 +64,6 @@
   letter-spacing: .06em;
   text-transform: uppercase;
 }
-.role-form b { color: var(--accent); }
 .role-form input[type="search"] {
   width: 100%;
   min-width: 0;
@@ -84,93 +82,52 @@
 
 @media (min-width: 821px) {
   .role-form { flex-direction: row; align-items: end; }
-  .role-identity { flex: 2; }
-  .role-identity, .role-picker, .role-picker + button { align-self: center; }
   .role-form > label { flex: 1 0 220px; }
 }
 
-.role-identity { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.role-identity > div { min-width: 0; }
-.role-images { display: grid; flex: none; justify-items: center; gap: 6px; }
-.role-images .mc-head { --face: 48px; --outer: 54px; }
-
-.registered-users { margin-top: 20px; }
-.registered-users ul {
-  max-height: 50vh;
-  overflow-y: auto;
-  margin-top: 16px;
-  padding: 0;
+.registered-users {
+  max-height: 55vh;
+  overflow: auto;
+  margin-top: 20px;
+  border: 2px solid var(--border);
 }
-.registered-users li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  border-bottom: 1px solid var(--border);
-  padding: 0 8px 12px;
-  overflow-wrap: anywhere;
+.registered-users table { width: 100%; border-collapse: collapse; font-size: 15px; }
+#registered-count { position: sticky; left: 0; padding: 12px 16px; font-weight: 700; overflow-wrap: anywhere; }
+.registered-users th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 14px 16px;
+  font-size: 12px;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--bg);
+  background: var(--accent);
 }
-.registered-users li > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.registered-users td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.registered-users tr:nth-child(even) { background: rgb(0 0 0 / 12%); }
+.registered-users tr:is(:hover, :focus-within) { background: #323d47; }
+.registered-users td:first-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .registered-users small { color: var(--muted); }
-.registered-role { display: block; }
-
-.role-picker { position: relative; }
-:is(.role-picker, .registered-users) > summary {
-  --btn-hover: #83d72a1f;
-  --btn-shadow: transparent;
-  list-style: none;
-  border: 2px solid var(--accent);
-  background: transparent;
-  color: var(--accent);
-  gap: 10px;
-  padding-inline: 16px;
-  width: calc(100% - 16px);
-}
-:is(.role-picker, .registered-users) > summary::-webkit-details-marker { display: none; }
-:is(.role-picker, .registered-users) > summary::after {
-  content: "";
-  border-inline: 5px solid transparent;
-  border-top: 6px solid currentColor;
-  transform: skewX(12deg);
-}
-:is(.role-picker, .registered-users)[open] > summary::after { transform: skewX(12deg) rotate(180deg); }
-.role-options {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  z-index: 50;
-  width: 100%;
-  padding: 6px 0;
-  background: var(--surface);
-  border: 2px solid var(--accent);
-  box-shadow: 8px 8px #00000059;
-}
-.role-options label {
-  position: relative;
+.registered-users .status-toggle { white-space: nowrap; }
+.registered-users .status-label { overflow-wrap: anywhere; }
+.role-identity { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.role-identity .avatar { flex: none; width: 32px; height: 32px; }
+.role-identity button {
   display: block;
-  padding: 10px 18px;
-  border-left: 4px solid transparent;
-  cursor: pointer;
-  font-size: 15px;
-}
-.role-options input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
+  padding: 2px 0;
+  border: 0;
+  font: inherit;
+  font-weight: 500;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
-.role-options label:is(:hover, :focus-within) {
-  background: #323d47;
-  border-left-color: var(--accent);
-}
-.role-options input:checked + span { color: var(--accent); }
-
-@media (min-width: 821px) {
-  .role-picker { width: 264px; }
-}
+.role-identity .role-id { color: var(--muted); font: 13px monospace; }
+.role-identity button:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline; }
 
 .api-key-form { margin-bottom: 32px; }
 #api-secret { font-family: monospace; }

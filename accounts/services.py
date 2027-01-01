@@ -17,7 +17,8 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import BadSignature, Signer
 from django.db import DatabaseError, connection, transaction
-from django.db.models import Count, Exists, F, Max, OuterRef, Q, QuerySet
+from django.db.models import CharField, Count, Exists, F, Func, Max, OuterRef, Q, QuerySet, Value
+from django.db.models.fields.json import KT
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -681,46 +682,67 @@ def set_first_admin(discord_id: str) -> User:
     return user
 
 
-def registered_users(actor: User) -> list[User]:
-    if not has_role(actor, UserRole.ADMIN):
+def _role_users(actor: User) -> QuerySet[User]:
+    if not has_role(actor, UserRole.ADMIN) or actor.is_anonymized:
         raise PermissionDenied
-    users = (
+    discord = SocialAccount.objects.filter(provider="discord", user_id=OuterRef("pk")).order_by(
+        "pk"
+    )
+    return (
         User.objects.filter(is_anonymized=False)
         .only("display_name", "role", "avatar_url")
         .annotate(
+            discord_id=discord.values("uid")[:1],
+            discord_name=discord.annotate(handle=KT("extra_data__username"))
+            .annotate(
+                handle_type=Func(
+                    F("extra_data"),
+                    Value("$.username"),
+                    function="JSON_TYPE",
+                    output_field=CharField(),
+                )
+            )
+            .filter(handle_type="text")
+            .values("handle")[:1],
             nickname=F("minecraft_account__nickname"),
-            linked=Exists(
-                MinecraftAccount.objects.filter(user_id=OuterRef("pk"), uuid__isnull=False)
-            ),
+            minecraft_uuid=F("minecraft_account__uuid"),
         )
     )
-    return sorted(users, key=lambda user: ((user.display_name or _("Player")).casefold(), user.pk))
+
+
+def _sorted_role_users(users: QuerySet[User]) -> list[User]:
+    return sorted(
+        users,
+        key=lambda user: (
+            (user.discord_name or user.display_name or _("Player")).casefold(),
+            user.pk,
+        ),
+    )
+
+
+def registered_users(actor: User) -> list[User]:
+    return _sorted_role_users(_role_users(actor))
 
 
 def search_role_users(actor: User, query: str) -> list[User]:
-    if actor.role != User.Role.ADMIN or actor.is_anonymized:
-        raise PermissionDenied
+    users = _role_users(actor)
     query = query.strip().casefold()
     if not query:
         return []
     _count_search(actor.pk)
     number = re.fullmatch(r"№\s*([0-9]+)", query)
-    discord = SocialAccount.objects.filter(provider="discord", user_id=OuterRef("pk"))
-    users = (
-        User.objects.filter(is_anonymized=False)
-        .only("display_name", "role", "avatar_url")
-        .annotate(discord_id=discord.values("uid")[:1], nickname=F("minecraft_account__nickname"))
-        .order_by("display_name", "pk")
-    )
     if number:
         digits = number[1].lstrip("0") or "0"
         return list(users.filter(pk=int(digits))) if len(digits) <= 19 else []
     # SQLite не учитывает регистр кириллицы при поиске через icontains.
+    uuid = query.replace("-", "")
     return [
         user
-        for user in users.iterator()
+        for user in _sorted_role_users(users)
         if query == str(user.pk)
         or query == user.discord_id
+        or uuid == user.minecraft_uuid
+        or query in (user.discord_name or "").casefold()
         or query in (user.display_name or "").casefold()
         or query in (user.nickname or "").casefold()
     ]

@@ -1,5 +1,6 @@
 """Обзор прав в разделе управления сайтом."""
 
+import json
 from dataclasses import dataclass
 
 from django.contrib import messages
@@ -82,7 +83,12 @@ def _render_tab(
 ) -> HttpResponse:
     tabs = [item for item in TABS if has_role(request.user, item.minimum)]
     if tab == ACCESS and template == "core/staff.html":
-        extra["registered_users"] = services.registered_users(request.user)
+        extra["registered_users"] = (
+            extra.get("results", [])
+            if extra.get("query")
+            else services.registered_users(request.user)
+        )
+        extra["roles"] = UserRole.choices
         extra["archive_seasons"] = managed_seasons()
     return render(request, template, {"tabs": tabs, "current": tab, **extra}, status=status)
 
@@ -164,7 +170,7 @@ def search_users(request: HttpRequest) -> HttpResponse:
         results = services.search_role_users(request.user, query)
     except services.SearchLimitExceeded as exc:
         return _render_tab(request, ACCESS, status=429, query=query, search_error=exc.message)
-    return _render_tab(request, ACCESS, query=query, results=results, roles=UserRole.choices)
+    return _render_tab(request, ACCESS, query=query, results=results)
 
 
 @role_required(UserRole.ADMIN)
@@ -180,6 +186,7 @@ def player_skin(request: HttpRequest, user_id: int) -> HttpResponse:
 
 @role_required(UserRole.ADMIN)
 @require_POST
+@never_cache
 def change_role(request: HttpRequest, user_id: int) -> HttpResponse:
     try:
         user = services.change_user_role(
@@ -194,7 +201,18 @@ def change_role(request: HttpRequest, user_id: int) -> HttpResponse:
             % {"id": user.pk, "role": user.get_role_display()},
         )
         if user.pk == request.user.pk:
+            if is_htmx(request):
+                return HttpResponse(headers={"HX-Redirect": reverse("home")})
             return redirect("home")
+        if is_htmx(request):
+            trigger = {
+                "eventStatuses": {
+                    "statuses": {f"role-{user.pk}": [user.role, user.get_role_display()]}
+                }
+            }
+            return HttpResponse(headers={"HX-Trigger": json.dumps(trigger)})
+    if is_htmx(request):
+        return HttpResponse()
     return redirect("staff:access")
 
 

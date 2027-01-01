@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 
 import pytest
@@ -137,11 +138,11 @@ def test_current_role_selected(client: Client, admin: User, role: str) -> None:
     player = make_user(display_name="Pilot", role=role)
     response = client.post(reverse("staff:search_users"), {"query": "Pilot"})
     html = response.content.decode()
-    assert f"</bdi> | №{player.pk}" in html
-    assert f"<span data-selection>{player.get_role_display()}</span>" in html
-    assert f'name="role" value="{role}" checked' in html
-    assert html.count('type="radio" name="role"') == 4
-    assert html.count(" checked") == 1
+    assert f"<td>№{player.pk}" in html
+    assert f"<span>{player.get_role_display()}</span>" in html
+    assert f'name="role" value="{role}" aria-pressed="true"' in html
+    assert html.count('type="submit" name="role"') == 4
+    assert html.count('aria-pressed="true"') == 1
     assert f"<small>{player.get_role_display()}</small>" not in html
 
 
@@ -154,10 +155,10 @@ def test_role_images(client: Client, admin: User, avatar: bool, linked: bool) ->
         make_account(user=player)
     skin = reverse("staff:player_skin", args=[player.pk])
     html = client.post(reverse("staff:search_users"), {"query": "Pilot"}).content.decode()
-    identity = html.split('class="role-identity"')[1].split("<strong>")[0]
+    identity = html.split("<tbody>")[1].split("</tbody>")[0]
     assert (url in identity) == avatar
     assert (skin in identity) == linked
-    assert ("role-images" in identity) == (avatar or linked)
+    assert identity.count('class="role-identity"') == 1 + linked
     if avatar and linked:
         assert identity.index(url) < identity.index(skin)
 
@@ -203,16 +204,19 @@ def test_registered_users_list(client: Client, admin: User) -> None:
     url = reverse("staff:access")
     response = client.get(url)
     assert "no-store" in response["Cache-Control"]
-    listing = response.text.split('<details class="registered-users"', 1)[1].split("</details>", 1)[
-        0
-    ]
+    listing = response.text.split('<div class="registered-users"', 1)[1].split("</table>", 1)[0]
+    assert 'hx-history="false"' in listing
+    assert listing.count('scope="col"') == 4
+    assert listing.count('name="role"') == 12
+    assert "UUID Minecraft" in response.text
     assert "Зарегистрированные пользователи (3)" in listing
     assert "Орёл" in listing and "&lt;Ястреб&gt;" in listing
     assert "Помощник" in listing and f"№{target.pk}" in listing
     assert target.avatar_url in listing and "PrivateSkin" in listing
     skin = reverse("staff:player_skin", args=[target.pk])
     assert skin in listing
-    for private in (target.username, target.minecraft_account.uuid, "9081726354", "HiddenPilot"):
+    assert target.minecraft_account.uuid in listing and "9081726354" in listing
+    for private in (target.username, "HiddenPilot"):
         assert private not in listing
 
     User.objects.filter(pk=admin.pk).update(role="organizer")
@@ -221,3 +225,45 @@ def test_registered_users_list(client: Client, admin: User) -> None:
     assert client.get(skin).status_code == 403
     client.logout()
     assert client.get(url).status_code == 302
+
+
+def test_table_filters_discord_handle_and_uuid(client: Client, admin: User) -> None:
+    player = make_user(display_name="Орёл")
+    other = make_user(display_name="OtherPlayer")
+    account = make_account(user=player, nickname="SkyHunter", uuid="abcdef01" * 4)
+    SocialAccount.objects.create(
+        user=player,
+        provider="discord",
+        uid="9081726354",
+        extra_data={"username": "<sky.pilot>", "email": "secret@example.org"},
+    )
+    for query in ("SKY.PIL", "орёл", account.uuid.upper(), "abcdef01-abcd-ef01-abcd-ef01abcdef01"):
+        response = client.post(reverse("staff:search_users"), {"query": query})
+        assert response.context["registered_users"] == [player]
+        table = response.text.split("<tbody>")[1].split("</tbody>")[0]
+        assert change_url(other) not in table and "OtherPlayer" not in table
+        assert "&lt;sky.pilot&gt;" in table and "Орёл" not in table
+        assert "secret@example.org" not in response.text
+        assert table.count('title="Копировать"') == 4
+    empty = client.post(reverse("staff:search_users"), {"query": "no-match"})
+    assert change_url(player) not in empty.text and empty.context["registered_users"] == []
+    reset = client.post(reverse("staff:search_users"), {"query": " "})
+    assert change_url(player) in reset.text and change_url(other) in reset.text
+
+
+def test_role_selection_updates_only_selected_user(client: Client, admin: User) -> None:
+    target = make_user()
+    response = client.post(change_url(target), {"role": "helper"}, HTTP_HX_REQUEST="true")
+    target.refresh_from_db()
+    assert target.role == "helper"
+    assert json.loads(response["HX-Trigger"])["eventStatuses"]["statuses"] == {
+        f"role-{target.pk}": ["helper", target.get_role_display()]
+    }
+    assert "no-store" in response["Cache-Control"]
+    assert AuditLog.objects.get().after == {"role": "helper"}
+    denied = client.post(change_url(admin), {"role": "player"}, HTTP_HX_REQUEST="true")
+    assert "HX-Trigger" not in denied and "Сначала назначьте другого админа" in denied.text
+    make_user(role="admin")
+    assert client.post(change_url(admin), {"role": "player"}, HTTP_HX_REQUEST="true")[
+        "HX-Redirect"
+    ] == reverse("home")
