@@ -245,6 +245,7 @@ class ChangeRequest(models.Model):
     class Kind(models.TextChoices):
         JOIN = "join", _("Join request")
         LEAVE = "leave", _("Leave request")
+        SWAP = "swap", _("Role swap")
 
     class Status(models.TextChoices):
         PENDING = "pending", _("Pending")
@@ -296,7 +297,9 @@ class ChangeRequest(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(
-                    kind="join", game_role__isnull=False, game_role__in=GameRole.values
+                    kind__in=["join", "swap"],
+                    game_role__isnull=False,
+                    game_role__in=GameRole.values,
                 )
                 | models.Q(kind="leave", game_role__isnull=True),
                 name="change_request_kind_role",

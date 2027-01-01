@@ -71,6 +71,20 @@ _NOTIFICATION_MESSAGES = {
         ),
         {"request_id", "team_name", "race_name"},
     ),
+    "request_swap_locked": (
+        gettext_noop(
+            "Swap request #%(request_id)s for team “%(team_name)s” was cancelled because "
+            "race “%(race_name)s” already has a result."
+        ),
+        {"request_id", "team_name", "race_name"},
+    ),
+    "request_swap_mode_changed": (
+        gettext_noop(
+            "Swap request #%(request_id)s for team “%(team_name)s” in race “%(race_name)s” "
+            "was cancelled because the substitution policy changed."
+        ),
+        {"request_id", "team_name", "race_name"},
+    ),
     "request_cancelled": (
         gettext_noop(
             "Roster request #%(request_id)s for team “%(team_name)s” "

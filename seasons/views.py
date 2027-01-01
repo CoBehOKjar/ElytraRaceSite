@@ -133,6 +133,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
     member = None
     access_form = None
     racers, reserves = [], []
+    active_race = None
     if request.user.is_authenticated:
         member = (
             season.memberships.select_related("team", "season", "user")
@@ -140,7 +141,8 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             .first()
         )
         if member and member.is_captain:
-            racers, reserves = role_swap_candidates(member)
+            active_race = request_race(member, at=now)
+            racers, reserves = role_swap_candidates(member, active_race, at=now)
             if season.status == Season.Status.RUNNING:
                 access_form = TeamAccessForm(initial={"access_mode": member.team.access_mode})
     teams = season_teams(season)
@@ -153,7 +155,7 @@ def season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
             "can_moderate": can_moderate,
             "queue": pending_requests().filter(race__season=season) if can_moderate else None,
             "roster_time": now,
-            "request_race": request_race(member, at=now) if member else None,
+            "request_race": active_race,
             "my_team_id": member.team_id if member else None,
             "access_form": access_form,
             "racers": racers,

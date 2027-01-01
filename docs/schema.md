@@ -69,6 +69,7 @@
 | status | TEXT | soon, running или finished |
 | max\_teams | INTEGER | Максимум команд, CHECK от 1 до 16 (по числу цветов) |
 | max\_team\_size | INTEGER | Максимум участников в команде |
+| swap\_mode | TEXT | CHECK: allowed (по умолчанию), approval или forbidden. Режим замены гонщиков во время гонки |
 | require\_verification | INTEGER | 1, если для участия нужна галочка Microsoft. Задаётся только при создании сезона, потом не меняется |
 | created\_at | INTEGER |  |
 | archived\_at | INTEGER NULL | Когда админ отправил сезон в архив. Сезон и его данные не удаляются |
@@ -198,14 +199,14 @@
 
 ### change\_request
 
-Заявка капитана на вход или выход игрока, пока гонка идёт.
+Заявка капитана на вход, выход игрока или обмен ролями, пока гонка идёт.
 
 | Поле | Тип | Описание |
 | --- | --- | --- |
 | race\_id | FK race, CASCADE |  |
 | team\_id | FK team, CASCADE |  |
-| kind | TEXT | join или leave |
-| game\_role | TEXT NULL | Для join обязательна роль racer или pit\_stopper, для leave всегда NULL |
+| kind | TEXT | join, leave или swap |
+| game\_role | TEXT NULL | Для join и swap обязательна новая роль racer или pit\_stopper, для leave всегда NULL |
 | target\_user\_id | FK user NULL, PROTECT | Пользователь на момент подачи, если известен |
 | target\_account\_id | FK minecraft\_account NULL, PROTECT | Minecraft-аккаунт на момент подачи, если известен |
 | paired\_request\_id | FK change\_request NULL UNIQUE, SET NULL | Парная заявка, ссылки взаимные |
@@ -214,6 +215,8 @@
 | decided\_by | FK user NULL, SET NULL | Помощник или роль выше |
 | decided\_at | INTEGER NULL |  |
 | created\_at | INTEGER |  |
+
+Обмен состоит из двух взаимно связанных строк swap. У нового гонщика записана роль racer, у прежнего - pit_stopper. Очередь и журнал используют номер строки нового гонщика. При автоматическом одобрении decided_by остаётся NULL, автор действия в журнале - капитан. При автоматической отмене из-за смены режима или первого результата decided_by также NULL, время решения соответствует отмене. Причина в журнале и тип уведомления различают эти случаи.
 
 При автоматической отмене на финише decided_by остаётся NULL, decided_at равен finished_at гонки. Обе части пары получают одинаковый статус, время и автора решения.
 
@@ -352,7 +355,7 @@ UNIQUE (user_id, event_key) исключает повторы для одног�
 | --- | --- | --- |
 | `race_reminder` | `race_id`, `race_name`, `season_name`, `starts_at` (UNIX-секунды) | Зарегистрированные участники команд сезона с включённым напоминанием |
 | `manual_entry_removed` | `team_name`, `account_id` | Капитан команды, из которой удалена ручная запись из-за действующего места игрока |
-| `request_approved`, `request_rejected`, `request_cancelled` | `{"team_name": "Ракета", "race_name": "Старт", "request_id": "42"}` | Капитан, подавший заявку. Одно уведомление на пару |
+| `request_approved`, `request_rejected`, `request_cancelled`, `request_swap_locked`, `request_swap_mode_changed` | `{"team_name": "Ракета", "race_name": "Старт", "request_id": "42"}` | Капитан, подавший заявку. Одно уведомление на пару |
 | `team_member_added`, `team_member_kicked` | `team_name`, `account_id` или `player_id` | Капитан при добавлении или исключении участника |
 | `team_moved`, `team_member_moved` | `team_name`, `destination`, для капитанов также `account_id` или `player_id` | Игрок и капитаны обеих команд |
 | `team_role`, `team_member_role` | `team_name`, `role`, для капитана также `account_id` или `player_id` | Участник и капитан при смене игровой роли |

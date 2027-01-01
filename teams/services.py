@@ -16,6 +16,7 @@ from django_q.models import Schedule
 
 from accounts.models import MinecraftAccount, User
 from accounts.mojang import Profile
+from core.models import ApiKey
 from core.services import has_role, record_audit
 from core.time import now_ts
 from seasons.models import Race, Season
@@ -905,9 +906,12 @@ def restore_memberships(user: User, account: MinecraftAccount, *, at: int) -> No
         )
 
 
-def role_swap_candidates(captain: Membership) -> tuple[list[Membership], list[Membership]]:
-    """Замена внутри команды разрешена и во время гонки, независимо от записи."""
-    at = now_ts()
+def role_swap_candidates(
+    captain: Membership, race: Race | None, *, at: int
+) -> tuple[list[Membership], list[Membership]]:
+    """Ограничения сезона на обмен действуют только во время текущей гонки."""
+    from scores.services import roster_fixed
+
     if (
         not captain.is_captain
         or captain.season.archived_at is not None
@@ -916,6 +920,8 @@ def role_swap_candidates(captain: Membership) -> tuple[list[Membership], list[Me
             captain.season.status != Season.Status.RUNNING and captain.user.role == User.Role.PLAYER
         )
     ):
+        return [], []
+    if race and (captain.season.swap_mode == Season.SwapMode.FORBIDDEN or roster_fixed(race)):
         return [], []
     members = (
         captain.team.memberships.filter(
@@ -937,13 +943,71 @@ def role_swap_candidates(captain: Membership) -> tuple[list[Membership], list[Me
 
 
 @transaction.atomic
-def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stopper: int) -> None:
+def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stopper: int) -> bool:
+    """Возвращает True, если обмен ожидает решения модерации."""
     captain = _captain(season_id=season_id, team_id=team_id, user=user)
-    racers, reserves = role_swap_candidates(captain)
+    at = now_ts()
+    race = request_race(captain, at=at)
+    racers, reserves = role_swap_candidates(captain, race, at=at)
     outgoing = next((member for member in racers if member.pk == racer), None)
     incoming = next((member for member in reserves if member.pk == pit_stopper), None)
     if outgoing is None or incoming is None:
         raise ValidationError(_("This swap is no longer available. Check the current roster."))
+    if not race:
+        _exchange_roles(captain, outgoing, incoming)
+        record_audit(
+            actor_user=captain.user,
+            action="swap_roles",
+            object_type="team",
+            object_id=team_id,
+            before={"racer_id": racer, "pit_stopper_id": pit_stopper},
+            after={"racer_id": pit_stopper, "pit_stopper_id": racer},
+        )
+        return False
+
+    for member in (incoming, outgoing):
+        _check_request_target(race.pk, member.user, member.account)
+    common = dict(
+        race=race,
+        team=captain.team,
+        requested_by=captain.user,
+        kind=ChangeRequest.Kind.SWAP,
+        created_at=at,
+    )
+    pair = ChangeRequest.objects.create(
+        **common,
+        target_user=outgoing.user,
+        target_account=outgoing.account,
+        game_role=GameRole.PIT_STOPPER,
+    )
+    change = ChangeRequest.objects.create(
+        **common,
+        target_user=incoming.user,
+        target_account=incoming.account,
+        game_role=GameRole.RACER,
+        paired_request=pair,
+    )
+    pair.paired_request = change
+    pair.save(update_fields=["paired_request"])
+    if captain.season.swap_mode == Season.SwapMode.ALLOWED:
+        _resolve_request(change, ChangeRequest.Status.APPROVED, captain.user, at, automatic=True)
+        return False
+    record_audit(
+        actor_user=captain.user,
+        action="create",
+        object_type="change_request",
+        object_id=change.pk,
+        after={
+            "kind": change.kind,
+            "race_id": race.pk,
+            "team_id": team_id,
+            "paired_request_id": pair.pk,
+        },
+    )
+    return True
+
+
+def _exchange_roles(captain: Membership, outgoing: Membership, incoming: Membership) -> None:
     previous = (outgoing.game_role, incoming.game_role)
     outgoing.game_role, incoming.game_role = incoming.game_role, outgoing.game_role
     _check_role_limits(
@@ -971,15 +1035,6 @@ def swap_roles(*, season_id: int, team_id: int, user: User, racer: int, pit_stop
                 "season_id": captain.team.season_id,
                 "account_id": incoming.account_id,
             },
-        )
-    if captain.user.role != User.Role.PLAYER:
-        record_audit(
-            actor_user=captain.user,
-            action="swap_roles",
-            object_type="team",
-            object_id=team_id,
-            before={"racer_id": racer, "pit_stopper_id": pit_stopper},
-            after={"racer_id": pit_stopper, "pit_stopper_id": racer},
         )
 
 
@@ -1500,10 +1555,14 @@ def submit_change_request(
 
 
 def pending_requests() -> QuerySet[ChangeRequest]:
-    """Парную заявку показываем одной строкой со стороны входа."""
+    """Для пары показываем входящего игрока или нового гонщика."""
     return (
         ChangeRequest.objects.filter(status=ChangeRequest.Status.PENDING)
-        .filter(Q(kind=ChangeRequest.Kind.JOIN) | Q(paired_request=None))
+        .filter(
+            Q(kind=ChangeRequest.Kind.JOIN)
+            | Q(kind=ChangeRequest.Kind.SWAP, game_role=GameRole.RACER)
+            | Q(kind=ChangeRequest.Kind.LEAVE, paired_request=None)
+        )
         .select_related(
             "race__season",
             "team",
@@ -1517,6 +1576,18 @@ def pending_requests() -> QuerySet[ChangeRequest]:
     )
 
 
+def _swap_member(members: list[Membership], change: ChangeRequest) -> Membership:
+    for member in members:
+        if (
+            member.user_id == change.target_user_id
+            and member.account_id == change.target_account_id
+            and member.joined_at <= change.created_at
+            and (not member.account or member.account.user_id == member.user_id)
+        ):
+            return member
+    raise ValidationError(_("This swap is no longer available. Check the current roster."))
+
+
 def _apply_request(change: ChangeRequest, at: int) -> dict[str, object]:
     if not change.requested_by or change.requested_by.is_anonymized:
         raise ValidationError(_("The request author is no longer the team captain."))
@@ -1526,6 +1597,12 @@ def _apply_request(change: ChangeRequest, at: int) -> dict[str, object]:
         race_id=change.race_id,
         user=change.requested_by,
     )
+    if change.kind == ChangeRequest.Kind.SWAP:
+        racers, reserves = role_swap_candidates(captain, change.race, at=at)
+        outgoing = _swap_member(racers, change.paired_request)
+        incoming = _swap_member(reserves, change)
+        _exchange_roles(captain, outgoing, incoming)
+        return {"racer_id": incoming.pk, "pit_stopper_id": outgoing.pk}
     leave = change if change.kind == ChangeRequest.Kind.LEAVE else change.paired_request
     departing = None
     result = {}
@@ -1575,14 +1652,31 @@ def _apply_request(change: ChangeRequest, at: int) -> dict[str, object]:
 
 
 def _resolve_request(
-    change: ChangeRequest, status: ChangeRequest.Status, actor: User, at: int
+    change: ChangeRequest,
+    status: ChangeRequest.Status,
+    actor: User | ApiKey | None,
+    at: int,
+    *,
+    automatic: bool = False,
+    cancellation: str = "request_cancelled",
 ) -> None:
     from accounts.services import create_notification, notify_team_event
 
     pair = change.paired_request
+    swap = change.kind == ChangeRequest.Kind.SWAP
+    if swap and (
+        not pair
+        or pair.kind != change.kind
+        or change.game_role != GameRole.RACER
+        or pair.game_role != GameRole.PIT_STOPPER
+    ):
+        raise ValidationError(_("This roster request is no longer pending."))
     if pair and (
         pair.paired_request_id != change.pk
-        or pair.kind == change.kind
+        or (
+            not swap
+            and (change.kind != ChangeRequest.Kind.JOIN or pair.kind != ChangeRequest.Kind.LEAVE)
+        )
         or pair.team_id != change.team_id
         or pair.race_id != change.race_id
         or pair.requested_by_id != change.requested_by_id
@@ -1593,7 +1687,7 @@ def _resolve_request(
     ChangeRequest.objects.filter(pk__in=ids).update(
         status=status,
         decided_at=at,
-        decided_by=None if status == ChangeRequest.Status.CANCELLED else actor,
+        decided_by=None if automatic or status == ChangeRequest.Status.CANCELLED else actor,
     )
     after = {
         "status": status,
@@ -1605,19 +1699,33 @@ def _resolve_request(
         "user_id": change.target_user_id,
         "account_id": change.target_account_id,
     }
-    if pair:
+    if swap:
+        after.update(
+            other_user_id=pair.target_user_id,
+            other_account_id=pair.target_account_id,
+            automatic=automatic or status == ChangeRequest.Status.CANCELLED,
+        )
+        if status == ChangeRequest.Status.CANCELLED:
+            after["reason"] = cancellation
+    elif pair:
         after.update(leaving_user_id=pair.target_user_id, leaving_account_id=pair.target_account_id)
     if status == ChangeRequest.Status.APPROVED:
         after.update(_apply_request(change, at))
     action = f"request_{status}"
     record_audit(
-        actor_user=actor,
+        actor_user=actor if isinstance(actor, User) else None,
+        actor_api_key=actor if isinstance(actor, ApiKey) else None,
         action=action,
         object_type="change_request",
         object_id=change.pk,
         before={"status": ChangeRequest.Status.PENDING},
         after=after,
     )
+    if swap and status == ChangeRequest.Status.APPROVED:
+        # При обмене капитан уже получил уведомление о новых ролях.
+        return
+    if status == ChangeRequest.Status.CANCELLED:
+        action = cancellation
     if change.requested_by and not change.requested_by.is_anonymized:
         payload = {
             "team_name": change.team.name,
@@ -1648,6 +1756,23 @@ def decide_request(*, actor: User, request_id: int, decision: str) -> None:
     if not change:
         raise ValidationError(_("This roster request is no longer pending."))
     _resolve_request(change, status, moderator, now_ts())
+
+
+@transaction.atomic
+def cancel_swap_requests(
+    *, actor: User | ApiKey | None, at: int, race: Race | None = None, season: Season | None = None
+) -> None:
+    pending = pending_requests().filter(kind=ChangeRequest.Kind.SWAP)
+    if race is not None:
+        pending = pending.filter(race=race)
+        reason = "request_swap_locked"
+    elif season is not None:
+        pending = pending.filter(race__season=season)
+        reason = "request_swap_mode_changed"
+    else:
+        raise ValueError("A race or season is required")
+    for change in pending:
+        _resolve_request(change, ChangeRequest.Status.CANCELLED, actor, at, cancellation=reason)
 
 
 @transaction.atomic

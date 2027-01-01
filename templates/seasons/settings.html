@@ -1,6 +1,10 @@
 {% extends "seasons/manage.html" %}
 {% load i18n static %}
 {% block title %}{% if season %}{% translate "Edit season" %}{% else %}{% translate "Create season" %}{% endif %} · ElytraRace{% endblock %}
+{% block head %}
+  {{ block.super }}
+  {% include "seasons/status_assets.html" %}
+{% endblock %}
 {% block staff_content %}
 <div class="season-actions">
   <h2>{% if season %}{% translate "Edit season" %} | №{{ season.pk }}{% else %}{% translate "Create season" %}{% endif %}</h2>
@@ -22,8 +26,25 @@
       {% include "seasons/setting_field.html" with field=form.pit_stopper %}
     </div>
   </fieldset>
+  <div class="setting-field swap-setting">
+    <label id="swap-label" for="{{ form.swap_mode.id_for_label }}">{{ form.swap_mode.label }}</label>
+    {{ form.swap_mode }}
+    <div class="event-status" hidden>
+      <button type="button" class="btn status-toggle" id="swap-toggle" popovertarget="swap-menu" aria-labelledby="swap-label swap-value">
+        <span id="swap-value"></span>
+      </button>
+      <div popover class="status-menu" id="swap-menu">
+        <div class="status-label">{{ form.swap_mode.label }}</div>
+        {% for value, label in form.swap_mode.field.choices %}
+          <button type="button" value="{{ value }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    {{ form.swap_mode.errors }}
+    <p>{% translate "After the first result, captains cannot swap roles until the race ends." %}</p>
+  </div>
   <div>
-    <label class="season-check">{{ form.require_verification }}<span></span>{{ form.require_verification.label }}</label>
+    <label class="desktop-switch season-verification">{{ form.require_verification }}<span class="switch-track" aria-hidden="true"></span>{{ form.require_verification.label }}</label>
     <p>{% translate "Microsoft verification can only be configured when creating a season." %}</p>
   </div>
   <fieldset>

@@ -54,6 +54,9 @@
 .setting-field :is(input, select, textarea)[aria-invalid] { border-color: #e5533d; }
 .season-settings .errorlist { color: #ff8877; font-size: 14px; margin: 0; padding: 0; list-style: none; }
 
+.swap-setting .status-toggle { font-weight: 700; }
+.swap-setting p { margin: 0; }
+
 .season-check {
   position: relative;
   display: inline-flex;
@@ -83,8 +86,9 @@
   border-width: 0 3px 3px 0;
   transform: rotate(45deg);
 }
+.season-verification input:disabled { cursor: not-allowed; }
 .season-check input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
-.season-check:has(:disabled) { opacity: .45; cursor: not-allowed; }
+.season-verification:has(:disabled), .season-check:has(:disabled) { opacity: .45; cursor: not-allowed; }
 .points-row [data-remove-place] { grid-column: 1 / -1; justify-self: start; }
 
 @media (min-width: 580px) {

@@ -16,13 +16,26 @@ class SeasonStatus(models.TextChoices):
     FINISHED = "finished", pgettext_lazy("season status", "Finished")
 
 
+class SwapMode(models.TextChoices):
+    ALLOWED = "allowed", _("Allowed")
+    APPROVAL = "approval", _("By request")
+    FORBIDDEN = "forbidden", _("Forbidden")
+
+
 class Season(models.Model):
+    SwapMode = SwapMode
     Status = SeasonStatus
 
     name = models.CharField(_("name"), max_length=100)
     status = models.CharField(_("status"), max_length=16, choices=Status, default=Status.SOON)
     max_teams = models.PositiveSmallIntegerField(_("max teams"))
     max_team_size = models.PositiveSmallIntegerField(_("max team size"))
+    swap_mode = models.CharField(
+        _("Racer substitution during a race"),
+        max_length=12,
+        choices=SwapMode,
+        default=SwapMode.ALLOWED,
+    )
     require_verification = models.BooleanField(_("Microsoft verification required"), default=False)
     created_at = models.BigIntegerField(_("created at"), default=now_ts)
     archived_at = models.BigIntegerField(_("archived at"), null=True, blank=True)
@@ -31,6 +44,9 @@ class Season(models.Model):
         verbose_name = _("season")
         verbose_name_plural = _("seasons")
         constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(swap_mode__in=SwapMode.values), name="season_swap_mode_valid"
+            ),
             models.CheckConstraint(
                 condition=models.Q(status__in=SeasonStatus.values), name="season_status_valid"
             ),

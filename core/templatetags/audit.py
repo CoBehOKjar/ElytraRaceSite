@@ -13,6 +13,7 @@ register = template.Library()
 register.filter(discord_avatar)
 
 ACTIONS = {
+    "swap_roles": gettext_noop("Role swap"),
     "anonymize": gettext_noop("Personal data deletion"),
     "request_approved": gettext_noop("Roster request approved"),
     "request_rejected": gettext_noop("Roster request rejected"),

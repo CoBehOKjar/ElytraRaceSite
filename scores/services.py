@@ -25,7 +25,7 @@ def _active_members(race: Race, at: int) -> QuerySet[Membership]:
     )
 
 
-def _roster_fixed(race: Race) -> bool:
+def roster_fixed(race: Race) -> bool:
     # Журнал сохраняет факт фиксации даже для пустого снимка после удаления всех строк.
     return (
         race.scores.exists()
@@ -39,7 +39,7 @@ def _roster_fixed(race: Race) -> bool:
 
 
 def result_accounts(race: Race) -> QuerySet[MinecraftAccount]:
-    if _roster_fixed(race):
+    if roster_fixed(race):
         racers = race.roster.filter(game_role=GameRole.RACER)
         outsiders = race.scores.filter(roster__isnull=True)
         eligible = Q(pk__in=racers.values("account_id")) | Q(pk__in=outsiders.values("account_id"))
@@ -160,8 +160,11 @@ def store_result(
             raise PermissionDenied
         _validate_penalty(race, penalty_ticks)
 
-    if not _roster_fixed(race):
+    if not roster_fixed(race):
+        from teams.services import cancel_swap_requests
+
         _snapshot_roster(race, at)
+        cancel_swap_requests(race=race, actor=actor, at=at)
 
     entry = race.scores.select_related("account", "roster").filter(account=account).first()
     before = _score_state(entry) if entry else None

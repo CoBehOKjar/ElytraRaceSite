@@ -23,17 +23,37 @@ class SeasonForm(forms.Form):
     pit_stopper = forms.IntegerField(
         label=_("Pit stoppers per team"), min_value=0, max_value=2**63 - 1, required=False
     )
+    swap_mode = forms.ChoiceField(
+        label=_("Racer substitution during a race"),
+        choices=Season.SwapMode.choices,
+        initial=Season.SwapMode.ALLOWED,
+        required=False,
+    )
     require_verification = forms.BooleanField(
-        label=_("Require Microsoft verification"), required=False
+        label=_("Require Microsoft verification"),
+        required=False,
+        widget=forms.CheckboxInput(attrs={"role": "switch"}),
     )
 
     def __init__(self, *args: Any, season: Season | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         if season:
-            for field in ("name", "max_teams", "max_team_size", "require_verification"):
+            for field in (
+                "name",
+                "max_teams",
+                "max_team_size",
+                "swap_mode",
+                "require_verification",
+            ):
                 self.initial[field] = getattr(season, field)
             self.initial.update(season.role_limits.values_list("game_role", "max_per_team"))
             self.fields["require_verification"].disabled = True
+
+    def clean_swap_mode(self) -> str:
+        # Формы, открытые до обновления, не меняют выбранный режим.
+        return self.cleaned_data["swap_mode"] or self.initial.get(
+            "swap_mode", Season.SwapMode.ALLOWED
+        )
 
 
 class PointsForm(forms.Form):

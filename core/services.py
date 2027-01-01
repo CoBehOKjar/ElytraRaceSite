@@ -137,7 +137,8 @@ def staff_audit_entries() -> QuerySet[AuditLog]:
     """Роль автора могла измениться. Личные действия не относятся к модерации."""
     return AuditLog.objects.filter(
         Q(object_type__in=("season", "race", "rules_version"))
-        | Q(object_type="team", action__in=("edit_team", "delete"))
+        | Q(object_type="team", action__in=("edit_team", "delete", "swap_roles"))
+        | Q(object_type="change_request", action="create", after__kind="swap")
         | Q(object_type="user", action="role_change")
         | Q(
             object_type="change_request",

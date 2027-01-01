@@ -352,11 +352,16 @@ def team_swap_roles(request: HttpRequest, season_id: int, team_id: int) -> HttpR
         messages.error(request, _("Choose a racer and a pit stopper."))
     else:
         try:
-            swap_roles(season_id=season.pk, team_id=team_id, user=request.user, **form.cleaned_data)
+            pending = swap_roles(
+                season_id=season.pk, team_id=team_id, user=request.user, **form.cleaned_data
+            )
         except ValidationError as error:
             messages.error(request, error.messages[0])
         else:
-            messages.success(request, _("The players have swapped roles."))
+            messages.success(
+                request,
+                _("Roster request submitted.") if pending else _("The players have swapped roles."),
+            )
     return redirect("season_detail", season_id=season.pk)
 
 

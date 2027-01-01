@@ -43,6 +43,8 @@ def save_with_audit(
         obj.finished_at = now_ts() if obj.status == Race.Status.FINISHED else None
 
     obj.save()
+    if isinstance(obj, Season):
+        _cancel_changed_swaps(obj, before, actor)
     if isinstance(obj, Race) and status_changed and obj.status == Race.Status.FINISHED:
         from teams.services import cancel_race_requests, finish_rebind_waits
 
@@ -364,6 +366,13 @@ def save_race(
     return race
 
 
+def _cancel_changed_swaps(season: Season, before: dict | None, actor: User | None) -> None:
+    if before and before["swap_mode"] != season.swap_mode:
+        from teams.services import cancel_swap_requests
+
+        cancel_swap_requests(season=season, actor=actor, at=now_ts())
+
+
 @transaction.atomic
 def save_season(
     *,
@@ -376,6 +385,7 @@ def save_season(
     racer: int | None,
     pit_stopper: int | None,
     points: dict[int, int],
+    swap_mode: str | None = None,
 ) -> Season:
     """Настройки и обе таблицы сезона образуют одно действие в журнале."""
     operator = _organizer(actor)
@@ -393,8 +403,11 @@ def save_season(
     season.name = name.strip()
     season.max_teams = max_teams
     season.max_team_size = max_team_size
+    if swap_mode is not None:
+        season.swap_mode = swap_mode
     season.full_clean()
     season.save()
+    _cancel_changed_swaps(season, before, operator)
 
     for role, limit in ((GameRole.RACER, racer), (GameRole.PIT_STOPPER, pit_stopper)):
         if limit is None:

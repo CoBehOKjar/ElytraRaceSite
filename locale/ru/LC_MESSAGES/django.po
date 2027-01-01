@@ -2724,3 +2724,29 @@ msgstr "«"
 
 msgid "”"
 msgstr "»"
+
+msgid "Racer substitution during a race"
+msgstr "Замена гонщиков во время гонки"
+
+msgid "Allowed"
+msgstr "Разрешена"
+
+msgid "By request"
+msgstr "По заявке"
+
+msgid "Forbidden"
+msgstr "Запрещена"
+
+msgid "Role swap"
+msgstr "Обмен ролями"
+
+msgid "After the first result, captains cannot swap roles until the race ends."
+msgstr "После первого результата капитаны не могут менять гонщиков до завершения гонки."
+
+#, python-format
+msgid "Swap request #%(request_id)s for team “%(team_name)s” was cancelled because race “%(race_name)s” already has a result."
+msgstr "Заявка №%(request_id)s на замену гонщика команды «%(team_name)s» отменена. В гонке «%(race_name)s» зафиксирован первый результат."
+
+#, python-format
+msgid "Swap request #%(request_id)s for team “%(team_name)s” in race “%(race_name)s” was cancelled because the substitution policy changed."
+msgstr "Заявка №%(request_id)s на замену гонщика команды «%(team_name)s» в гонке «%(race_name)s» отменена из-за изменения правил замены в сезоне."

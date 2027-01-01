@@ -61,7 +61,9 @@ def test_season_create_edit_and_audit(client: Client, role: str) -> None:
     events = reverse("staff:events")
     create = reverse("staff:season_create")
     assert create in client.get(events).content.decode()
-    assert "Добавить место" in client.get(create).content.decode()
+    html = client.get(create).text
+    assert "Добавить место" in html
+    assert 'name="require_verification" role="switch"' in html
     response = client.post(create, {**DATA, "status": "finished"}, follow=True)
     season = Season.objects.get()
     assert edit_url(season) in response.content.decode()
@@ -239,3 +241,21 @@ def test_edit_shows_only_saved_places(client: Client, organizer: User) -> None:
         == 302
     )
     assert len(client.get(url).context["points"]) == 0
+
+
+def test_swap_mode_form_and_constraint(client: Client, organizer: User) -> None:
+    url = reverse("staff:season_create")
+    html = client.get(url).text
+    assert html.index("Замена гонщиков во время гонки") < html.index(
+        "Требовать подтверждение Microsoft"
+    )
+    assert 'value="allowed" selected' in html
+    assert client.post(url, DATA | {"swap_mode": "approval"}).status_code == 302
+    season = Season.objects.get()
+    assert season.swap_mode == "approval"
+    assert client.post(edit_url(season), DATA | {"swap_mode": "forbidden"}).status_code == 302
+    season.refresh_from_db()
+    assert season.swap_mode == "forbidden"
+    assert client.post(edit_url(season), DATA | {"swap_mode": "wrong"}).status_code == 200
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Season.objects.filter(pk=season.pk).update(swap_mode="wrong")

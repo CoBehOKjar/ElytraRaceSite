@@ -29,3 +29,30 @@
     rows.lastElementChild.querySelector("input").focus();
   });
 })();
+
+(() => {
+  const field = document.querySelector(".swap-setting");
+  if (!field || !("showPopover" in HTMLElement.prototype)) return;
+  const select = field.querySelector("select");
+  const menu = field.querySelector(".status-menu");
+  const toggle = field.querySelector(".status-toggle");
+  function sync() {
+    toggle.querySelector("span").textContent = select.selectedOptions[0].textContent;
+    for (const button of menu.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.value === select.value));
+    }
+  }
+  menu.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    select.value = button.value;
+    sync();
+    menu.hidePopover();
+    toggle.focus();
+  });
+  sync();
+  window.addEventListener("pageshow", sync);
+  select.hidden = true;
+  field.querySelector("label").htmlFor = toggle.id;
+  field.querySelector(".event-status").hidden = false;
+})();

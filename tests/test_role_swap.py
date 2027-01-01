@@ -1,12 +1,17 @@
 from unittest.mock import patch
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.test import Client
 from django.urls import reverse
 
-from core.models import AuditLog
+from accounts.services import notification_text
+from core.models import ApiKey, AuditLog
 from core.time import now_ts
-from teams.models import GameRole, Membership, Team
+from scores.services import delete_result, store_result
+from seasons.services import change_event_status, save_season
+from teams.models import ChangeRequest, GameRole, Membership, Team
+from teams.services import change_game_role, decide_request, pending_requests
 from tests.factories import (
     make_account,
     make_membership,
@@ -71,7 +76,10 @@ def test_swap_during_race(client: Client, pair: tuple[Membership, Membership], m
     pit.refresh_from_db()
     assert racer.game_role == GameRole.PIT_STOPPER and pit.game_role == GameRole.RACER
     assert list(team.memberships.order_by("pk").values(*snapshot[0])) == snapshot
-    assert not AuditLog.objects.exists()
+    assert (
+        ChangeRequest.objects.filter(kind="swap", status="approved", decided_by=None).count() == 2
+    )
+    assert AuditLog.objects.get(action="request_approved").after["automatic"]
     client.post(swap_url(team), selection(racer, pit))
     assert racer.user.notifications.get().payload["role"] == "pit_stopper"
     assert pit.user.notifications.get().payload["role"] == "racer"
@@ -262,3 +270,173 @@ def test_swap_notifies_captain_and_both_players_once(
         == pit.user.notifications.get().event_key
         == user.notifications.get().event_key
     )
+
+
+def set_mode(racer: Membership, mode: str) -> None:
+    season = racer.season
+    save_season(
+        actor=make_user(role="organizer"),
+        season_id=season.pk,
+        name=season.name,
+        max_teams=season.max_teams,
+        max_team_size=season.max_team_size,
+        racer=None,
+        pit_stopper=None,
+        points={},
+        require_verification=False,
+        swap_mode=mode,
+    )
+
+
+def submit_swap(client: Client, pair: tuple[Membership, Membership]) -> ChangeRequest:
+    racer, pit = pair
+    set_mode(racer, "approval")
+    detail = reverse("season_detail", args=[racer.season_id])
+    assert "Отправить заявку" in client.get(detail).text
+    for _ in range(2):
+        client.post(swap_url(racer.team), selection(racer, pit))
+    assert ChangeRequest.objects.count() == 2
+    assert racer.team.memberships.get(game_role="racer") == racer
+    item = pending_requests().get()
+    assert (
+        item.target_account == pit.account and item.paired_request.target_account == racer.account
+    )
+    return item
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+def test_swap_decision(client: Client, pair: tuple[Membership, Membership], decision: str) -> None:
+    racer, pit = pair
+    change = submit_swap(client, pair)
+    helper = make_user(role="helper")
+    client.force_login(helper)
+    queue = client.get(reverse("staff:moderation")).text
+    assert queue.count("Обмен ролями") == 2
+    decide_request(actor=helper, request_id=change.paired_request_id, decision=decision)
+    assert not pending_requests().exists()
+    assert (
+        ChangeRequest.objects.filter(
+            status="approved" if decision == "approve" else "rejected", decided_by=helper
+        ).count()
+        == 2
+    )
+    assert racer.team.memberships.get(game_role="racer") == (
+        pit if decision == "approve" else racer
+    )
+    assert racer.user.notifications.count() == 1
+    assert pit.user.notifications.count() == int(decision == "approve")
+    with pytest.raises(ValidationError):
+        decide_request(actor=helper, request_id=change.pk, decision="approve")
+
+
+def test_stale_swap_cannot_be_approved(client: Client, pair: tuple[Membership, Membership]) -> None:
+    change = submit_swap(client, pair)
+    Membership.objects.filter(pk=pair[1].pk).update(account=make_account())
+    with pytest.raises(ValidationError):
+        decide_request(actor=make_user(role="helper"), request_id=change.pk, decision="approve")
+    assert pending_requests().get() == change
+
+
+@pytest.mark.parametrize("mode", ["forbidden", "allowed"])
+def test_changing_mode_cancels_only_swaps(
+    client: Client, pair: tuple[Membership, Membership], mode: str
+) -> None:
+    racer, pit = pair
+    change = submit_swap(client, pair)
+    leave = ChangeRequest.objects.create(
+        race=change.race, team=racer.team, kind="leave", target_user=make_user()
+    )
+    set_mode(racer, "approval")
+    assert pending_requests().count() == 2
+    set_mode(racer, mode)
+    assert pending_requests().get() == leave
+    assert (
+        ChangeRequest.objects.filter(kind="swap", status="cancelled", decided_by=None).count() == 2
+    )
+    assert "изменения правил" in notification_text(racer.user.notifications.get())
+    assert racer.team.memberships.get(game_role="racer") == racer
+
+
+@pytest.mark.parametrize("api", [True, False])
+def test_first_result_cancels_and_locks_swap(
+    client: Client, pair: tuple[Membership, Membership], api: bool
+) -> None:
+    racer, pit = pair
+    change = submit_swap(client, pair)
+    organizer = make_user(role="organizer")
+    actor = (
+        ApiKey.objects.create(
+            name="Server", prefix="prefix", key_hash="hash", can_read=False, can_write_scores=True
+        )
+        if api
+        else organizer
+    )
+    result = store_result(race=change.race, account=racer.account, actor=actor, time_ticks=20)
+    assert ChangeRequest.objects.filter(status="cancelled", decided_by=None).count() == 2
+    assert "первый результат" in notification_text(racer.user.notifications.get())
+    assert change.race.roster.get(user=racer.user).game_role == "racer"
+    assert change.race.roster.get(user=pit.user).game_role == "pit_stopper"
+    assert AuditLog.objects.get(action="request_cancelled").actor_api_key == (
+        actor if api else None
+    )
+    delete_result(
+        race_id=change.race_id, season_id=racer.season_id, entry_id=result.pk, actor=organizer
+    )
+    set_mode(racer, "allowed")
+    url = swap_url(racer.team)
+    assert url not in client.get(reverse("season_detail", args=[racer.season_id])).text
+    client.post(url, selection(racer, pit))
+    assert racer.team.memberships.get(game_role="racer") == racer
+    change_game_role(
+        actor=organizer,
+        season_id=racer.season_id,
+        team_id=racer.team_id,
+        member_id=pit.pk,
+        game_role="racer",
+    )
+    assert change.race.roster.get(user=pit.user).game_role == "pit_stopper"
+
+
+def test_forbidden_only_during_race(client: Client, pair: tuple[Membership, Membership]) -> None:
+    racer, pit = pair
+    set_mode(racer, "forbidden")
+    url = swap_url(racer.team)
+    assert url not in client.get(reverse("season_detail", args=[racer.season_id])).text
+    client.post(url, selection(racer, pit))
+    assert racer.team.memberships.get(game_role="racer") == racer
+    change_event_status(
+        actor=make_user(role="admin"),
+        season_id=racer.season_id,
+        race_id=racer.season.races.get().pk,
+        status="finished",
+    )
+    client.post(url, selection(racer, pit))
+    assert racer.team.memberships.get(game_role="racer") == pit
+    assert not ChangeRequest.objects.exists()
+    assert AuditLog.objects.get(action="swap_roles").actor_user == racer.user
+
+
+def test_swap_cancelled_at_finish(client: Client, pair: tuple[Membership, Membership]) -> None:
+    change = submit_swap(client, pair)
+    change_event_status(
+        actor=make_user(role="organizer"),
+        season_id=change.team.season_id,
+        race_id=change.race_id,
+        status="finished",
+    )
+    assert ChangeRequest.objects.filter(status="cancelled").count() == 2
+    assert change.requested_by.notifications.get().kind == "request_cancelled"
+
+
+def test_automatic_swap_rolls_back_with_audit(
+    client: Client, pair: tuple[Membership, Membership]
+) -> None:
+    racer, pit = pair
+    with (
+        patch("core.services.AuditLog.objects.create", side_effect=RuntimeError),
+        pytest.raises(RuntimeError),
+    ):
+        client.post(swap_url(racer.team), selection(racer, pit))
+    assert not ChangeRequest.objects.exists()
+    assert not racer.user.notifications.exists() and not pit.user.notifications.exists()
+    assert racer.team.memberships.get(game_role="racer") == racer
