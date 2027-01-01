@@ -43,15 +43,15 @@
             <td>
               {% if entry.actor_api_key %}
                 {{ entry.actor_api_key|audit_key }}
-                {% if entry.actor_user %}<br><bdi>{{ entry.actor_user|audit_author }}</bdi>{% endif %}
+                {% if entry.actor_user %}<br>{% include "core/audit_author.html" with author=entry.actor_user only %}{% endif %}
               {% elif entry|is_auto_start %}
                 {% translate "Automatic start" %}
               {% else %}
-                <bdi>{{ entry.actor_user|audit_author }}</bdi>{% if entry.actor_user and not entry.actor_user.is_anonymized %} | №{{ entry.actor_user_id }}{% endif %}
+                {% include "core/audit_author.html" with author=entry.actor_user only %}{% if entry.actor_user and not entry.actor_user.is_anonymized %} | №{{ entry.actor_user_id }}{% endif %}
               {% endif %}
             </td>
             <td>{{ entry.action|audit_action }}</td>
-            <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}{% if entry.object_name %}<br>{% if entry.head_id %}{% player_head entry.head_id staff_only=True %}{% endif %}<bdi>{{ entry.object_name }}</bdi>{% endif %}</td>
+            <td>{{ entry.object_type|audit_object }}{% if entry.object_id != None %} | №{{ entry.object_id }}{% endif %}{% if entry.object_name %}<br>{% if entry.head_id %}{% player_head entry.head_id staff_only=True %}{% elif entry.object_avatar|discord_avatar %}<img class="avatar" src="{{ entry.object_avatar }}" width="32" height="32" loading="lazy" alt="">{% endif %}<bdi>{{ entry.object_name }}</bdi>{% endif %}</td>
             <td>
               <details>
                 <summary>{% translate "Details" %}</summary>

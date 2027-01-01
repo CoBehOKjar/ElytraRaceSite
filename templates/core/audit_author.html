@@ -1,0 +1,1 @@
+{% load audit %}{% if author.display_name and not author.is_anonymized and author.avatar_url|discord_avatar %}<img class="avatar" src="{{ author.avatar_url }}" width="32" height="32" loading="lazy" alt="">{% endif %}<bdi>{{ author|audit_author }}</bdi>

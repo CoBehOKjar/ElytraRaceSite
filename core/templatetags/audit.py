@@ -6,9 +6,11 @@ from django.utils.translation import gettext_noop
 
 from accounts.models import User
 from core.models import ApiKey, AuditLog
+from core.services import discord_avatar
 from core.templatetags.event_time import race_time
 
 register = template.Library()
+register.filter(discord_avatar)
 
 ACTIONS = {
     "anonymize": gettext_noop("Personal data deletion"),

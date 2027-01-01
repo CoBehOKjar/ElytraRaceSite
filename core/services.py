@@ -199,6 +199,39 @@ def _audit_object_name() -> Case:
     )
 
 
+def _audit_object_avatar() -> Case:
+    """Берём аватар только там, где источником имени служит профиль Discord."""
+    pk = OuterRef("object_id")
+    users = User.objects.filter(is_anonymized=False, display_name__isnull=False).exclude(
+        display_name=""
+    )
+    discord_only = Q(user__is_anonymized=False, account__nickname=None) & (
+        Q(account=None) | Q(account__uuid__isnull=False)
+    )
+    account = MinecraftAccount.objects.filter(pk=OuterRef("before__account_id"))
+    return Case(
+        When(object_type="user", then=users.filter(pk=pk).values("avatar_url")),
+        When(
+            object_type="membership",
+            action="kick",
+            before__isnull=False,
+            then=Case(
+                When(Exists(account.filter(Q(uuid=None) | Q(nickname__isnull=False))), then=None),
+                default=users.filter(pk=OuterRef("before__user_id")).values("avatar_url"),
+            ),
+        ),
+        When(
+            object_type="membership",
+            then=Membership.objects.filter(discord_only, pk=pk).values("user__avatar_url"),
+        ),
+        When(
+            object_type="ban",
+            then=Ban.objects.filter(discord_only, pk=pk).values("user__avatar_url"),
+        ),
+        output_field=CharField(),
+    )
+
+
 def _audit_head_id() -> Case:
     """Голова только для объектов, у которых журнал показывает ник Minecraft."""
     pk = OuterRef("object_id")
@@ -271,6 +304,7 @@ def filter_audit(
         entries.select_related("actor_user", "actor_api_key")
         .annotate(
             object_name=_audit_object_name(),
+            object_avatar=_audit_object_avatar(),
             head_id=_audit_head_id(),
             active_ban=Exists(
                 Ban.objects.filter(
@@ -323,6 +357,10 @@ _AVATAR = re.compile(
 _MC_SIGNER = Signer(salt="rules-minecraft")
 
 
+def discord_avatar(url: str | None) -> str:
+    return url if url and _AVATAR.fullmatch(url) else ""
+
+
 @dataclass(frozen=True)
 class RuleMention:
     name: str
@@ -366,7 +404,7 @@ def rule_mentions(texts: Iterable[str]) -> dict[str, RuleMention]:
         username = user["discord_name"]
         mentions[key] = RuleMention(
             user["display_name"] or _("Player"),
-            avatar if _AVATAR.fullmatch(avatar) else "",
+            discord_avatar(avatar),
             username
             if isinstance(username, str) and re.fullmatch(r"[a-zA-Z0-9_.]{1,32}", username)
             else "",

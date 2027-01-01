@@ -223,3 +223,50 @@ def test_object_name_fallback_and_anonymization(client: Client, viewer: User) ->
     player.save(update_fields=["is_anonymized"])
     html = client.get(url).content.decode()
     assert "Анонимный игрок" in html and "Pilot" not in html and "Owl" not in html
+
+
+def test_discord_avatars_follow_audit_names(client: Client, viewer: User) -> None:
+    author_url = "https://cdn.discordapp.com/embed/avatars/2.png"
+    player_url = "https://cdn.discordapp.com/avatars/42/abc.png?size=128"
+    author = make_user(display_name="Author", avatar_url=author_url)
+    player = make_user(display_name="Pilot", avatar_url=player_url)
+    member = make_membership(make_team(make_season()), user=player)
+    ban = Ban.objects.create(user=player, expires_at=100)
+    for action, kind, pk, before in [
+        ("role_change", "user", player.pk, None),
+        ("ban", "ban", ban.pk, None),
+        ("move", "membership", member.pk, None),
+        ("kick", "membership", 999, {"user_id": player.pk, "account_id": None}),
+    ]:
+        AuditLog.objects.create(
+            actor_user=author, object_type=kind, object_id=pk, action=action, before=before
+        )
+    url = reverse("staff:moderation")
+    html = client.get(url).text.split('data-columns="audit"')[1].split("</table>")[0]
+    for avatar, name in [(author_url, "Author"), (player_url, "Pilot")]:
+        assert (
+            html.count(
+                f'src="{avatar}" width="32" height="32" loading="lazy" alt=""><bdi>{name}</bdi>'
+            )
+            == 4
+        )
+    User.objects.filter(pk__in=[author.pk, player.pk]).update(is_anonymized=True)
+    html = client.get(url).text
+    assert author_url not in html and player_url not in html
+
+
+def test_audit_avatars_skip_minecraft_and_external_urls(client: Client, viewer: User) -> None:
+    player = make_user(
+        display_name="Pilot", avatar_url="https://cdn.discordapp.com/embed/avatars/1.png"
+    )
+    author = make_user(display_name="Author", avatar_url="https://example.org/avatar.png")
+    account = make_account(user=player, nickname="SkyHunter")
+    AuditLog.objects.create(
+        actor_user=author,
+        action="kick",
+        object_type="membership",
+        before={"user_id": player.pk, "account_id": account.pk},
+    )
+    html = client.get(reverse("staff:moderation")).text
+    assert "/minecraft/heads/" in html and "SkyHunter" in html
+    assert player.avatar_url not in html and author.avatar_url not in html
